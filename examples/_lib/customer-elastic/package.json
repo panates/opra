@@ -8,7 +8,7 @@
     "@elastic/elasticsearch": "^9.5.1",
     "@opra/common": "workspace:^",
     "@opra/mongodb": "workspace:^",
-    "ts-gems": "^4.0.4"
+    "ts-gems": "^4.0.6"
   },
   "scripts": {
     "_build": "tsc"

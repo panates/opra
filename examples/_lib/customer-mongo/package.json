@@ -8,7 +8,7 @@
     "@opra/common": "workspace:^",
     "@opra/mongodb": "workspace:^",
     "mongodb": "^7.9.1",
-    "ts-gems": "^4.0.4"
+    "ts-gems": "^4.0.6"
   },
   "scripts": {
     "_build": "tsc",

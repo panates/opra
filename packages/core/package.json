@@ -25,7 +25,7 @@
     "@opra/common": "workspace:^"
   },
   "devDependencies": {
-    "ts-gems": "^4.0.4"
+    "ts-gems": "^4.0.6"
   },
   "type": "module",
   "module": "./index.js",

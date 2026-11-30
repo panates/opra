@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to c48dcc3559d5c5aeb82e654872c058b53e1379f0 -->
+<!-- rman:documented-up-to 8d5a83c4cfb91c659d523a3efa6d31a9d4eb1bc7 -->
+
+## v1.35.4 (2026-11-30)
+
+### 🐛 Bug Fixes
+
+- **common,client,http:** Resolve the @browsery/http-parser that exports HTTPParser (75359db)
+
+---
 
 ## v1.35.3 (2026-11-27)
 

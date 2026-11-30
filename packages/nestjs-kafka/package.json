@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@jsopen/objects": "^2.3.4",
-    "fast-tokenizer": "^1.10.2",
+    "fast-tokenizer": "^1.10.3",
     "putil-promisify": "^1.10.1",
     "reflect-metadata": "^0.2.2",
     "tslib": "^2.9.1"
@@ -41,7 +41,7 @@
     "express": "^5.3.0",
     "kafkajs": "^2.2.4",
     "rxjs": "^7.8.2",
-    "ts-gems": "^4.0.4"
+    "ts-gems": "^4.0.6"
   },
   "type": "module",
   "module": "./index.js",

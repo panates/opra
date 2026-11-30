@@ -19,7 +19,7 @@
     "@jsopen/objects": "^2.3.4",
     "reflect-metadata": "^0.2.2",
     "tslib": "^2.9.1",
-    "valgen": "^7.0.13"
+    "valgen": "^7.0.15"
   },
   "peerDependencies": {
     "@opra/common": "workspace:^",
@@ -30,13 +30,13 @@
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
-    "@sqb/builder": "^6.4.0",
-    "@sqb/connect": "^6.4.0",
-    "@sqb/postgres": "^6.4.0",
+    "@sqb/builder": "^6.6.0",
+    "@sqb/connect": "^6.6.0",
+    "@sqb/postgres": "^6.6.0",
     "expect": "^30.5.2",
-    "postgrejs": "^3.15.3",
+    "postgrejs": "^3.16.1",
     "sinon": "^22.1.0",
-    "ts-gems": "^4.0.4"
+    "ts-gems": "^4.0.6"
   },
   "type": "module",
   "module": "./index.js",

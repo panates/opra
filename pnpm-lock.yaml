@@ -263,8 +263,8 @@ importers:
         specifier: workspace:^
         version: link:../../../packages/mongodb
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   examples/_lib/customer-mongo:
     dependencies:
@@ -278,8 +278,8 @@ importers:
         specifier: ^7.9.1
         version: 7.9.1
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   examples/_lib/customer-sqb:
     dependencies:
@@ -290,20 +290,20 @@ importers:
         specifier: workspace:^
         version: link:../../../packages/sqb
       '@sqb/builder':
-        specifier: ^6.4.0
-        version: 6.4.0(supports-color@8.1.1)
+        specifier: ^6.6.0
+        version: 6.6.0(supports-color@8.1.1)
       '@sqb/connect':
-        specifier: ^6.4.0
-        version: 6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
+        specifier: ^6.6.0
+        version: 6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres':
-        specifier: ^6.4.0
-        version: 6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(@sqb/connect@6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1)))(postgrejs@3.15.3)
+        specifier: ^6.6.0
+        version: 6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(@sqb/connect@6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1)))(postgrejs@3.16.1)
       postgrejs:
-        specifier: ^3.15.3
-        version: 3.15.3
+        specifier: ^3.16.1
+        version: 3.16.1
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   examples/express-elastic:
     dependencies:
@@ -332,8 +332,8 @@ importers:
         specifier: ^7.9.1
         version: 7.9.1
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   examples/express-mongo:
     dependencies:
@@ -365,8 +365,8 @@ importers:
         specifier: ^7.9.1
         version: 7.9.1
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   examples/express-sqb:
     dependencies:
@@ -383,11 +383,11 @@ importers:
         specifier: workspace:^
         version: link:../../packages/sqb
       '@sqb/connect':
-        specifier: ^6.4.0
-        version: 6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
+        specifier: ^6.6.0
+        version: 6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres':
-        specifier: ^6.4.0
-        version: 6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(@sqb/connect@6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1)))(postgrejs@3.15.3)
+        specifier: ^6.6.0
+        version: 6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(@sqb/connect@6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1)))(postgrejs@3.16.1)
       example-customer-sqb:
         specifier: workspace:^
         version: link:../_lib/customer-sqb
@@ -395,8 +395,8 @@ importers:
         specifier: ^5.3.0
         version: 5.3.0(supports-color@8.1.1)
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   examples/nestjs-express-mongo:
     dependencies:
@@ -440,8 +440,8 @@ importers:
         specifier: ^7.9.1
         version: 7.9.1
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   examples/ws-chat:
     dependencies:
@@ -458,14 +458,14 @@ importers:
         specifier: ^4.8.4
         version: 4.8.4(supports-color@8.1.1)
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/angular:
     dependencies:
       '@browsery/type-is':
-        specifier: ^2.0.2-rev.1
-        version: 2.0.2-rev.1
+        specifier: ^2.0.2-rev.2
+        version: 2.0.2-rev.2
       '@opra/client':
         specifier: workspace:^
         version: link:../client
@@ -473,8 +473,8 @@ importers:
         specifier: workspace:^
         version: link:../common
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -593,8 +593,8 @@ importers:
   packages/cli:
     dependencies:
       '@browsery/type-is':
-        specifier: ^2.0.2-rev.1
-        version: 2.0.2-rev.1
+        specifier: ^2.0.2-rev.2
+        version: 2.0.2-rev.2
       '@jsopen/objects':
         specifier: ^2.3.4
         version: 2.3.4
@@ -640,14 +640,14 @@ importers:
   packages/client:
     dependencies:
       '@browsery/http-parser':
-        specifier: ^0.5.10-rev.1
-        version: 0.5.10-rev.1
+        specifier: ^0.5.11-rev.1
+        version: 0.5.11-rev.1
       '@browsery/multipart-stream':
-        specifier: ^2.0.1-rev.1
-        version: 2.0.1-rev.1
+        specifier: ^2.0.1-rev.2
+        version: 2.0.1-rev.2
       '@browsery/type-is':
-        specifier: ^2.0.2-rev.1
-        version: 2.0.2-rev.1
+        specifier: ^2.0.2-rev.2
+        version: 2.0.2-rev.2
       '@jsopen/objects':
         specifier: ^2.3.4
         version: 2.3.4
@@ -671,8 +671,8 @@ importers:
         version: 2.0.2
     devDependencies:
       '@browsery/stream':
-        specifier: 4.7.0-rev.1
-        version: 4.7.0-rev.1
+        specifier: ^4.7.0-rev.2
+        version: 4.7.0-rev.2
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
@@ -689,29 +689,29 @@ importers:
         specifier: ^5.3.0
         version: 5.3.0(supports-color@8.1.1)
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/common:
     dependencies:
       '@browsery/highland':
-        specifier: ^2.13.6-rev.1
-        version: 2.13.6-rev.1
+        specifier: ^2.13.6-rev.2
+        version: 2.13.6-rev.2
       '@browsery/http-parser':
-        specifier: ^0.5.10-rev.1
-        version: 0.5.10-rev.1
+        specifier: ^0.5.11-rev.1
+        version: 0.5.11-rev.1
       '@browsery/i18next':
         specifier: ^26.4.2
         version: 26.4.2
       '@browsery/type-is':
-        specifier: ^2.0.2-rev.1
-        version: 2.0.2-rev.1
+        specifier: ^2.0.2-rev.2
+        version: 2.0.2-rev.2
       '@jsopen/objects':
         specifier: ^2.3.4
         version: 2.3.4
       fast-tokenizer:
-        specifier: ^1.10.2
-        version: 1.10.2
+        specifier: ^1.10.3
+        version: 1.10.3
       object-hash:
         specifier: ^3.0.0
         version: 3.0.0
@@ -728,8 +728,8 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -737,18 +737,18 @@ importers:
         specifier: ^2.0.2
         version: 2.0.2
       valgen:
-        specifier: ^7.0.13
-        version: 7.0.13
+        specifier: ^7.0.15
+        version: 7.0.15
     devDependencies:
       '@browsery/fs':
-        specifier: ^0.5.1-rev.1
-        version: 0.5.1-rev.1
+        specifier: ^0.5.1-rev.2
+        version: 0.5.1-rev.2
       '@browsery/stream':
-        specifier: ^4.7.0-rev.1
-        version: 4.7.0-rev.1
+        specifier: ^4.7.0-rev.2
+        version: 4.7.0-rev.2
       '@browsery/util':
-        specifier: ^0.12.6-rev.1
-        version: 0.12.6-rev.1
+        specifier: ^0.12.6-rev.2
+        version: 0.12.6-rev.2
       '@types/encodeurl':
         specifier: ^1.0.3
         version: 1.0.3
@@ -756,8 +756,8 @@ importers:
         specifier: ^3.0.6
         version: 3.0.6
       '@types/validator':
-        specifier: ^13.15.10
-        version: 13.15.10
+        specifier: ^13.15.11
+        version: 13.15.11
       events:
         specifier: ^3.3.0
         version: 3.3.0
@@ -784,8 +784,8 @@ importers:
         version: 2.9.1
     devDependencies:
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/elastic:
     dependencies:
@@ -805,8 +805,8 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
       valgen:
-        specifier: ^7.0.13
-        version: 7.0.13
+        specifier: ^7.0.15
+        version: 7.0.15
     devDependencies:
       '@elastic/transport':
         specifier: ^9.6.1
@@ -824,17 +824,17 @@ importers:
         specifier: ^22.1.0
         version: 22.1.0
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/http:
     dependencies:
       '@browsery/http-parser':
-        specifier: ^0.5.10-rev.1
-        version: 0.5.10-rev.1
+        specifier: ^0.5.11-rev.1
+        version: 0.5.11-rev.1
       '@browsery/type-is':
-        specifier: ^2.0.2-rev.1
-        version: 2.0.2-rev.1
+        specifier: ^2.0.2-rev.2
+        version: 2.0.2-rev.2
       '@jsopen/objects':
         specifier: ^2.3.4
         version: 2.3.4
@@ -872,8 +872,8 @@ importers:
         specifier: ^30.5.2
         version: 30.5.2
       fast-tokenizer:
-        specifier: ^1.10.2
-        version: 1.10.2
+        specifier: ^1.10.3
+        version: 1.10.3
       fresh:
         specifier: ^0.5.2
         version: 0.5.2
@@ -917,8 +917,8 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -926,8 +926,8 @@ importers:
         specifier: ^2.0.2
         version: 2.0.2
       valgen:
-        specifier: ^7.0.13
-        version: 7.0.13
+        specifier: ^7.0.15
+        version: 7.0.15
       vary:
         specifier: ^2.0.0
         version: 2.0.0
@@ -1015,8 +1015,8 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
       valgen:
-        specifier: ^7.0.13
-        version: 7.0.13
+        specifier: ^7.0.15
+        version: 7.0.15
     devDependencies:
       '@faker-js/faker':
         specifier: ^10.6.0
@@ -1031,8 +1031,8 @@ importers:
         specifier: ^22.1.0
         version: 22.1.0
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/mongodb:
     dependencies:
@@ -1052,8 +1052,8 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
       valgen:
-        specifier: ^7.0.13
-        version: 7.0.13
+        specifier: ^7.0.15
+        version: 7.0.15
     devDependencies:
       '@faker-js/faker':
         specifier: ^10.6.0
@@ -1068,8 +1068,8 @@ importers:
         specifier: ^22.1.0
         version: 22.1.0
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/nestjs:
     dependencies:
@@ -1117,8 +1117,8 @@ importers:
         specifier: ^7.3.2
         version: 7.3.2(supports-color@8.1.1)
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/nestjs-http:
     dependencies:
@@ -1144,8 +1144,8 @@ importers:
         specifier: workspace:^
         version: link:../nestjs
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1217,8 +1217,8 @@ importers:
         specifier: '>= 1.34.0 <3'
         version: 2.20.0(supports-color@8.1.1)
       fast-tokenizer:
-        specifier: ^1.10.2
-        version: 1.10.2
+        specifier: ^1.10.3
+        version: 1.10.3
       putil-promisify:
         specifier: ^1.10.1
         version: 1.10.1
@@ -1254,8 +1254,8 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/nestjs-rabbitmq:
     dependencies:
@@ -1312,8 +1312,8 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/nestjs-socketio:
     dependencies:
@@ -1373,8 +1373,8 @@ importers:
         specifier: ^7.3.2
         version: 7.3.2(supports-color@8.1.1)
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/openapi:
     dependencies:
@@ -1398,8 +1398,8 @@ importers:
   packages/rabbitmq:
     dependencies:
       '@browsery/type-is':
-        specifier: ^2.0.2-rev.1
-        version: 2.0.2-rev.1
+        specifier: ^2.0.2-rev.2
+        version: 2.0.2-rev.2
       '@jsopen/objects':
         specifier: ^2.3.4
         version: 2.3.4
@@ -1425,8 +1425,8 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
       valgen:
-        specifier: ^7.0.13
-        version: 7.0.13
+        specifier: ^7.0.15
+        version: 7.0.15
     devDependencies:
       '@faker-js/faker':
         specifier: ^10.6.0
@@ -1438,14 +1438,14 @@ importers:
         specifier: ^30.5.2
         version: 30.5.2
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/socketio:
     dependencies:
       '@browsery/type-is':
-        specifier: ^2.0.2-rev.1
-        version: 2.0.2-rev.1
+        specifier: ^2.0.2-rev.2
+        version: 2.0.2-rev.2
       '@jsopen/objects':
         specifier: ^2.3.4
         version: 2.3.4
@@ -1471,8 +1471,8 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
       valgen:
-        specifier: ^7.0.13
-        version: 7.0.13
+        specifier: ^7.0.15
+        version: 7.0.15
     devDependencies:
       '@faker-js/faker':
         specifier: ^10.6.0
@@ -1484,8 +1484,8 @@ importers:
         specifier: ^30.5.2
         version: 30.5.2
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/sqb:
     dependencies:
@@ -1508,39 +1508,39 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
       valgen:
-        specifier: ^7.0.13
-        version: 7.0.13
+        specifier: ^7.0.15
+        version: 7.0.15
     devDependencies:
       '@faker-js/faker':
         specifier: ^10.6.0
         version: 10.6.0
       '@sqb/builder':
-        specifier: ^6.4.0
-        version: 6.4.0(supports-color@8.1.1)
+        specifier: ^6.6.0
+        version: 6.6.0(supports-color@8.1.1)
       '@sqb/connect':
-        specifier: ^6.4.0
-        version: 6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
+        specifier: ^6.6.0
+        version: 6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres':
-        specifier: ^6.4.0
-        version: 6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(@sqb/connect@6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1)))(postgrejs@3.15.3)
+        specifier: ^6.6.0
+        version: 6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(@sqb/connect@6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1)))(postgrejs@3.16.1)
       expect:
         specifier: ^30.5.2
         version: 30.5.2
       postgrejs:
-        specifier: ^3.15.3
-        version: 3.15.3
+        specifier: ^3.16.1
+        version: 3.16.1
       sinon:
         specifier: ^22.1.0
         version: 22.1.0
       ts-gems:
-        specifier: ^4.0.4
-        version: 4.0.4
+        specifier: ^4.0.6
+        version: 4.0.6
 
   packages/testing:
     dependencies:
       '@browsery/type-is':
-        specifier: ^2.0.2-rev.1
-        version: 2.0.2-rev.1
+        specifier: ^2.0.2-rev.2
+        version: 2.0.2-rev.2
       '@jsopen/objects':
         specifier: ^2.3.4
         version: 2.3.4
@@ -2310,29 +2310,36 @@ packages:
   '@borewit/text-codec@0.2.3':
     resolution: {integrity: sha512-49CycTz1aAZmvFcwkeFyhud1HUmRIB5Tabf7ALV+VA4Iu85MTfz2cUwzPagMFAdVBvrWdkCxG67I30tUwwpKsw==}
 
-  '@browsery/fs@0.5.1-rev.1':
-    resolution: {integrity: sha512-WUaY2ojaEhF2fIUPTYVu25y9goxX50aM5CZmASRArctjsrVO1aKcxkWcH1AhI6wr5fQyn++KM1m9mDfjpTgcWQ==}
+  '@browsery/fs@0.5.1-rev.2':
+    resolution: {integrity: sha512-NKjdps5pMFT6PrMxL8IV/Mi+OCFjqkjuI50cuWFOYUZOs7FDYdlLdK6SdU+TwIUqMAGE4pfZV3YN+/04Fg24+A==}
+    engines: {node: '>=22'}
 
-  '@browsery/highland@2.13.6-rev.1':
-    resolution: {integrity: sha512-K2qSmq2vF8STj2AGivuJrKznyNA/VQ8PpkND2hEkzy511pqoTXmdjSAKRnKWXxl9lAq55/rwsQYNQtYu2Hmasw==}
+  '@browsery/highland@2.13.6-rev.2':
+    resolution: {integrity: sha512-QuRbOOe7hEVcZ+7s3XhkTP17rYodYckVh8lwiaFeVk15QBTo7zF+G1cXxoMai215/oJdTt5eWi3lz5ADBwQn0g==}
+    engines: {node: '>=22'}
 
-  '@browsery/http-parser@0.5.10-rev.1':
-    resolution: {integrity: sha512-Ae8AbLDTfapQNDhNpyuU+ZZy0NkKf4ZO0HYkNdlmZFpQuqC3T5h1K56SKaQPp0z5KXMnVjl6ocTzUX7vFz/SWg==}
+  '@browsery/http-parser@0.5.11-rev.1':
+    resolution: {integrity: sha512-EoiNsxcK502Yk9i5NMIE0t6IQcH3psjm0Yi0eu5r/OZOZM//VYwEnFES8mhpfD2QRLjuct7rCtyggH3UivnP6Q==}
+    engines: {node: '>=22'}
 
   '@browsery/i18next@26.4.2':
     resolution: {integrity: sha512-vy6GTiTuDipkAOfqO43/o4eB8USlWpq7jooIS4W1Y+WSGFG/xpcsfm4aqzG1YnEtMzwM+eFMwiCOhouxYUbQIQ==}
 
-  '@browsery/multipart-stream@2.0.1-rev.1':
-    resolution: {integrity: sha512-0d46NKMA0SfUOiCkOSiWPesIWyIpUkiSEgRiIhFi0EoI4V639oDiy84xGTUUuy2Gwb92mA7UjDDvX9ihIPS0YQ==}
+  '@browsery/multipart-stream@2.0.1-rev.2':
+    resolution: {integrity: sha512-ZuhA00VzvAbfmVm7hcikF5PL7yMgwIvchpnLQfhRj5ohGaD+q5gOFB5rsfd7tg5XC/RtMz6HNJRWXnsUDIB10A==}
+    engines: {node: '>=22'}
 
-  '@browsery/stream@4.7.0-rev.1':
-    resolution: {integrity: sha512-wMs7hEYpOwQHOni5zVqZxI7vVIQVXf1d91TrMlX+dwsL1XJWaAQIAI+DGPZn/RS2Cw1/x/MyFr3BMzZJVLQdCg==}
+  '@browsery/stream@4.7.0-rev.2':
+    resolution: {integrity: sha512-GIcNJuNTk6bv600M2zbgrY2Vd4xGwF+ayiFJtxjmdDQOCg91bCQiockeXt8GpEpHrtzrVmOb12gQL/qab8C6kA==}
+    engines: {node: '>=22'}
 
-  '@browsery/type-is@2.0.2-rev.1':
-    resolution: {integrity: sha512-s14q1KO+ZOEeR/85/JaeUvSuQSnmZdRJhB1inKha6KsRAwIGzo+k2fPS3xNA3b9kyrccgNBrt7mS2e9svOzCjg==}
+  '@browsery/type-is@2.0.2-rev.2':
+    resolution: {integrity: sha512-4OxXkHxB3O4kScEHz7BEq18pjoDA5JubT/a03Vp/YhzE3gpqUww/N+Qp/cYfhch8cMFYOBkXvYu5LE2mrCnB0g==}
+    engines: {node: '>=22'}
 
-  '@browsery/util@0.12.6-rev.1':
-    resolution: {integrity: sha512-nm+13U+IdHRT6tMELgW5zKGWQ/gYD20rZHUIPkBMGR45GLIYdfz5+6rDi4gzynldGuCNTEjc0O4BVSUiMw34Rg==}
+  '@browsery/util@0.12.6-rev.2':
+    resolution: {integrity: sha512-EsvcrCOXz7pX/fZ5GRieVfSkvWZvkIN35kVK/gLV58LajLsdTrGGLtQjj8PNxsDoCqXrm6uhXXz0AI4XS+A2Og==}
+    engines: {node: '>=22'}
 
   '@browsery/validator@13.15.35':
     resolution: {integrity: sha512-G8MJCQ61UcIQoRqHG0JGgpXOoOtLUdW7M2PH3axNc8QUk+VGAFzprckMJ0qnAyQHxNjYt0oz1bpAT57nBhFbQg==}
@@ -4194,30 +4201,30 @@ packages:
   '@socket.io/component-emitter@3.1.2':
     resolution: {integrity: sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA==}
 
-  '@sqb/builder@6.4.0':
-    resolution: {integrity: sha512-I0Y0khOTampxPhe8i3B1t42G1Sd2zxmShJIfyp2yfmeOqEiPuUosIuqB4R/hrOFbiIlBz7tkQu0tkX2V40TZ+A==}
+  '@sqb/builder@6.6.0':
+    resolution: {integrity: sha512-KoxZ1Isj7963PhqKZS/jfBnC+nBONalJQK6wBXG1/WJLt0V+Oitaqqrcz2yVEmDK2HpQQP8Cc6DRY7EpjXQGRQ==}
     engines: {node: '>=22'}
 
-  '@sqb/connect@6.4.0':
-    resolution: {integrity: sha512-6ku4cVHjVwxfgZH1ZF7BJJ1pfUXp4HD+MY1LJTxffi4kjcTzCTZCDjj0zYAweIW5IUxR2B4H7GCpTyEuY4/THQ==}
+  '@sqb/connect@6.6.0':
+    resolution: {integrity: sha512-f7z02lPlbc1S5qlBOYaGiJb34ELt1t7QOkKJfIRnLKrKL4CQOIVwEyt5zMvQJt/wgGhBfR0Kn/K5YaHOfA9F1w==}
     engines: {node: '>=22'}
     peerDependencies:
-      '@sqb/builder': ^6.4.0
+      '@sqb/builder': ^6.6.0
       reflect-metadata: ^0.2.2
 
-  '@sqb/postgres-dialect@6.4.0':
-    resolution: {integrity: sha512-xl6rtKjSq4ynfryQn3hkIOuH7JbEUR2KGX/+1h821sKaDZ3NwX3fbtNO1nHzbclS06DpiWccjJtQGzXm1DKCkQ==}
+  '@sqb/postgres-dialect@6.6.0':
+    resolution: {integrity: sha512-+3WGvOEhCd0l3pLe2y0ETLRaEeok2chxRj0eQOwFM8cLdyomyCmBOnNiit04zOvZFU4APRJKJcYXpSu1gw3wLQ==}
     engines: {node: '>=22'}
     peerDependencies:
-      '@sqb/builder': ^6.4.0
+      '@sqb/builder': ^6.6.0
 
-  '@sqb/postgres@6.4.0':
-    resolution: {integrity: sha512-QFkS0Em4x8u+XyV1F0aUQzGyHRVXY1cZdsUYmdxGw+x70Ix/DCBosx9MsqUmSmzr7Z76yQz51ffcMJUZ6mL7aA==}
+  '@sqb/postgres@6.6.0':
+    resolution: {integrity: sha512-zJFWZA26RSXluafxlygHWpJ2k1fN6XINGz/9vYk/q7nNDsalvH/53ACyC6tRy36PRl/e2Z0DmR3ei587/25aiw==}
     engines: {node: '>=22'}
     peerDependencies:
-      '@sqb/builder': ^6.4.0
-      '@sqb/connect': ^6.4.0
-      '@sqb/postgres-dialect': ^6.4.0
+      '@sqb/builder': ^6.6.0
+      '@sqb/connect': ^6.6.0
+      '@sqb/postgres-dialect': ^6.6.0
       postgrejs: '>=3.8.0 <4'
 
   '@standard-schema/spec@1.1.0':
@@ -4480,8 +4487,8 @@ packages:
   '@types/supertest@7.2.1':
     resolution: {integrity: sha512-4CbBvoYVLHL7+yhbYrZET0vsvuyXTC05aRe7dNQkwMzm56auceoy6Yu3K50uZmwfHna1os3CMSgM/3QVkUtPTw==}
 
-  '@types/validator@13.15.10':
-    resolution: {integrity: sha512-T8L6i7wCuyoK8A/ZeLYt1+q0ty3Zb9+qbSSvrIVitzT3YjZqkTZ40IbRsPanlB4h1QB3JVL1SYCdR6ngtFYcuA==}
+  '@types/validator@13.15.11':
+    resolution: {integrity: sha512-Hpk1k5wmmbVyQSJMDrr6p0BAoXEXQGwrruN6XIINxbN2EAK5RKhajZSWs3xqSSfU4+i/NhtF3EzlHE+KQt6n0Q==}
 
   '@types/webidl-conversions@7.0.3':
     resolution: {integrity: sha512-CiJJvcRtIgzadHCYXw7dqEnMNRjhGZlYK05Mj9OyktqV8uVT8fD2BFOB7S1uwBE3Kj2Z+4UyPmFw/Ixgw/LAlA==}
@@ -5728,8 +5735,8 @@ packages:
   fast-string-width@3.0.2:
     resolution: {integrity: sha512-gX8LrtNEI5hq8DVUfRQMbr5lpaS4nMIWV+7XEbXk2b8kiQIizgnlr12B4dA3ZEx3308ze0O4Q1R+cHts8kyUJg==}
 
-  fast-tokenizer@1.10.2:
-    resolution: {integrity: sha512-P6agn+k/atA8P1UYtpOb+GCV2NvMzaSp+zL+/dz7wcIFSAWGgdJ54CxoJamKTZANFCitvUyT6Bx3sVfUqwbrfQ==}
+  fast-tokenizer@1.10.3:
+    resolution: {integrity: sha512-Gx+cXmwmKANERAie0vBXMZ1T9YLFKAZoAy+eveA2whBqDXkMzRiirjScoLKsJTF6YbUwVW9ZetIONgrdsKBpxA==}
     engines: {node: '>=22'}
 
   fast-uri@3.1.9:
@@ -6316,8 +6323,8 @@ packages:
   light-my-request@6.8.1:
     resolution: {integrity: sha512-20biUK0HAIPG9BZOK3/4s8uVAkAoi1+qW55lciHZCR0puTWipBgyMPEUjqXDWLjsZeqfO6DGsuwW5eyfsTGtyg==}
 
-  lightning-pool@4.14.2:
-    resolution: {integrity: sha512-823LYh8/lSNdzQU4vcR9h5rQaTkNLkgWT6uQ3vgGD127VDdERfdd5JAV2agyfJhrtDj0C+6uuJ/86O2w1DHF/A==}
+  lightning-pool@4.15.1:
+    resolution: {integrity: sha512-QblHuNdoI9HygnUeftiAlmgpfP8E5akYErvpKfmO9DHi8ZhzeLYKGPv8biOQ1qk18PZaawdHz9Hsym2TFVhXBA==}
     engines: {node: '>=22'}
 
   lightningcss-android-arm64@1.33.0:
@@ -7035,8 +7042,8 @@ packages:
     resolution: {integrity: sha512-LJlKCCAUFKOuZxipUdYw1NzIITEsPcgyOG9LkvRJvuKj/bRzbuRY0ARXvL0pWGpsZvn8jku+LMep2eU0seHp8g==}
     engines: {node: ^10 || ^12 || >=14}
 
-  postgrejs@3.15.3:
-    resolution: {integrity: sha512-0RGXYMAooBpw6JxSc4+0hj5RKVea+WEDUpTFwnw+XoBHSEJikg5uV07GOStVH6V5CcLeZHszstKsJt/ZfBfQXA==}
+  postgrejs@3.16.1:
+    resolution: {integrity: sha512-YpkqqSxJdE+G8TyJ2g7yqifWQ3VWtNHlw0Z+iDjn1spqr7sx9Dr4/jq5iOXraqASl14rExy7P5PufcEa51/enw==}
     engines: {node: '>=22.0'}
 
   power-tasks@1.14.2:
@@ -7835,8 +7842,9 @@ packages:
   ts-gems@3.12.0:
     resolution: {integrity: sha512-49S+SeAmwtbb/fnJ3yiRj4aw0Kdxwq4u0bZazX86kuXbLu4YDmZAwwBWNd+LZ/ALfJilug61gGl1g3LOfADUYA==}
 
-  ts-gems@4.0.4:
-    resolution: {integrity: sha512-PtOMCStD3a8DGJDdFKirDVr9Rt13/DcjmZu+Lh1ZAshyaS0R1gcpUgkTRCz0V1/vB0O1vFzGjee8l6pxcRq/7w==}
+  ts-gems@4.0.6:
+    resolution: {integrity: sha512-CPK+acQjr8fr0MuB+OHIwPB0YspxSSRZRvTBw+KO3Hb+S3L8azBv06a5OWYchvQGxBZLRdIfX35xr4e/AiWlWQ==}
+    engines: {node: '>=22'}
 
   tslib@1.14.1:
     resolution: {integrity: sha512-Xni35NKzjgMrwevysHTCArtLDpPvye8zV/0E4EyYn43P7/7qvQwPh9BGkHewbMulVntbigmcT7rdX3BNo9wRJg==}
@@ -7953,8 +7961,8 @@ packages:
     resolution: {integrity: sha512-kiGUalWN+rgBJ/1OHZsBtU4rXZOfj/7rKQxULKlIzwzQSvMJUUNgPwJEEh7gU6xEVxC0ahoOBvN2YI8GH6FNgA==}
     engines: {node: '>=10.12.0'}
 
-  valgen@7.0.13:
-    resolution: {integrity: sha512-3KOD11vbqN/c1NWUtinVgP20CVUsc/lQGa2cHIMq8MNYleuLBU7ja0YkoUEmlbRF50wXv90SfEhBmIB3E4qN9w==}
+  valgen@7.0.15:
+    resolution: {integrity: sha512-P/KHWhbOAxbBoQdzbvhLjgJBDhEEBMlYVpMtrEywSCE5Fb90LTv2H5EnShRM2b1RLj986dwqUgaLcGLBvl02gw==}
     engines: {node: '>=22.0'}
 
   validate-npm-package-name@8.0.0:
@@ -9173,24 +9181,24 @@ snapshots:
 
   '@borewit/text-codec@0.2.3': {}
 
-  '@browsery/fs@0.5.1-rev.1': {}
+  '@browsery/fs@0.5.1-rev.2': {}
 
-  '@browsery/highland@2.13.6-rev.1':
+  '@browsery/highland@2.13.6-rev.2':
     dependencies:
-      '@browsery/stream': 4.7.0-rev.1
-      '@browsery/util': 0.12.6-rev.1
+      '@browsery/stream': 4.7.0-rev.2
+      '@browsery/util': 0.12.6-rev.2
       events: 3.3.0
       process: 0.11.10
       string_decoder: 1.3.0
       util-deprecate: 1.0.2
 
-  '@browsery/http-parser@0.5.10-rev.1': {}
+  '@browsery/http-parser@0.5.11-rev.1': {}
 
   '@browsery/i18next@26.4.2': {}
 
-  '@browsery/multipart-stream@2.0.1-rev.1': {}
+  '@browsery/multipart-stream@2.0.1-rev.2': {}
 
-  '@browsery/stream@4.7.0-rev.1':
+  '@browsery/stream@4.7.0-rev.2':
     dependencies:
       abort-controller: 3.0.0
       buffer: 6.0.3
@@ -9199,11 +9207,11 @@ snapshots:
       safe-buffer: 5.2.1
       string_decoder: 1.3.0
 
-  '@browsery/type-is@2.0.2-rev.1':
+  '@browsery/type-is@2.0.2-rev.2':
     dependencies:
       media-typer: 2.0.0
 
-  '@browsery/util@0.12.6-rev.1':
+  '@browsery/util@0.12.6-rev.2':
     dependencies:
       process: 0.11.10
 
@@ -10734,10 +10742,10 @@ snapshots:
 
   '@socket.io/component-emitter@3.1.2': {}
 
-  '@sqb/builder@6.4.0(supports-color@8.1.1)':
+  '@sqb/builder@6.6.0(supports-color@8.1.1)':
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
-      fast-tokenizer: 1.10.2
+      fast-tokenizer: 1.10.3
       putil-flattentext: 2.1.1
       putil-isplainobject: 1.1.5
       putil-merge: 3.13.0
@@ -10746,14 +10754,14 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@sqb/connect@6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)':
+  '@sqb/connect@6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)':
     dependencies:
       '@jsopen/objects': 2.3.4
-      '@sqb/builder': 6.4.0(supports-color@8.1.1)
+      '@sqb/builder': 6.6.0(supports-color@8.1.1)
       debug: 4.4.3(supports-color@8.1.1)
       doublylinked: 2.5.6
-      fast-tokenizer: 1.10.2
-      lightning-pool: 4.14.2
+      fast-tokenizer: 1.10.3
+      lightning-pool: 4.15.1
       lodash: 4.18.1
       power-tasks: 1.14.2
       putil-isplainobject: 1.1.5
@@ -10762,23 +10770,23 @@ snapshots:
       putil-varhelpers: 1.7.0
       reflect-metadata: 0.2.2
       strict-typed-events: 2.8.0
-      ts-gems: 4.0.4
+      ts-gems: 4.0.6
       tslib: 2.9.1
     transitivePeerDependencies:
       - supports-color
 
-  '@sqb/postgres-dialect@6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))':
+  '@sqb/postgres-dialect@6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))':
     dependencies:
-      '@sqb/builder': 6.4.0(supports-color@8.1.1)
+      '@sqb/builder': 6.6.0(supports-color@8.1.1)
       tslib: 2.9.1
 
-  '@sqb/postgres@6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(@sqb/connect@6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1)))(postgrejs@3.15.3)':
+  '@sqb/postgres@6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(@sqb/connect@6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1)))(postgrejs@3.16.1)':
     dependencies:
-      '@sqb/builder': 6.4.0(supports-color@8.1.1)
-      '@sqb/connect': 6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
-      '@sqb/postgres-dialect': 6.4.0(@sqb/builder@6.4.0(supports-color@8.1.1))
-      fast-tokenizer: 1.10.2
-      postgrejs: 3.15.3
+      '@sqb/builder': 6.6.0(supports-color@8.1.1)
+      '@sqb/connect': 6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
+      '@sqb/postgres-dialect': 6.6.0(@sqb/builder@6.6.0(supports-color@8.1.1))
+      fast-tokenizer: 1.10.3
+      postgrejs: 3.16.1
       putil-promisify: 1.10.1
       tslib: 2.9.1
 
@@ -11037,7 +11045,7 @@ snapshots:
       '@types/methods': 1.1.4
       '@types/superagent': 8.1.11
 
-  '@types/validator@13.15.10': {}
+  '@types/validator@13.15.11': {}
 
   '@types/webidl-conversions@7.0.3': {}
 
@@ -12358,7 +12366,7 @@ snapshots:
     dependencies:
       fast-string-truncated-width: 3.0.3
 
-  fast-tokenizer@1.10.2:
+  fast-tokenizer@1.10.3:
     dependencies:
       tslib: 2.9.1
 
@@ -12458,7 +12466,7 @@ snapshots:
 
   flexy-buffer@1.1.2:
     dependencies:
-      ts-gems: 4.0.4
+      ts-gems: 4.0.6
       tslib: 2.9.1
 
   flru@1.0.2: {}
@@ -12955,7 +12963,7 @@ snapshots:
       process-warning: 5.1.1
       set-cookie-parser: 3.2.2
 
-  lightning-pool@4.14.2:
+  lightning-pool@4.15.1:
     dependencies:
       doublylinked: 2.5.6
       putil-promisify: 1.10.1
@@ -13681,12 +13689,12 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
-  postgrejs@3.15.3:
+  postgrejs@3.16.1:
     dependencies:
       '@jsopen/objects': 2.3.4
       doublylinked: 2.5.6
       flexy-buffer: 1.1.2
-      lightning-pool: 4.14.2
+      lightning-pool: 4.15.1
       power-tasks: 1.14.2
       putil-promisify: 1.10.1
       putil-varhelpers: 1.7.0
@@ -13902,7 +13910,7 @@ snapshots:
       easy-table: 1.2.0
       envinfo: 7.21.0
       fast-glob: 3.3.3
-      fast-tokenizer: 1.10.2
+      fast-tokenizer: 1.10.3
       ini: 7.0.0
       js-yaml: 5.5.0
       micromatch: 4.0.8
@@ -14508,7 +14516,7 @@ snapshots:
 
   ts-gems@3.12.0: {}
 
-  ts-gems@4.0.4: {}
+  ts-gems@4.0.6: {}
 
   tslib@1.14.1: {}
 
@@ -14631,13 +14639,13 @@ snapshots:
       '@types/istanbul-lib-coverage': 2.0.6
       convert-source-map: 2.0.0
 
-  valgen@7.0.13:
+  valgen@7.0.15:
     dependencies:
       '@browsery/validator': 13.15.35
       '@jsopen/objects': 2.3.4
       date-fns: 4.4.0
       reflect-metadata: 0.2.2
-      ts-gems: 4.0.4
+      ts-gems: 4.0.6
       tslib: 2.9.1
 
   validate-npm-package-name@8.0.0: {}

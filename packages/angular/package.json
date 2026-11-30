@@ -22,11 +22,11 @@
   "peerDependencies": {
     "@angular/common": ">=18.0.0",
     "@angular/core": ">=18.0.0",
-    "@browsery/type-is": "^2.0.2-rev.1",
+    "@browsery/type-is": "^2.0.2-rev.2",
     "@opra/client": "workspace:^",
     "@opra/common": "workspace:^",
     "rxjs": ">=7.8.0 <8",
-    "ts-gems": "^4.0.4"
+    "ts-gems": "^4.0.6"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "^22.3.0",

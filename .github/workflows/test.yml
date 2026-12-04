@@ -109,6 +109,23 @@ jobs:
         ports:
           - 5672:5672
 
+      # A service container rather than elastic/elastic-github-actions, which has no release tags
+      # and could only be used as `@master`. Single-node discovery skips the bootstrap checks.
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:9.0.0
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: 'false'
+          cluster.routing.allocation.disk.threshold_enabled: 'false'
+          ES_JAVA_OPTS: -Xms1g -Xmx1g
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd "curl -fs http://localhost:9200/_cluster/health"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -143,7 +160,7 @@ jobs:
           sudo sysctl -w vm.max_map_count=262144
 
       - name: Start MongoDB
-        uses: supercharge/mongodb-github-action@1.11.0
+        uses: supercharge/mongodb-github-action@v1
         with:
           # **9.0, not 8.0.** MongoDB 8 refuses to start on Linux 6.19 and newer (fatal 12257600,
           # SERVER-121912), and its kernel check misreads the ubuntu-24.04 runner's Azure kernel as
@@ -156,12 +173,6 @@ jobs:
           # pulls `mongo:9` - whichever 9.x is newest that day - rather than the line named here.
           mongodb-version: '9.0'
           mongodb-replica-set: test-rs
-
-      - name: Runs Elasticsearch
-        uses: elastic/elastic-github-actions/elasticsearch@master
-        with:
-          stack-version: 9.0.0
-          security-enabled: false
 
       #      - name: Run Kafka KRaft Broker
       #        uses: spicyparrot/kafka-kraft-action@v1.1.3

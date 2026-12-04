@@ -7,7 +7,7 @@
   "dependencies": {
     "@opra/common": "workspace:^",
     "@opra/mongodb": "workspace:^",
-    "mongodb": "^7.9.1",
+    "mongodb": "^7.10.0",
     "ts-gems": "^4.0.6"
   },
   "scripts": {

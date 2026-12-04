@@ -17,7 +17,7 @@
     "@opra/nestjs-http": "workspace:^",
     "@opra/openapi": "workspace:^",
     "example-customer-mongo": "workspace:^",
-    "mongodb": "^7.9.1",
+    "mongodb": "^7.10.0",
     "ts-gems": "^4.0.6"
   },
   "scripts": {

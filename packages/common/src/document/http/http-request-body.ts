@@ -7,9 +7,6 @@ import { applyTranslations } from '../common/translate-doc.js';
 import { HttpMediaType } from './http-media-type.js';
 import type { HttpOperation } from './http-operation.js';
 
-/**
- * @namespace HttpRequestBody
- */
 export namespace HttpRequestBody {
   export interface Metadata extends Partial<
     StrictOmit<OpraSchema.HttpRequestBody, 'content'>
@@ -31,9 +28,6 @@ export namespace HttpRequestBody {
   }
 }
 
-/**
- * @class HttpRequestBody
- */
 export class HttpRequestBody extends DocumentElement {
   declare readonly owner: HttpOperation;
   description?: string;

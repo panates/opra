@@ -14,9 +14,6 @@ import { DataType } from './data-type.js';
 import type { MappedType } from './mapped-type.js';
 import type { MixinType } from './mixin-type.js';
 
-/**
- * @namespace ComplexType
- */
 export namespace ComplexType {
   export interface Metadata extends Combine<
     {
@@ -63,16 +60,14 @@ export namespace ComplexType {
 
 /**
  * Type definition for MixinType
- * @class ComplexType
  */
 export interface ComplexTypeStatic {
   /**
    * Class constructor of ComplexType
    *
-   * @param owner
-   * @param args
-   * @param context
-   * @constructor
+   * @param owner -
+   * @param args -
+   * @param context -
    */
   new (
     owner: DocumentElement,
@@ -92,7 +87,6 @@ export interface ComplexTypeStatic {
 
 /**
  * Type definition of ComplexType prototype
- * @interface ComplexType
  */
 export interface ComplexType extends ComplexTypeClass {}
 
@@ -151,10 +145,6 @@ export const ComplexType = function (this: ComplexType | void, ...args: any[]) {
   }
 } as Function as ComplexTypeStatic;
 
-/**
- *
- * @class ComplexType
- */
 abstract class ComplexTypeClass extends ComplexTypeBase {
   declare readonly kind: OpraSchema.ComplexType.Kind;
   readonly base?: ComplexType | MappedType | MixinType;

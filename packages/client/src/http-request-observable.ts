@@ -11,10 +11,6 @@ import { HttpInterceptorHandler } from './http-interceptor-handler.js';
 import { HttpResponse } from './http-response.js';
 import { type HttpEvent, HttpEventType } from './interfaces/http-event.js';
 
-/**
- *
- * @class HttpRequestObservable
- */
 export class HttpRequestObservable<
   /* Determines type of observable value */
   T,

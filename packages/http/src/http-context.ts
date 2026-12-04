@@ -112,8 +112,7 @@ export class HttpContext extends ExecutionContext {
   /**
    * Retrieves and parses the request body.
    *
-   * @param args - Optional arguments for body retrieval.
-   * @param args.toFile - Whether to save the body to a file.
+   * @param args - Optional arguments for body retrieval. `toFile` saves the body to a file.
    * @returns A promise that resolves to the parsed body.
    * @throws {@link BadRequestError} If the body cannot be parsed or validated.
    */

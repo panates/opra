@@ -57,7 +57,6 @@ import { wrapException } from './utils/wrap-exception.js';
  * HttpAdapter is the base class for all HTTP platform adapters.
  * It provides core functionality for handling HTTP requests and managing interceptors.
  *
- * @abstract
  */
 export abstract class HttpAdapter<
   T extends HttpAdapter.Events = HttpAdapter.Events,
@@ -160,7 +159,6 @@ export abstract class HttpAdapter<
    *
    * @param context - The HTTP execution context.
    * @returns A promise that resolves when the request is handled.
-   * @protected
    */
   async handleRequest(context: HttpContext): Promise<void> {
     const { response } = context;
@@ -374,7 +372,6 @@ export abstract class HttpAdapter<
    * @param context - The HTTP execution context.
    * @returns A promise that resolves when parameters are parsed.
    * @throws {@link BadRequestError} If parameter validation fails.
-   * @protected
    */
   protected async _parseParameters(context: HttpContext) {
     const { __oprDef, request } = context;
@@ -535,7 +532,6 @@ export abstract class HttpAdapter<
    * @param context - The HTTP execution context.
    * @returns A promise that resolves when content type is parsed.
    * @throws {@link BadRequestError} If the content type is invalid or missing.
-   * @protected
    */
   protected async _parseContentType(context: HttpContext) {
     const { request, __oprDef } = context;
@@ -903,7 +899,6 @@ export abstract class HttpAdapter<
    * @param body - The response body.
    * @returns The determined response arguments.
    * @throws {@link InternalServerError} If response configuration is missing or invalid.
-   * @protected
    */
   protected _determineResponseArgs(
     context: HttpContext,
@@ -1121,7 +1116,7 @@ export namespace HttpAdapter {
      * `handleBundle`). Enabled by default, matching this adapter's
      * long-standing behavior; set to `false` to omit it entirely (e.g. to
      * keep the schema private in production).
-     * @default true
+     * @defaultValue true
      */
     schema?: boolean;
     /**
@@ -1131,7 +1126,7 @@ export namespace HttpAdapter {
      * leaves this disabled (the default) never loads it. Pass an options
      * object instead of `true` to customize the generated document (see
      * `OpenApiDocumentFactory.Options`).
-     * @default false
+     * @defaultValue false
      */
     openapi?: boolean | OpenApiDocumentFactory.Options;
     /**
@@ -1145,7 +1140,7 @@ export namespace HttpAdapter {
      * `basePath`. *How* this actually gets mounted is entirely
      * transport-specific — see each concrete adapter (e.g.
      * `ExpressAdapter`) for what it does with this option.
-     * @default false
+     * @defaultValue false
      */
     apiUi?: boolean | (ApiUiOptions & { path?: string });
     /**
@@ -1165,14 +1160,11 @@ export namespace HttpAdapter {
      * spelled at the adapter's own level, and an explicit `apiUi.studio`
      * wins over it.
      *
-     * @default false
+     * @defaultValue false
      */
     enableStudio?: boolean;
   }
 
-  /**
-   * @interface ResponseArgs
-   */
   export interface ResponseArgs {
     statusCode: number;
     contentType?: string;

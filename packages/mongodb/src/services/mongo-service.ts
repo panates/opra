@@ -109,7 +109,7 @@ export namespace MongoService {
   /**
    * Represents options for "count" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface CountOptions<T> extends mongodb.CountOptions {
     /* Filter criteria for the count operation. */
@@ -119,7 +119,7 @@ export namespace MongoService {
   /**
    * Represents options for "delete" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DeleteOptions<T> extends mongodb.DeleteOptions {
     /* Filter criteria for the delete operation. */
@@ -129,7 +129,7 @@ export namespace MongoService {
   /**
    * Represents options for "deleteMany" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DeleteManyOptions<T> extends mongodb.DeleteOptions {
     /* Filter criteria for the delete many operation. */
@@ -139,7 +139,7 @@ export namespace MongoService {
   /**
    * Represents options for "distinct" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DistinctOptions<T> extends mongodb.DistinctOptions {
     /* Filter criteria for the distinct operation. */
@@ -149,7 +149,7 @@ export namespace MongoService {
   /**
    * Represents options for "exists" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface ExistsOptions<T> extends Omit<
     mongodb.CommandOperationOptions,
@@ -162,8 +162,7 @@ export namespace MongoService {
   /**
    * Represents options for "findOne" operation
    *
-   * @interface
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface FindOneOptions<T> extends StrictOmit<
     FindManyOptions<T>,
@@ -173,8 +172,7 @@ export namespace MongoService {
   /**
    * Represents options for "findMany" operation
    *
-   * @interface
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface FindManyOptions<T> extends mongodb.AggregateOptions {
     filter?: MongoAdapter.FilterInput<T>;
@@ -189,7 +187,6 @@ export namespace MongoService {
   /**
    * Represents options for "replace" operation
    *
-   * @interface
    */
   export interface ReplaceOptions<T> extends StrictOmit<
     mongodb.FindOneAndReplaceOptions,
@@ -202,8 +199,7 @@ export namespace MongoService {
   /**
    * Represents options for "update" operation
    *
-   * @interface
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface UpdateOneOptions<T> extends StrictOmit<
     mongodb.FindOneAndUpdateOptions,
@@ -216,8 +212,7 @@ export namespace MongoService {
   /**
    * Represents options for "updateMany" operation
    *
-   * @interface
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface UpdateManyOptions<T> extends StrictOmit<
     mongodb.UpdateOptions,
@@ -230,7 +225,6 @@ export namespace MongoService {
 export interface MongoService {
   /**
    * Interceptor function for handling callback execution with provided arguments.
-   * @type Function
    * @param next - The callback function to be intercepted.
    * @param command - The arguments object containing the following properties:
    * @param _this - The reference to the current object.
@@ -245,8 +239,7 @@ export interface MongoService {
 
 /**
  * Class representing a MongoDB service for interacting with a collection.
- * @extends ServiceBase
- * @template T - The type of the documents in the collection.
+ * @typeParam T - The type of the documents in the collection.
  */
 export class MongoService<
   T extends mongodb.Document = mongodb.Document,
@@ -308,8 +301,7 @@ export class MongoService<
    * Constructs a new instance
    *
    * @param dataType - The data type of the returning results
-   * @param [options] - The options for the service
-   * @constructor
+   * @param options - The options for the service
    */
   constructor(dataType: Type | string, options?: MongoService.Options) {
     super();
@@ -351,7 +343,6 @@ export class MongoService<
   /**
    * Retrieves the collection name.
    *
-   * @protected
    * @returns The collection name.
    * @throws {@link Error} If the collection name is not defined.
    */
@@ -367,7 +358,6 @@ export class MongoService<
   /**
    * Retrieves the resource name.
    *
-   * @protected
    * @returns The resource name.
    * @throws {@link Error} If the resource name is not defined.
    */
@@ -398,7 +388,7 @@ export class MongoService<
    * Executes the provided function within a transaction.
    *
    * @param callback - The function to be executed within the transaction.
-   * @param [options] - Optional options for the transaction.
+   * @param options - Optional options for the transaction.
    */
   async withTransaction<U = any>(
     callback: (session: ClientSession, _this: this) => U,
@@ -439,7 +429,6 @@ export class MongoService<
   /**
    * Retrieves the database connection.
    *
-   * @protected
    * @throws {@link Error} If the context or database is not set.
    */
   protected getDatabase(): mongodb.Db {
@@ -460,7 +449,6 @@ export class MongoService<
   /**
    * Retrieves the MongoClient.
    *
-   * @protected
    * @throws {@link Error} If the context or database is not set.
    */
   protected getDBClient(): MongoClient {
@@ -471,7 +459,6 @@ export class MongoService<
   /**
    * Retrieves the database session.
    *
-   * @protected
    * @throws {@link Error} If the context or database is not set.
    */
   protected getSession(): mongodb.ClientSession | undefined {
@@ -508,7 +495,6 @@ export class MongoService<
    * Retrieves a MongoDB collection from the given database.
    *
    * @param db - The MongoDB database.
-   * @protected
    */
   protected async getCollection(
     db: mongodb.Db,
@@ -519,7 +505,6 @@ export class MongoService<
   /**
    * Generates an ID.
    *
-   * @protected
    * @returns The generated ID.
    */
   protected _generateId(command: MongoService.CommandInfo): MongoAdapter.AnyId {
@@ -532,7 +517,6 @@ export class MongoService<
    * Retrieves the common filter used for querying documents.
    * This method is mostly used for security issues like securing multi-tenant applications.
    *
-   * @protected
    * @returns The common filter or a Promise
    * that resolves to the common filter, or undefined if not available.
    */

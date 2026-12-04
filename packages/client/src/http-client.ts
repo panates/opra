@@ -5,7 +5,6 @@ import { HttpClientBase } from './http-client-base.js';
 /**
  * Default implementation of {@link HttpClientBase} using {@link FetchBackend}.
  *
- * @class OpraHttpClient
  */
 export class OpraHttpClient extends HttpClientBase<FetchBackend.RequestOptions> {
   declare [kBackend]: FetchBackend;
@@ -13,8 +12,8 @@ export class OpraHttpClient extends HttpClientBase<FetchBackend.RequestOptions> 
   /**
    * Creates a new instance of OpraHttpClient.
    *
-   * @param serviceUrl The base URL of the service.
-   * @param options Configuration options.
+   * @param serviceUrl - The base URL of the service.
+   * @param options - Configuration options.
    */
   constructor(serviceUrl: string, options?: FetchBackend.Options) {
     super(new FetchBackend(serviceUrl, options));

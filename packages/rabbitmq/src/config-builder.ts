@@ -76,7 +76,6 @@ export class ConfigBuilder {
   /**
    * Prepares the RabbitMQ connection options from the provided configuration.
    *
-   * @protected
    */
   protected _prepareConnectionOptions() {
     this.connectionOptions = {};
@@ -97,7 +96,6 @@ export class ConfigBuilder {
    * @param instance - The controller instance.
    * @param operation - The MQ operation definition.
    * @returns A promise that resolves to the consumer configuration or undefined.
-   * @protected
    */
   protected async _getConsumerConfig(
     controller: MQController,

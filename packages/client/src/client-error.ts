@@ -3,7 +3,6 @@ import type { ErrorIssue } from '@opra/common';
 /**
  * Error class for OPRA client operations.
  *
- * @class ClientError
  */
 export class ClientError extends Error {
   /** Detailed error issues */
@@ -14,8 +13,8 @@ export class ClientError extends Error {
   /**
    * Creates a new instance of ClientError.
    *
-   * @param init Initialization parameters.
-   * @param cause The underlying error cause.
+   * @param init - Initialization parameters.
+   * @param cause - The underlying error cause.
    */
   constructor(
     init: {

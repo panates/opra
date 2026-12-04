@@ -13,9 +13,6 @@ import { DataType } from './data-type.js';
 import type { MixinType } from './mixin-type.js';
 import { getIsInheritedPredicateFn } from './utils/get-is-inherited-predicate-fn.js';
 
-/**
- * @namespace MappedType
- */
 export namespace MappedType {
   export interface Metadata extends Combine<
     {
@@ -51,9 +48,8 @@ export interface MappedTypeStatic {
   /**
    * Class constructor of MappedType
    *
-   * @param owner
-   * @param args
-   * @constructor
+   * @param owner -
+   * @param args -
    */
   new (owner: DocumentElement, args: MappedType.InitArguments): MappedType;
 
@@ -71,7 +67,6 @@ export interface MappedTypeStatic {
 
 /**
  * Type definition of MappedType prototype
- * @interface MappedType
  */
 export interface MappedType extends MappedTypeClass {}
 
@@ -158,10 +153,6 @@ export const MappedType = function (this: MappedType, ...args: any[]) {
   }
 } as Function as MappedTypeStatic;
 
-/**
- *
- * @class MappedType
- */
 class MappedTypeClass extends ComplexTypeBase {
   declare readonly kind: OpraSchema.MappedType.Kind;
   declare readonly base: ComplexType | MappedType | MixinType;

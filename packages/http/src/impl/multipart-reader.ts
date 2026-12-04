@@ -16,8 +16,8 @@ import { LocalFile } from './local-file.js';
  * out. Thrown as the raw `ValidationError` it reached
  * `HttpAdapter.handleRequest()`, whose catch block assumes a
  * `ValidationError` arriving that far out can only have come from encoding
- * the response - so a malformed upload was answered `500
- * RESPONSE_VALIDATION` and logged as a server error, for a request the
+ * the response - so a malformed upload was answered
+ * `500 RESPONSE_VALIDATION` and logged as a server error, for a request the
  * server had understood perfectly well. The reader knows which side of the
  * exchange it is validating, so it says so here, the same way the unknown-
  * field and content-type checks above already answer 400.
@@ -295,10 +295,6 @@ export class MultipartReader extends AsyncEventEmitter {
   }
 }
 
-/**
- *
- * @class
- */
 class MultipartFile extends LocalFile {
   readonly kind = 'file';
   readonly field: string;
@@ -330,10 +326,6 @@ class MultipartFile extends LocalFile {
   }
 }
 
-/**
- *
- * @namespace
- */
 export namespace MultipartReader {
   export interface Options extends StrictOmit<
     MP.NodeConfig,

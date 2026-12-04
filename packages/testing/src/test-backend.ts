@@ -20,7 +20,6 @@ export type ResponseExt = { expect: ApiExpect };
 /**
  * Test specific implementation of {@link FetchBackend} for API testing.
  *
- * @class TestBackend
  */
 export class TestBackend extends FetchBackend {
   protected _server: Server;
@@ -28,8 +27,8 @@ export class TestBackend extends FetchBackend {
   /**
    * Creates a new instance of TestBackend.
    *
-   * @param app The server or request listener to test.
-   * @param options Configuration options.
+   * @param app - The server or request listener to test.
+   * @param options - Configuration options.
    */
   constructor(app: Server | RequestListener, options?: OpraTestClient.Options) {
     super(
@@ -44,9 +43,8 @@ export class TestBackend extends FetchBackend {
   /**
    * Sends the actual HTTP request by starting the server if necessary.
    *
-   * @param req The request to send.
+   * @param req - The request to send.
    * @returns A promise that resolves to the response.
-   * @protected
    */
   protected async send(req: Request): Promise<Response> {
     const url = new URL(req.url);
@@ -103,9 +101,8 @@ export class TestBackend extends FetchBackend {
   /**
    * Creates a {@link HttpResponse} instance with an added `expect` property.
    *
-   * @param init The response initiator parameters.
+   * @param init - The response initiator parameters.
    * @returns A new HttpResponse instance with ApiExpect.
-   * @protected
    */
   protected createResponse(init: HttpResponse.Initiator) {
     const response = new HttpResponse(init) as HttpResponse & ResponseExt;
@@ -117,7 +114,6 @@ export class TestBackend extends FetchBackend {
 /**
  * Namespace for {@link TestBackend} related types and interfaces.
  *
- * @namespace TestBackend
  */
 export namespace TestBackend {
   /** Configuration options for TestBackend */

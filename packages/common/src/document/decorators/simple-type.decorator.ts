@@ -15,7 +15,7 @@ export interface SimpleTypeDecorator extends ClassDecorator {
    *                For instance, if the `SimpleType` model represents a string with
    *                specific formatting, this parameter provides an example of a compliant string.
    *
-   * @param description (optional) - A brief description explaining the purpose or
+   * @param description - (optional) - A brief description explaining the purpose or
    *                                 context of the example provided in the `value` parameter.
    *                                 This description can provide additional context or
    *                                 clarify why the example is relevant.
@@ -34,7 +34,7 @@ export interface SimpleTypeDecorator extends ClassDecorator {
    * ```
    *
    * In the above example:
-   * - The `email` property is associated with a usage example of "example@example.com".
+   * - The `email` property is associated with a usage example of `example@example.com`.
    * - The `age` property includes an example of 42.
    */
   Example(value: any, description?: string): SimpleTypeDecorator;
@@ -43,7 +43,7 @@ export interface SimpleTypeDecorator extends ClassDecorator {
 export interface SimpleTypeDecoratorFactory {
   /**
    * Class decorator method for SimpleType
-   * @param options
+   * @param options -
    */
   (options?: SimpleType.Options): SimpleTypeDecorator;
 }
@@ -52,9 +52,6 @@ export function SimpleTypeDecoratorFactory(
   options?: SimpleType.Options,
 ): SimpleTypeDecorator {
   const decoratorChain: Function[] = [];
-  /**
-   *
-   */
   const decorator = function (target: Function) {
     let name: string | undefined;
     if (!options?.embedded) {

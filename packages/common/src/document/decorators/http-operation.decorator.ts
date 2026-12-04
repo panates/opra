@@ -71,8 +71,8 @@ export interface MultipartContentScope {
 export interface HttpOperationDecoratorFactory {
   /**
    * Property decorator
-   * @param decoratorChain
-   * @param options
+   * @param decoratorChain -
+   * @param options -
    */ <T extends HttpOperation.Options>(
     decoratorChain: Function[],
     options?: T,
@@ -84,9 +84,6 @@ export function HttpOperationDecoratorFactory(
   options?: HttpOperation.Options &
     Pick<HttpOperation.Metadata, 'composition' | 'compositionOptions'>,
 ): HttpOperationDecorator {
-  /**
-   *
-   */
   const decorator = ((target: Object, propertyKey: any): void => {
     if (typeof propertyKey !== 'string')
       throw new TypeError(`Symbol properties can not be decorated`);
@@ -110,9 +107,6 @@ export function HttpOperationDecoratorFactory(
     );
   }) as HttpOperationDecorator;
 
-  /**
-   *
-   */
   decorator.Cookie = (
     name: string | RegExp,
     arg1?: StrictOmit<HttpParameter.Options, 'location'> | string | Type,
@@ -137,9 +131,6 @@ export function HttpOperationDecoratorFactory(
     return decorator;
   };
 
-  /**
-   *
-   */
   decorator.Header = (
     name: string | RegExp,
     arg1?: StrictOmit<HttpParameter.Options, 'location'> | string | Type,
@@ -164,9 +155,6 @@ export function HttpOperationDecoratorFactory(
     return decorator;
   };
 
-  /**
-   *
-   */
   decorator.QueryParam = (
     name: string | RegExp,
     arg1?: StrictOmit<HttpParameter.Options, 'location'> | string | Type,
@@ -191,9 +179,6 @@ export function HttpOperationDecoratorFactory(
     return decorator;
   };
 
-  /**
-   *
-   */
   decorator.PathParam = (
     name: string | RegExp,
     arg1?: StrictOmit<HttpParameter.Options, 'location'> | string | Type,
@@ -218,9 +203,6 @@ export function HttpOperationDecoratorFactory(
     return decorator;
   };
 
-  /**
-   *
-   */
   decorator.Response = (
     statusCode: number | string | (number | string)[],
     responseOptions?: HttpOperationResponse.Options,
@@ -358,9 +340,6 @@ export function HttpOperationDecoratorFactory(
     return decorator;
   };
 
-  /**
-   *
-   */
   decorator.UseType = (...type: Type[]): any => {
     decoratorChain.push((meta: HttpOperation.Metadata): void => {
       meta.types = meta.types || [];

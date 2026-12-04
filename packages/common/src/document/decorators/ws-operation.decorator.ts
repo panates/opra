@@ -11,15 +11,12 @@ export interface WSOperationDecorator {
   UseType(...type: Type[]): this;
 }
 
-/**
- * @namespace WSOperationDecoratorFactory
- */
 export interface WSOperationDecoratorFactory {
   /**
    * Property decorator
-   * @param decoratorChain
-   * @param type
-   * @param options
+   * @param decoratorChain -
+   * @param type -
+   * @param options -
    */ <T extends WSOperation.Options>(
     decoratorChain: Function[],
     type: ThunkAsync<Type> | string,
@@ -42,9 +39,6 @@ export function WSOperationDecoratorFactory(
   decoratorChain: Function[],
   options?: WSOperation.Options,
 ): WSOperationDecorator {
-  /**
-   *
-   */
   const decorator = ((target: Object, propertyKey: any): void => {
     if (typeof propertyKey !== 'string')
       throw new TypeError(`Symbol properties can not be decorated`);
@@ -69,9 +63,6 @@ export function WSOperationDecoratorFactory(
     );
   }) as WSOperationDecorator;
 
-  /**
-   *
-   */
   decorator.UseType = (...type: Type[]): any => {
     decoratorChain.push((meta: WSOperation.Metadata): void => {
       meta.types = meta.types || [];

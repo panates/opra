@@ -16,7 +16,6 @@ const SPLIT_BACKSLASH_PATTERN = /^(\/*)(.+)/;
 /**
  * Namespace for {@link OpraClientBase} related types and interfaces.
  *
- * @namespace OpraClientBase
  */
 export namespace OpraClientBase {
   /** Configuration options for OpraClientBase */
@@ -37,8 +36,6 @@ export namespace OpraClientBase {
 /**
  * Base class for OPRA HTTP clients.
  *
- * @class OpraClientBase
- * @abstract
  */
 export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   declare protected [kBackend]: HttpBackend;
@@ -46,8 +43,7 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   /**
    * Creates a new instance of HttpClientBase.
    *
-   * @param backend The backend instance to use for requests.
-   * @protected
+   * @param backend - The backend instance to use for requests.
    */
   protected constructor(backend: HttpBackend) {
     Object.defineProperty(this, kBackend, {
@@ -66,7 +62,7 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   /**
    * Fetches the API document from the service.
    *
-   * @param options Fetch options.
+   * @param options - Fetch options.
    * @returns A promise that resolves to an ApiDocument.
    * @throws {@link Error} if there is an issue fetching or parsing the document.
    */
@@ -120,8 +116,8 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   /**
    * Creates a new {@link HttpRequestObservable} for a specific path.
    *
-   * @param path The path of the request.
-   * @param options Request options.
+   * @param path - The path of the request.
+   * @param options - Request options.
    * @returns A new HttpRequestObservable instance.
    */
   request<TBody = any>(path: string, options?: OpraClientBase.RequestOptions) {
@@ -144,8 +140,8 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   /**
    * Sends a DELETE request.
    *
-   * @param path The path of the request.
-   * @param options Request options.
+   * @param path - The path of the request.
+   * @param options - Request options.
    * @returns A new HttpRequestObservable instance.
    */
   delete<TBody = any>(
@@ -161,8 +157,8 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   /**
    * Sends a GET request.
    *
-   * @param path The path of the request.
-   * @param options Request options.
+   * @param path - The path of the request.
+   * @param options - Request options.
    * @returns A new HttpRequestObservable instance.
    */
   get<TBody = any>(
@@ -178,9 +174,9 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   /**
    * Sends a PATCH request.
    *
-   * @param path The path of the request.
-   * @param requestBody The request body.
-   * @param options Request options.
+   * @param path - The path of the request.
+   * @param requestBody - The request body.
+   * @param options - Request options.
    * @returns A new HttpRequestObservable instance.
    */
   patch<TBody = any>(
@@ -198,9 +194,9 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   /**
    * Sends a POST request.
    *
-   * @param path The path of the request.
-   * @param requestBody The request body.
-   * @param options Request options.
+   * @param path - The path of the request.
+   * @param requestBody - The request body.
+   * @param options - Request options.
    * @returns A new HttpRequestObservable instance.
    */
   post<TBody = any>(
@@ -218,9 +214,9 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   /**
    * Sends a PUT request.
    *
-   * @param path The path of the request.
-   * @param requestBody The request body.
-   * @param options Request options.
+   * @param path - The path of the request.
+   * @param requestBody - The request body.
+   * @param options - Request options.
    * @returns A new HttpRequestObservable instance.
    */
   put<TBody = any>(
@@ -239,7 +235,7 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
    * Bundles multiple requests into a single multipart HTTP request and
    * distributes the parsed sub-responses back to callers.
    *
-   * @param requests The list of requests to bundle.
+   * @param requests - The list of requests to bundle.
    * @returns A {@link HttpBundleObservable} that emits an ordered array of {@link HttpResponse}.
    */
   bundle(requests: HttpRequestObservable<any>[]): HttpBundleObservable {
@@ -249,8 +245,8 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   /**
    * Executes a transaction composed of multiple HTTP requests.
    *
-   * @param {HttpRequestObservable<any>[]} requests - An array of HTTP request observables that are part of the transaction.
-   * @return {HttpBundleObservable} A new observable that represents the bundled transaction.
+   * @param requests - An array of HTTP request observables that are part of the transaction.
+   * @returns A new observable that represents the bundled transaction.
    */
   transaction(requests: HttpRequestObservable<any>[]): HttpBundleObservable {
     return new HttpBundleObservable(this[kBackend], requests).param({

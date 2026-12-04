@@ -21,7 +21,7 @@ export class OpraClientModule {
   /**
    * Registers a client provider.
    *
-   * @param options Configuration options for the client.
+   * @param options - Configuration options for the client.
    * @returns A ModuleWithProviders instance.
    */
   public static registerClient(
@@ -44,8 +44,8 @@ export class OpraClientModule {
   /**
    * Registers a service provider.
    *
-   * @param serviceClass The service class to register.
-   * @param options Configuration options for the service.
+   * @param serviceClass - The service class to register.
+   * @param options - Configuration options for the service.
    * @returns A ModuleWithProviders instance.
    */
   public static registerService<T>(
@@ -77,7 +77,7 @@ export class OpraClientModule {
   /**
    * Registers a client provider asynchronously.
    *
-   * @param options Asynchronous configuration options for the client.
+   * @param options - Asynchronous configuration options for the client.
    * @returns A ModuleWithProviders instance.
    */
   public static registerClientAsync(
@@ -102,8 +102,8 @@ export class OpraClientModule {
   /**
    * Registers a service provider asynchronously.
    *
-   * @param serviceClass The service class to register.
-   * @param options Asynchronous configuration options for the service.
+   * @param serviceClass - The service class to register.
+   * @param options - Asynchronous configuration options for the service.
    * @returns A ModuleWithProviders instance.
    */
   public static registerServiceAsync<T>(

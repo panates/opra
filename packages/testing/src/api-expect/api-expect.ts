@@ -12,13 +12,12 @@ import { ApiExpectOperationResult } from './api-expect-operation-result.js';
 /**
  * Main entry point for API assertions.
  *
- * @class ApiExpect
  */
 export class ApiExpect extends ApiExpectBase {
   /**
    * Asserts that the request was successful (status code 200-399).
    *
-   * @param status Optional expected status code.
+   * @param status - Optional expected status code.
    * @returns The current ApiExpect instance.
    * @throws {@link Error} if the assertion fails.
    */
@@ -49,7 +48,7 @@ export class ApiExpect extends ApiExpectBase {
   /**
    * Asserts that the request failed (status code 400-599).
    *
-   * @param status Optional expected status code.
+   * @param status - Optional expected status code.
    * @returns An {@link ApiExpectError} instance.
    * @throws {@link Error} if the assertion fails.
    */
@@ -122,7 +121,7 @@ export class ApiExpect extends ApiExpectBase {
   /**
    * Asserts that the API returned an Object.
    *
-   * @param contentType Optional expected Content-Type header value.
+   * @param contentType - Optional expected Content-Type header value.
    * @returns An {@link ApiExpectObject} instance.
    * @throws {@link Error} if the assertion fails.
    */

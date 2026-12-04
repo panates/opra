@@ -1,10 +1,6 @@
 import type { StrictOmit } from 'ts-gems';
 import type { DataType, DataTypeBase } from './data-type.interface.js';
 
-/**
- *
- * @interface ArrayType
- */
 export interface ArrayType extends StrictOmit<DataTypeBase, 'kind'> {
   kind: ArrayType.Kind;
   type?: DataType.Name | DataType;

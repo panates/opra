@@ -17,9 +17,6 @@ import { ComplexTypeBase } from './complex-type-base.js';
 import { DataType } from './data-type.js';
 import type { MappedType } from './mapped-type.js';
 
-/**
- * @namespace MixinType
- */
 export namespace MixinType {
   export interface Metadata extends Combine<
     {
@@ -45,22 +42,20 @@ export namespace MixinType {
 
 /**
  * Type definition for MixinType
- * @class MixinType
  */
 export interface MixinTypeStatic {
   /**
    * Class constructor of MixinType
    *
-   * @param owner
-   * @param args
-   * @constructor
+   * @param owner -
+   * @param args -
    */
   new (owner: DocumentElement, args: MixinType.InitArguments): MixinType;
 
   /**
    * Create a new mixin type from given two types
-   * @param types
-   * @param options
+   * @param types -
+   * @param options -
    */ <A1 extends any[], I1, S1, A2 extends any[], I2, S2>(
     types: [Class<A1, I1, S1>, Class<A2, I2, S2>],
     options?: DataType.Options,
@@ -68,8 +63,8 @@ export interface MixinTypeStatic {
 
   /**
    * Helper method that mixes given types
-   * @param types
-   * @param options
+   * @param types -
+   * @param options -
    */ <
     A1 extends any[],
     I1,
@@ -87,8 +82,8 @@ export interface MixinTypeStatic {
 
   /**
    * Helper method that mixes given types
-   * @param types
-   * @param options
+   * @param types -
+   * @param options -
    */ <
     A1 extends any[],
     I1,
@@ -114,8 +109,8 @@ export interface MixinTypeStatic {
 
   /**
    * Helper method that mixes given types
-   * @param types
-   * @param options
+   * @param types -
+   * @param options -
    */ <
     A1 extends any[],
     I1,
@@ -148,13 +143,9 @@ export interface MixinTypeStatic {
 
 /**
  * Type definition of MixinType prototype
- * @interface
  */
 export interface MixinType extends MixinTypeClass {}
 
-/**
- * @class MixinType
- */
 export const MixinType = function (this: MixinType, ...args: any[]) {
   // MixinType factory
   if (!this) {
@@ -185,10 +176,6 @@ export const MixinType = function (this: MixinType, ...args: any[]) {
   }
 } as MixinTypeStatic;
 
-/**
- *
- * @class MixinType
- */
 class MixinTypeClass extends ComplexTypeBase {
   declare readonly kind: OpraSchema.MixinType.Kind;
   declare readonly types: (ComplexType | MixinType | MappedType)[];
@@ -232,9 +219,6 @@ class MixinTypeClass extends ComplexTypeBase {
 MixinType.prototype = MixinTypeClass.prototype;
 MixinType[DECORATOR] = MixinTypeFactory;
 
-/**
- *
- */
 function MixinTypeFactory(clasRefs: Type[], options?: DataType.Options): Type {
   // Filter undefined items
   clasRefs = clasRefs.filter(x => typeof x === 'function') as [Type];

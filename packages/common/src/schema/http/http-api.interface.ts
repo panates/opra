@@ -4,7 +4,6 @@ import type { HttpController } from './http-controller.interface.js';
 /**
  * A base server URL an HTTP api can be reached at, mirroring OpenAPI's own
  * `servers` entries (`url` + an optional human-readable `description`).
- * @interface HttpServer
  */
 export interface HttpServer {
   url: string;
@@ -18,7 +17,6 @@ export interface HttpServer {
  * `HttpOperation.sections`. `icon` has no OpenAPI equivalent: a plain string
  * (e.g. an emoji) the UI renders as-is next to the section's title, not a
  * key into some fixed icon set.
- * @interface HttpSection
  */
 export interface HttpSection {
   name: string;
@@ -28,7 +26,6 @@ export interface HttpSection {
 
 /**
  * HTTP Api
- * @interface HttpApi
  */
 export interface HttpApi extends Api {
   transport: 'http';

@@ -18,9 +18,6 @@ import type { MQController } from './mq-controller.js';
 import type { MQHeader } from './mq-header.js';
 import type { MQOperationResponse } from './mq-operation-response.js';
 
-/**
- * @namespace MQOperation
- */
 export namespace MQOperation {
   export interface Metadata extends Pick<
     OpraSchema.MQOperation,
@@ -54,20 +51,19 @@ export namespace MQOperation {
 
 /**
  * Type definition for MQOperation
- * @class MQOperation
  */
 export interface MQOperationStatic {
   /**
    * Class constructor of MQOperation
-   * @param controller
-   * @param args
+   * @param controller -
+   * @param args -
    */
   new (controller: MQController, args: MQOperation.InitArguments): MQOperation;
 
   /**
    * Property decorator
-   * @param type
-   * @param options
+   * @param type -
+   * @param options -
    */ <T extends MQOperation.Options>(
     type: ThunkAsync<Type> | string,
     options?: T,
@@ -76,9 +72,6 @@ export interface MQOperationStatic {
   prototype: MQOperation;
 }
 
-/**
- * @class MQOperation
- */
 export interface MQOperation extends MQOperationClass {}
 
 /**
@@ -130,9 +123,6 @@ export const MQOperation = function (this: MQOperation, ...args: any[]) {
   _this.keyDesignType = initArgs.keyDesignType;
 } as MQOperationStatic;
 
-/**
- * @class MQOperation
- */
 class MQOperationClass extends DocumentElement {
   protected get docKeySegment(): string[] {
     return ['operations', this.docKey || this.name];

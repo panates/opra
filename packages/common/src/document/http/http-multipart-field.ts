@@ -5,9 +5,6 @@ import type { ApiDocument } from '../api-document.js';
 import { parseRegExp } from '../utils/parse-regexp.util.js';
 import { HttpMediaType } from './http-media-type.js';
 
-/**
- * @namespace HttpMultipartField
- */
 export namespace HttpMultipartField {
   export interface Metadata extends Combine<
     Pick<OpraSchema.HttpMultipartField, 'fieldName' | 'fieldType' | 'required'>,
@@ -25,10 +22,6 @@ export namespace HttpMultipartField {
   > {}
 }
 
-/**
- *
- * @class HttpMultipartField
- */
 export class HttpMultipartField extends HttpMediaType {
   fieldName: string | RegExp;
   fieldType: OpraSchema.HttpMultipartFieldType;

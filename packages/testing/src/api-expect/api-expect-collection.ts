@@ -17,8 +17,8 @@ export class ApiExpectCollection extends ApiExpectBase {
 
   /**
    * Tests if Collection have number of items in payload
-   * @param min Minimum number of items. Default 1
-   * @param max Maximum number of items
+   * @param min - Minimum number of items. Default 1
+   * @param max - Maximum number of items
    */
   toReturnItems(min?: number, max?: number): this {
     let msg = '';
@@ -63,7 +63,7 @@ export class ApiExpectCollection extends ApiExpectBase {
 
   /**
    * Tests if Collection items matches given object
-   * @param expected
+   * @param expected -
    */
   toMatch<T extends {}>(expected: T): this {
     try {
@@ -85,7 +85,7 @@ export class ApiExpectCollection extends ApiExpectBase {
 
   /**
    * Tests if Collection items has all of provided fields.
-   * @param fields
+   * @param fields -
    */
   toContainFields(fields: string | string[]): this {
     try {
@@ -107,7 +107,7 @@ export class ApiExpectCollection extends ApiExpectBase {
 
   /**
    * Tests if Collection items only contains all of provided fields.
-   * @param fields
+   * @param fields -
    */
   toContainAllFields(fields: string | string[]): this {
     try {
@@ -129,7 +129,7 @@ export class ApiExpectCollection extends ApiExpectBase {
 
   /**
    * Tests if Collection is sorted by given field(s).
-   * @param fields
+   * @param fields -
    */
   toBeSortedBy(fields: string | string[]): this {
     try {
@@ -149,7 +149,7 @@ export class ApiExpectCollection extends ApiExpectBase {
 
   /**
    * Tests if Collection is filtered by given condition.
-   * @param filter
+   * @param filter -
    */
   toBeFilteredBy(filter: string | OpraFilter.Expression): this {
     const f = convertFilter(filter);

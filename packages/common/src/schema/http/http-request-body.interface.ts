@@ -1,9 +1,5 @@
 import type { HttpMediaType } from './http-media-type.interface.js';
 
-/**
- *
- * @interface HttpRequestBody
- */
 export interface HttpRequestBody {
   /**
    * A brief description.
@@ -32,9 +28,6 @@ export interface HttpRequestBody {
    */
   partial?: boolean | 'deep';
 
-  /**
-   *
-   */
   allowPatchOperators?: boolean;
 
   /**

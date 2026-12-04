@@ -2,9 +2,6 @@ import { OpraSchema } from '../../schema/index.js';
 
 const STATUS_RANGE_PATTERN = /^([1-6]\d{2})(?:-([1-6]\d{2}))?$/;
 
-/**
- * @class HttpStatusRange
- */
 export class HttpStatusRange {
   start: number = 0;
   end: number = 0;

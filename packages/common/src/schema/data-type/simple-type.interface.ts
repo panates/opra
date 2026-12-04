@@ -1,10 +1,6 @@
 import type { StrictOmit } from 'ts-gems';
 import type { DataType, DataTypeBase } from './data-type.interface.js';
 
-/**
- *
- * @interface SimpleType
- */
 export interface SimpleType extends StrictOmit<DataTypeBase, 'kind'> {
   kind: SimpleType.Kind;
   base?: DataType.Name;
@@ -21,10 +17,6 @@ export namespace SimpleType {
   export type Kind = 'SimpleType';
 }
 
-/**
- *
- * @interface Attribute
- */
 export interface Attribute {
   /**
    * Data format of the attribute

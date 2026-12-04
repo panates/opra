@@ -13,9 +13,6 @@ import type { UnionType } from '../data-type/union-type.js';
 import type { DataTypeMap } from './data-type-map.js';
 import type { DocumentElement } from './document-element.js';
 
-/**
- * @class DocumentNode
- */
 export class DocumentNode {
   protected [kDataTypeMap]?: DataTypeMap;
   protected _document?: ApiDocument;

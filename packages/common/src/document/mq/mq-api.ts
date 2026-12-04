@@ -13,9 +13,6 @@ export namespace MQApi {
       StrictOmit<OpraSchema.MQApi, 'controllers'> {}
 }
 
-/**
- * @class MQApi
- */
 export class MQApi extends ApiBase {
   protected get docKeySegment(): string {
     return 'api';

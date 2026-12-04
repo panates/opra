@@ -6,7 +6,6 @@ import { AngularBackend } from './angular-backend.js';
 /**
  * Angular specific implementation of {@link HttpClientBase}.
  *
- * @class OpraAngularClient
  */
 export class OpraAngularClient extends HttpClientBase<AngularBackend.RequestOptions> {
   declare [kBackend]: AngularBackend;
@@ -14,9 +13,9 @@ export class OpraAngularClient extends HttpClientBase<AngularBackend.RequestOpti
   /**
    * Creates a new instance of OpraAngularClient.
    *
-   * @param httpClient The Angular HttpClient instance.
-   * @param serviceUrl The base URL of the service.
-   * @param options Configuration options.
+   * @param httpClient - The Angular HttpClient instance.
+   * @param serviceUrl - The base URL of the service.
+   * @param options - Configuration options.
    */
   constructor(
     httpClient: HttpClient,

@@ -17,16 +17,14 @@ export const FIELD_PATH_PATTERN = /^([+-])?([a-z$_][\w.]*)$/i;
 
 /**
  * Type definition of class constructor for ComplexTypeBase
- * @class ComplexTypeBase
  */
 interface ComplexTypeBaseStatic {
   /**
    * Class constructor of MappedType
    *
-   * @param owner
-   * @param initArgs
-   * @param context
-   * @constructor
+   * @param owner -
+   * @param initArgs -
+   * @param context -
    */
   new (
     owner: DocumentElement,
@@ -39,14 +37,9 @@ interface ComplexTypeBaseStatic {
 
 /**
  * Type definition of ComplexTypeBase prototype
- * @interface ComplexTypeBase
  */
 export interface ComplexTypeBase extends ComplexTypeBaseClass {}
 
-/**
- *
- * @constructor
- */
 export const ComplexTypeBase = function (
   this: ComplexTypeBase | void,
   ...args: any[]
@@ -64,9 +57,6 @@ export const ComplexTypeBase = function (
   (_this as any)._fields = new ResponsiveMap();
 } as Function as ComplexTypeBaseStatic;
 
-/**
- *
- */
 abstract class ComplexTypeBaseClass extends DataType {
   readonly ctor?: Type;
   declare protected _fields: ResponsiveMap<ApiField>;
@@ -151,9 +141,6 @@ abstract class ComplexTypeBaseClass extends DataType {
     };
   }
 
-  /**
-   *
-   */
   findField(nameOrPath: string, scope?: string | '*'): ApiField | undefined {
     if (nameOrPath.includes('.')) {
       const fieldPath = this.parseFieldPath(nameOrPath, { scope });
@@ -168,9 +155,6 @@ abstract class ComplexTypeBaseClass extends DataType {
     if (field && field.inScope(scope)) return field.forScope(scope);
   }
 
-  /**
-   *
-   */
   getField(nameOrPath: string, scope?: string): ApiField {
     const field = this.findField(nameOrPath, '*');
     if (field && !field.inScope(scope))
@@ -183,9 +167,6 @@ abstract class ComplexTypeBaseClass extends DataType {
     return field.forScope(scope);
   }
 
-  /**
-   *
-   */
   parseFieldPath(
     fieldPath: string,
     options?: {
@@ -256,9 +237,6 @@ abstract class ComplexTypeBaseClass extends DataType {
     return out;
   }
 
-  /**
-   *
-   */
   normalizeFieldPath(
     fieldPath: string,
     options?: {
@@ -271,9 +249,6 @@ abstract class ComplexTypeBaseClass extends DataType {
       .join('.');
   }
 
-  /**
-   *
-   */
   generateCodec(
     codec: 'encode' | 'decode',
     options?: DataType.GenerateCodecOptions,

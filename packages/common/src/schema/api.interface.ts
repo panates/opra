@@ -1,9 +1,6 @@
 import type { DataTypeContainer } from './data-type-container.interface.js';
 import type { Transport } from './types.js';
 
-/**
- * @interface Api
- */
 export interface Api extends DataTypeContainer {
   transport: Transport;
   /**

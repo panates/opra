@@ -427,7 +427,6 @@ export class SqbEntityService<
    *
    * @param command - The create command.
    * @returns The created document.
-   * @protected
    */
   protected async _create(
     command: SqbEntityService.CreateCommand<T>,
@@ -450,7 +449,6 @@ export class SqbEntityService<
    * Inserts a new record into the database without returning it.
    *
    * @param command - The create command.
-   * @protected
    */
   protected async _createOnly(
     command: SqbEntityService.CreateCommand<T>,
@@ -468,7 +466,6 @@ export class SqbEntityService<
    * Returns the count of records matching the command options.
    *
    * @param command - The count command.
-   * @protected
    */
   protected async _count(
     command: SqbEntityService.CountCommand,
@@ -484,7 +481,6 @@ export class SqbEntityService<
    *
    * @param command - The delete command.
    * @returns The number of records deleted.
-   * @protected
    */
   protected async _delete(
     command: SqbEntityService.DeleteOneCommand,
@@ -501,7 +497,6 @@ export class SqbEntityService<
    *
    * @param command - The deleteMany command.
    * @returns The number of records deleted.
-   * @protected
    */
   protected async _deleteMany(
     command: SqbEntityService.DeleteManyCommand,
@@ -516,7 +511,6 @@ export class SqbEntityService<
    * Checks whether the record identified by `command.documentId` exists.
    *
    * @param command - The exists command.
-   * @protected
    */
   protected async _exists(
     command: SqbEntityService.ExistsCommand,
@@ -535,7 +529,6 @@ export class SqbEntityService<
    * Checks whether any record matching the command filter exists.
    *
    * @param command - The existsOne command.
-   * @protected
    */
   protected async _existsOne(
     command: SqbEntityService.ExistsCommand,
@@ -551,7 +544,6 @@ export class SqbEntityService<
    *
    * @param command - The findById command.
    * @returns The found record, or `undefined` if not found.
-   * @protected
    */
   protected async _findById(
     command: SqbEntityService.FindOneCommand,
@@ -573,7 +565,6 @@ export class SqbEntityService<
    *
    * @param command - The findOne command.
    * @returns The found record, or `undefined` if not found.
-   * @protected
    */
   protected async _findOne(
     command: SqbEntityService.FindOneCommand,
@@ -591,7 +582,6 @@ export class SqbEntityService<
    *
    * @param command - The findMany command.
    * @returns An array of matching records.
-   * @protected
    */
   protected async _findMany(
     command: SqbEntityService.FindManyCommand,
@@ -612,7 +602,6 @@ export class SqbEntityService<
    *
    * @param command - The update command.
    * @returns The updated record, or `undefined` if not found.
-   * @protected
    */
   protected async _update(
     command: SqbEntityService.UpdateOneCommand<T>,
@@ -635,7 +624,6 @@ export class SqbEntityService<
    *
    * @param command - The updateOnly command.
    * @returns The number of records modified.
-   * @protected
    */
   protected async _updateOnly(
     command: SqbEntityService.UpdateOneCommand<T>,
@@ -656,7 +644,6 @@ export class SqbEntityService<
    *
    * @param command - The updateMany command.
    * @returns The number of records modified.
-   * @protected
    */
   protected async _updateMany(
     command: SqbEntityService.UpdateOneCommand<T>,
@@ -675,7 +662,6 @@ export class SqbEntityService<
    *
    * @param input - The document to insert.
    * @param options - Optional settings.
-   * @protected
    */
   protected async _dbCreate(
     input: PartialDTO<T>,
@@ -690,7 +676,6 @@ export class SqbEntityService<
    * Acquires a connection and performs `Repository.count`.
    *
    * @param options - Optional settings.
-   * @protected
    */
   protected async _dbCount(options?: Repository.CountOptions): Promise<number> {
     const conn = await this.getConnection();
@@ -705,7 +690,6 @@ export class SqbEntityService<
    *
    * @param id - The key field value identifying the record.
    * @param options - Optional settings.
-   * @protected
    */
   protected async _dbDelete(
     id: SQBAdapter.IdOrIds,
@@ -722,7 +706,6 @@ export class SqbEntityService<
    * Acquires a connection and performs `Repository.deleteMany`.
    *
    * @param options - Optional settings.
-   * @protected
    */
   protected async _dbDeleteMany(
     options?: Repository.DeleteManyOptions,
@@ -739,7 +722,6 @@ export class SqbEntityService<
    *
    * @param id - The key field value identifying the record.
    * @param options - Optional settings.
-   * @protected
    */
   protected async _dbExists(
     id: SQBAdapter.IdOrIds,
@@ -756,7 +738,6 @@ export class SqbEntityService<
    * Acquires a connection and performs `Repository.existsOne`.
    *
    * @param options - Optional settings.
-   * @protected
    */
   protected async _dbExistsOne(
     options?: Repository.ExistsOptions,
@@ -773,7 +754,6 @@ export class SqbEntityService<
    *
    * @param id - The key field value identifying the record.
    * @param options - Optional settings.
-   * @protected
    */
   protected async _dbFindById(
     id: SQBAdapter.IdOrIds,
@@ -790,7 +770,6 @@ export class SqbEntityService<
    * Acquires a connection and performs `Repository.findOne`.
    *
    * @param options - Optional settings.
-   * @protected
    */
   protected async _dbFindOne(
     options?: StrictOmit<Repository.FindOneOptions, 'offset'> & {
@@ -808,7 +787,6 @@ export class SqbEntityService<
    * Acquires a connection and performs `Repository.findMany`.
    *
    * @param options - Optional settings.
-   * @protected
    */
   protected async _dbFindMany(
     options?: StrictOmit<Repository.FindManyOptions, 'offset'> & {
@@ -828,7 +806,6 @@ export class SqbEntityService<
    * @param id - The key field value identifying the record.
    * @param data - The update values.
    * @param options - Optional settings.
-   * @protected
    */
   protected async _dbUpdate(
     id: SQBAdapter.IdOrIds,
@@ -848,7 +825,6 @@ export class SqbEntityService<
    * @param id - The key field value identifying the record.
    * @param data - The update values.
    * @param options - Optional settings.
-   * @protected
    */
   protected async _dbUpdateOnly(
     id: SQBAdapter.IdOrIds,
@@ -867,7 +843,6 @@ export class SqbEntityService<
    *
    * @param data - The update values.
    * @param options - Optional settings.
-   * @protected
    */
   protected async _dbUpdateMany(
     data: PatchDTO<T>,
@@ -884,7 +859,6 @@ export class SqbEntityService<
    * Builds the common filter for the given command.
    * Used primarily for multi-tenant isolation and similar cross-cutting concerns.
    *
-   * @protected
    * @returns The resolved filter input, or `undefined` if none is configured.
    */
   protected _getCommonFilter(

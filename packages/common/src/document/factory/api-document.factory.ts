@@ -47,9 +47,6 @@ export namespace ApiDocumentFactory {
   export type DataTypeInitSources = DataTypeFactory.DataTypeSources;
 }
 
-/**
- * @class ApiDocumentFactory
- */
 export class ApiDocumentFactory {
   private _allDocuments: Record<string, ApiDocument> = {};
 
@@ -100,7 +97,7 @@ export class ApiDocumentFactory {
   }
 
   /**
-   * Downloads schema from the given URL and creates the document instance   * @param url
+   * Downloads schema from the given URL and creates the document instance   * @param url -
    */
   protected async initDocument(
     document: ApiDocument,
@@ -224,8 +221,7 @@ export class ApiDocumentFactory {
 
   /**
    *
-   * @param context
-   * @protected
+   * @param context -
    */
   protected async createBuiltinDocument(
     context: DocumentInitContext,

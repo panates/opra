@@ -294,7 +294,7 @@ HttpOperation.Entity = {} as any;
 
 /**
  *
- * @param typ
+ * @param typ -
  */
 export function getDataTypeName(typ: Type | string): string {
   if (typeof typ === 'string') return typ;
@@ -309,9 +309,6 @@ export function getDataTypeName(typ: Type | string): string {
   );
 }
 
-/**
- *
- */
 export function createKeyParamDecorator<T extends HttpOperationDecorator>(
   decorator: T,
   decoratorChain: Function[],
@@ -344,9 +341,6 @@ export function createKeyParamDecorator<T extends HttpOperationDecorator>(
   };
 }
 
-/**
- *
- */
 export function createSortFieldsDecorator<T extends HttpOperationDecorator>(
   decorator: T,
   decoratorChain: Function[],
@@ -399,9 +393,6 @@ export function createSortFieldsDecorator<T extends HttpOperationDecorator>(
   };
 }
 
-/**
- *
- */
 export function createFilterDecorator<T extends HttpOperationDecorator>(
   decorator: T,
   decoratorChain: Function[],

@@ -26,10 +26,6 @@ import { MixinType } from '../data-type/mixin-type.js';
 import { SimpleType } from '../data-type/simple-type.js';
 import { UnionType } from '../data-type/union-type.js';
 
-/**
- *
- * @namespace DataTypeFactory
- */
 export namespace DataTypeFactory {
   export type DataTypeSources =
     | ThunkAsync<Type | EnumType.EnumObject | EnumType.EnumArray | object>[]
@@ -133,10 +129,6 @@ export namespace DataTypeFactory {
 
 const initializingSymbol = Symbol('initializing');
 
-/**
- *
- * @class DataTypeFactory
- */
 export class DataTypeFactory {
   static async createDataType(
     context: DocumentInitContext | undefined,
@@ -175,9 +167,9 @@ export class DataTypeFactory {
 
   /**
    *
-   * @param context
-   * @param target
-   * @param types
+   * @param context -
+   * @param target -
+   * @param types -
    */
   static async addDataTypes(
     context: DocumentInitContext | undefined,
@@ -198,9 +190,9 @@ export class DataTypeFactory {
 
   /**
    *
-   * @param context
-   * @param owner
-   * @param types
+   * @param context -
+   * @param owner -
+   * @param types -
    */
   static async createAllDataTypes(
     context: DocumentInitContext | undefined,
@@ -229,9 +221,9 @@ export class DataTypeFactory {
 
   /**
    *
-   * @param ctx
-   * @param owner
-   * @param types
+   * @param ctx -
+   * @param owner -
+   * @param types -
    */
   protected static async _prepareAllInitArgs(
     ctx: DocumentInitContext,
@@ -294,11 +286,10 @@ export class DataTypeFactory {
 
   /**
    *
-   * @param context
-   * @param owner
-   * @param thunk
-   * @param checkCircularDeps
-   * @protected
+   * @param context -
+   * @param owner -
+   * @param thunk -
+   * @param checkCircularDeps -
    */
   protected static async _importDataTypeArgs(
     context: DataTypeFactory.Context,

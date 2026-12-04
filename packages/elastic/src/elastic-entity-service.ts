@@ -18,10 +18,6 @@ import { isNotNullish, type vg } from 'valgen';
 import { ElasticAdapter } from './elastic-adapter.js';
 import { ElasticService } from './elastic-service.js';
 
-/**
- *
- * @namespace ElasticEntityService
- */
 /** How many hits `_findAll` asks for per page. */
 const FIND_ALL_PAGE_SIZE = 1000;
 
@@ -29,8 +25,6 @@ export namespace ElasticEntityService {
   /**
    * The constructor options of ElasticEntityService.
    *
-   * @interface Options
-   * @extends ElasticService.Options
    */
   export interface Options extends ElasticService.Options {
     indexName?: ElasticEntityService['indexName'];
@@ -53,7 +47,7 @@ export namespace ElasticEntityService {
   /**
    * Represents options for the "count" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface CountOptions {
     filter?: ElasticAdapter.FilterInput;
@@ -64,7 +58,7 @@ export namespace ElasticEntityService {
   /**
    * Represents options for the "delete" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DeleteOptions {
     filter?: ElasticAdapter.FilterInput;
@@ -75,7 +69,7 @@ export namespace ElasticEntityService {
   /**
    * Represents options for the "deleteMany" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DeleteManyOptions {
     filter?: ElasticAdapter.FilterInput;
@@ -86,7 +80,7 @@ export namespace ElasticEntityService {
   /**
    * Represents options for the "findOne" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface FindOneOptions extends StrictOmit<
     FindManyOptions,
@@ -96,7 +90,7 @@ export namespace ElasticEntityService {
   /**
    * Represents options for the "findMany" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface FindManyOptions {
     filter?: ElasticAdapter.FilterInput;
@@ -123,7 +117,7 @@ export namespace ElasticEntityService {
   /**
    * Represents options for the "update" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface UpdateOneOptions {
     filter?: ElasticAdapter.FilterInput;
@@ -134,7 +128,7 @@ export namespace ElasticEntityService {
   /**
    * Represents options for the "updateMany" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface UpdateManyOptions {
     filter?: ElasticAdapter.FilterInput;
@@ -203,7 +197,7 @@ export namespace ElasticEntityService {
 /**
  * Class representing an Elasticsearch entity service for interacting with an Elasticsearch index.
  *
- * @template T - The type of the documents in the collection.
+ * @typeParam T - The type of the documents in the collection.
  */
 export class ElasticEntityService<
   T extends object = any,
@@ -258,7 +252,6 @@ export class ElasticEntityService<
   /**
    * Retrieves the index name.
    *
-   * @protected
    * @returns The index name.
    * @throws {@link Error} if the index name is not defined.
    */
@@ -274,7 +267,6 @@ export class ElasticEntityService<
   /**
    * Retrieves the resource name.
    *
-   * @protected
    * @returns The resource name.
    * @throws {@link Error} if the resource name is not defined.
    */
@@ -307,7 +299,6 @@ export class ElasticEntityService<
    * the request updates the document and increments its version.
    *
    * @param command - The create command.
-   * @protected
    * @throws {@link InternalServerError} if an unknown error occurs while creating the document.
    */
   protected async _create(
@@ -350,7 +341,6 @@ export class ElasticEntityService<
    * Returns the count of documents in the collection based on the provided options.
    *
    * @param command - The count command.
-   * @protected
    * @returns A promise that resolves to the count response.
    */
   protected async _count(
@@ -386,7 +376,6 @@ export class ElasticEntityService<
    * Deletes a document from the collection.
    *
    * @param command - The delete command.
-   * @protected
    * @returns A promise that resolves to the delete response.
    */
   protected async _delete(
@@ -416,7 +405,6 @@ export class ElasticEntityService<
    * Deletes multiple documents from the collection that meet the specified filter criteria.
    *
    * @param command - The deleteMany command.
-   * @protected
    * @returns A promise that resolves to the delete response.
    */
   protected async _deleteMany(
@@ -699,7 +687,6 @@ export class ElasticEntityService<
   /**
    * Generates an ID.
    *
-   * @protected
    * @returns The generated ID.
    */
   protected _generateId(command: ElasticEntityService.CommandInfo): any {

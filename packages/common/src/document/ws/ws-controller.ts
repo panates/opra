@@ -19,9 +19,6 @@ import {
 import type { WSApi } from './ws-api.js';
 import type { WSOperation } from './ws-operation.js';
 
-/**
- * @namespace WSController
- */
 export namespace WSController {
   export interface Metadata extends Pick<
     OpraSchema.WSController,
@@ -49,13 +46,12 @@ export namespace WSController {
 
 /**
  * Type definition for WSController
- * @class WSController
  */
 export interface WSControllerStatic extends WSControllerDecoratorFactory {
   /**
    * Class constructor of WSController
-   * @param owner
-   * @param args
+   * @param owner -
+   * @param args -
    */
   new (
     owner: WSApi | WSController,
@@ -67,7 +63,6 @@ export interface WSControllerStatic extends WSControllerDecoratorFactory {
 
 /**
  * Type definition of WSController prototype
- * @interface WSController
  */
 export interface WSController extends WSControllerClass {}
 
@@ -101,10 +96,6 @@ export const WSController = function (
   (_this as any)._initialize?.(initArgs);
 } as WSControllerStatic;
 
-/**
- *
- * @class WSController
- */
 class WSControllerClass extends DocumentElement {
   protected get docKeySegment(): string[] {
     return ['controllers', this.docKey || this.name];
@@ -119,16 +110,10 @@ class WSControllerClass extends DocumentElement {
   declare operations: ResponsiveMap<WSOperation>;
   declare types: DataTypeMap;
 
-  /**
-   *
-   */
   toString(): string {
     return `[WSController ${this.name}]`;
   }
 
-  /**
-   *
-   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.WSController {
     const out = applyTranslations(
       this,
@@ -154,9 +139,6 @@ class WSControllerClass extends DocumentElement {
     return out;
   }
 
-  /**
-   *
-   */
   protected [nodeInspectCustom](): string {
     return `[${colorFgYellow}WSController${colorFgMagenta + this.name + colorReset}]`;
   }

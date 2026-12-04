@@ -4,9 +4,9 @@ import { createMappedClass } from './utils/create-mapped-class.js';
 
 /**
  * Create a new MappedType that marks given fields as baseType
- * @param baseType
- * @param keys
- * @param options
+ * @param baseType -
+ * @param keys -
+ * @param options -
  */
 export function RequiredType<
   Args extends any[],
@@ -21,8 +21,8 @@ export function RequiredType<
   Omit<Pick<Static, keyof typeof baseType>, 'prototype' | 'constructor'>;
 /**
  * Create a new MappedType that marks all fields as baseType
- * @param baseType
- * @param options
+ * @param baseType -
+ * @param options -
  */
 export function RequiredType<Args extends any[], Instance, Static>(
   baseType: Class<Args, Instance, Static>,
@@ -31,18 +31,15 @@ export function RequiredType<Args extends any[], Instance, Static>(
   Omit<Pick<Static, keyof typeof baseType>, 'prototype' | 'constructor'>;
 /**
  * Create a new MappedType that marks given or all fields as required
- * @param baseType
- * @param keys
- * @param options
+ * @param baseType -
+ * @param keys -
+ * @param options -
  */
 export function RequiredType(
   baseType: string | Type,
   keys?: string[] | true,
   options?: DataType.Options,
 ): Type;
-/**
- *
- */
 export function RequiredType(base: any, ...args: any[]) {
   const keys = Array.isArray(args[0]) ? args[0] : true;
   const options = Array.isArray(args[0]) ? args[1] : args[0];

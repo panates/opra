@@ -49,7 +49,9 @@ export interface HttpRequest extends http.IncomingMessage {
 
   /**
    * Short-hand for:
-   *    req.protocol === 'https'
+   * ```ts
+   * req.protocol === 'https'
+   * ```
    */
   secure: boolean;
 
@@ -90,14 +92,16 @@ export interface HttpRequest extends http.IncomingMessage {
    * both `Referrer` and `Referer` are interchangeable.
    *
    * @example
-   *     req.get('Content-Type');
-   *     // => "text/plain"
+   * ```ts
+   * req.get('Content-Type');
+   * // => "text/plain"
    *
-   *     req.get('content-type');
-   *     // => "text/plain"
+   * req.get('content-type');
+   * // => "text/plain"
    *
-   *     req.get('Something');
-   *     // => undefined
+   * req.get('Something');
+   * // => undefined
+   * ```
    *
    */
   header(name: 'set-cookie'): string[] | undefined;
@@ -120,29 +124,31 @@ export interface HttpRequest extends http.IncomingMessage {
    * or array is given the _best_ match, if any is returned.
    *
    * @example
-   *     // Accept: text/html
-   *     req.accepts('html');
-   *     // => "html"
+   * ```ts
+   * // Accept: text/html
+   * req.accepts('html');
+   * // => "html"
    *
-   *     // Accept: text/*, application/json
-   *     req.accepts('html');
-   *     // => "html"
-   *     req.accepts('text/html');
-   *     // => "text/html"
-   *     req.accepts('json, text');
-   *     // => "json"
-   *     req.accepts('application/json');
-   *     // => "application/json"
+   * // Accept: text/*, application/json
+   * req.accepts('html');
+   * // => "html"
+   * req.accepts('text/html');
+   * // => "text/html"
+   * req.accepts('json, text');
+   * // => "json"
+   * req.accepts('application/json');
+   * // => "application/json"
    *
-   *     // Accept: text/*, application/json
-   *     req.accepts('image/png');
-   *     req.accepts('png');
-   *     // => undefined
+   * // Accept: text/*, application/json
+   * req.accepts('image/png');
+   * req.accepts('png');
+   * // => undefined
    *
-   *     // Accept: text/*;q=.5, application/json
-   *     req.accepts(['html', 'json']);
-   *     req.accepts('html, json');
-   *     // => "json"
+   * // Accept: text/*;q=.5, application/json
+   * req.accepts(['html', 'json']);
+   * req.accepts('html, json');
+   * // => "json"
+   * ```
    */
   accepts(): string[];
 
@@ -200,20 +206,22 @@ export interface HttpRequest extends http.IncomingMessage {
    * header field, and it contains the give mime `type`.
    *
    * @example
-   *      // With Content-Type: text/html; charset=utf-8
-   *      req.is('html');
-   *      req.is('text/html');
-   *      req.is('text/*');
-   *      // => true
+   * ```ts
+   * // With Content-Type: text/html; charset=utf-8
+   * req.is('html');
+   * req.is('text/html');
+   * req.is('text/*');
+   * // => true
    *
-   *      // When Content-Type is application/json
-   *      req.is('json');
-   *      req.is('application/json');
-   *      req.is('application/*');
-   *      // => true
+   * // When Content-Type is application/json
+   * req.is('json');
+   * req.is('application/json');
+   * req.is('application/*');
+   * // => true
    *
-   *      req.is('html');
-   *      // => false
+   * req.is('html');
+   * // => false
+   * ```
    */
   is(type: string | string[]): string | false | null;
 

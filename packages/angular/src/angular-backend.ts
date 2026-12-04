@@ -22,7 +22,6 @@ import type { StrictOmit } from 'ts-gems';
 /**
  * Angular specific implementation of {@link HttpBackend} using Angular's HttpClient.
  *
- * @class AngularBackend
  */
 export class AngularBackend extends HttpBackend {
   /** Default request options */
@@ -31,9 +30,9 @@ export class AngularBackend extends HttpBackend {
   /**
    * Creates a new instance of AngularBackend.
    *
-   * @param httpClient The Angular HttpClient instance.
-   * @param serviceUrl The base URL of the service.
-   * @param options Configuration options.
+   * @param httpClient - The Angular HttpClient instance.
+   * @param serviceUrl - The base URL of the service.
+   * @param options - Configuration options.
    */
   constructor(
     readonly httpClient: Angular.HttpClient,
@@ -57,7 +56,7 @@ export class AngularBackend extends HttpBackend {
   /**
    * Handles the HTTP request using Angular's HttpClient.
    *
-   * @param init The request initialization parameters.
+   * @param init - The request initialization parameters.
    * @returns An observable of {@link HttpEvent}.
    */
   handle(init: AngularBackend.RequestInit): Observable<HttpEvent> {
@@ -158,8 +157,7 @@ export class AngularBackend extends HttpBackend {
   /**
    * Sends the actual HTTP request.
    *
-   * @param request The Angular HttpRequest instance.
-   * @protected
+   * @param request - The Angular HttpRequest instance.
    */
   protected send(request: Angular.HttpRequest<any>) {
     return this.httpClient.request(request);
@@ -168,9 +166,8 @@ export class AngularBackend extends HttpBackend {
   /**
    * Prepares the request by applying defaults and handling body content.
    *
-   * @param init The initial request parameters.
+   * @param init - The initial request parameters.
    * @returns The prepared request initialization parameters.
-   * @protected
    */
   protected prepareRequest(
     init: AngularBackend.RequestInit,
@@ -227,9 +224,8 @@ export class AngularBackend extends HttpBackend {
   /**
    * Creates a {@link HttpResponse} instance.
    *
-   * @param init The response initiator parameters.
+   * @param init - The response initiator parameters.
    * @returns A new HttpResponse instance.
-   * @protected
    */
   protected createResponse(init: HttpResponse.Initiator): HttpResponse {
     return new HttpResponse(init);
@@ -238,9 +234,8 @@ export class AngularBackend extends HttpBackend {
   /**
    * Parses the response body based on Content-Type.
    *
-   * @param fetchResponse The response to parse.
+   * @param fetchResponse - The response to parse.
    * @returns The parsed body.
-   * @protected
    */
   protected async parseBody(fetchResponse: Response): Promise<any> {
     let body: any;
@@ -263,7 +258,6 @@ export class AngularBackend extends HttpBackend {
 /**
  * Namespace for {@link AngularBackend} related types and interfaces.
  *
- * @namespace AngularBackend
  */
 export namespace AngularBackend {
   /** Configuration options for AngularBackend */

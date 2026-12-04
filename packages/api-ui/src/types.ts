@@ -72,7 +72,7 @@ export interface ApiUiOptions {
    * it here throws immediately when that is not the case, at startup,
    * rather than failing at the first click.
    *
-   * @default false
+   * @defaultValue false
    */
   studio?: boolean;
   /**

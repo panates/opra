@@ -24,7 +24,6 @@ type TServerInstance =
  * SocketioAdapter is a platform adapter for Socket.io.
  * It integrates Socket.io with the Opra framework to handle WebSocket operations.
  *
- * @extends PlatformAdapter
  */
 export class SocketioAdapter extends PlatformAdapter<SocketioAdapter.Events> {
   static readonly PlatformName = 'socketio';
@@ -159,7 +158,6 @@ export class SocketioAdapter extends PlatformAdapter<SocketioAdapter.Events> {
    * Initializes a socket connection, setting up event listeners.
    *
    * @param socket - The Socket.io socket instance.
-   * @protected
    */
   protected _initSocket(socket: socketio.Socket) {
     socket.on('close', () => {

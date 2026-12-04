@@ -20,7 +20,7 @@ export interface ElasticService {
 /**
  * Class representing a Elasticsearch service for interacting with a collection.
  *
- * @template T - The type of the documents in the collection.
+ * @typeParam T - The type of the documents in the collection.
  */
 export class ElasticService extends ServiceBase {
   /**
@@ -51,7 +51,6 @@ export class ElasticService extends ServiceBase {
   /**
    * Retrieves the Elasticsearch client.
    *
-   * @protected
    * @returns The Elasticsearch client.
    * @throws {@link Error} if the client is not set.
    */
@@ -97,7 +96,6 @@ export class ElasticService extends ServiceBase {
 /**
  * The namespace for the ElasticService.
  *
- * @namespace ElasticService
  */
 export namespace ElasticService {
   export interface Options extends ServiceBase.Options {

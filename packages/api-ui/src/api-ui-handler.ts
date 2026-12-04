@@ -59,8 +59,8 @@ function sendError(res: ServerResponse, status: number, error: string): void {
  * wherever this handler is mounted (the page's own navigation is entirely
  * `location.hash`-based — see `assets/app.js` — so real sub-paths never
  * collide with it): `/schema/<docKey>.json` (this document's own native
- * Opra schema, exactly `ApiDocument#export()`'s output), `/openapi/
- * <docKey>.json` (the same document mapped through `@opra/openapi`), and
+ * Opra schema, exactly `ApiDocument#export()`'s output),
+ * `/openapi/<docKey>.json` (the same document mapped through `@opra/openapi`), and
  * `/codegen/<file>.js` (the browser-side TypeScript-client generator
  * bundle powering the "Download TypeScript Client" button — see
  * `client-codegen-bundle.ts`; `<file>` isn't a fixed name, since that

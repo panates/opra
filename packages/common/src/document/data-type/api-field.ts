@@ -18,7 +18,6 @@ import type { MixinType } from './mixin-type.js';
 
 /**
  * Type definition of ComplexType constructor type
- * @type ApiFieldConstructor
  */
 export interface ApiFieldConstructor extends ApiFieldDecoratorFactory {
   prototype: ApiField;
@@ -34,7 +33,6 @@ export interface ApiFieldConstructor extends ApiFieldDecoratorFactory {
  * supporting features like data type definition, scoping, localization, and constraints.
  * This class extends DocumentElement, inheriting base document structure capabilities.
  *
- * @class ApiField
  */
 export interface ApiField extends ApiFieldClass {}
 
@@ -206,9 +204,6 @@ ApiField.prototype = ApiFieldClass.prototype;
 Object.assign(ApiField, ApiFieldDecoratorFactory);
 ApiField[DECORATOR] = ApiFieldDecoratorFactory;
 
-/**
- * @namespace ApiField
- */
 export namespace ApiField {
   export interface Metadata extends Combine<
     {

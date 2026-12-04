@@ -20,9 +20,6 @@ import type { HttpOperationResponse } from './http-operation-response.js';
 import type { HttpParameter } from './http-parameter.js';
 import type { HttpRequestBody } from './http-request-body.js';
 
-/**
- * @namespace HttpOperation
- */
 export namespace HttpOperation {
   export interface Metadata extends Pick<
     OpraSchema.HttpOperation,
@@ -89,13 +86,12 @@ export namespace HttpOperation {
 
 /**
  * Type definition for HttpOperation
- * @class HttpOperation
  */
 export interface HttpOperationStatic {
   /**
    * Class constructor of HttpOperation
-   * @param controller
-   * @param args
+   * @param controller -
+   * @param args -
    */
   new (
     controller: HttpController,
@@ -104,7 +100,7 @@ export interface HttpOperationStatic {
 
   /**
    * Property decorator
-   * @param options
+   * @param options -
    */ <T extends HttpOperation.Options>(options?: T): HttpOperationDecorator;
 
   prototype: HttpOperation;
@@ -146,9 +142,6 @@ export interface HttpOperationStatic {
   ): HttpOperationDecorator;
 }
 
-/**
- * @class HttpOperation
- */
 export interface HttpOperation extends HttpOperationClass {}
 
 /**
@@ -192,9 +185,6 @@ export const HttpOperation = function (this: HttpOperation, ...args: any[]) {
     : undefined;
 } as HttpOperationStatic;
 
-/**
- * @class HttpOperation
- */
 class HttpOperationClass extends DocumentElement {
   declare readonly owner: HttpController;
   declare readonly name: string;

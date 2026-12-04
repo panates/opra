@@ -491,17 +491,17 @@ function mapSimpleTypePropertyDescriptions(
 }
 
 /** A field/parameter that customizes a builtin with its own constraint
- * values (e.g. `new FieldPathType({ dataType: 'cm:Customer', allowSigns:
- * 'each' })`, passed as a parameter's `type`, or a field's own inline
- * `{ pattern: ... }`) gets its own anonymous SimpleType instance for that
+ * values (e.g.
+ * `new FieldPathType({ dataType: 'cm:Customer', allowSigns: 'each' })`,
+ * passed as a parameter's `type`, or a field's own inline `{ pattern: ... }`) gets its own anonymous SimpleType instance for that
  * specific usage — `dataType.name` is empty even though it's really "a
  * `string`/`fieldpath`, configured this way". Walking `.base` finds the
  * nearest ancestor that *does* have a name, so the client shows that
  * (e.g. "fieldpath") instead of falling all the way back to the bare,
  * uninformative "SimpleType" kind label. The same anonymous instance's
  * own `.description` and `.examples` are empty too (only the shared named
- * type it customizes actually carries the ones from `@SimpleType({
- * description: ... }).Example(...)`) — the caller falls back to this same
+ * type it customizes actually carries the ones from
+ * `@SimpleType({ description: ... }).Example(...)`) — the caller falls back to this same
  * ancestor for those for the same reason. This is what keeps a field's
  * *own* examples (`ApiField.examples`, shown separately under the field
  * itself) from being the only thing anyone ever sees where a type's own

@@ -39,10 +39,6 @@ async function readableToBuffer(readable: Readable): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-/**
- *
- * @class HttpBundleObservable
- */
 export class HttpBundleObservable<
   /* Determines type of http request options */
   TRequestOptions = {},

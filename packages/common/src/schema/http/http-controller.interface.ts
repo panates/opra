@@ -2,10 +2,6 @@ import type { DataTypeContainer } from '../data-type-container.interface.js';
 import type { HttpOperation } from './http-operation.interface.js';
 import type { HttpParameter } from './http-parameter.interface.js';
 
-/**
- *
- * @interface HttpController
- */
 export interface HttpController extends DataTypeContainer {
   kind: HttpController.Kind;
   description?: string;
@@ -22,11 +18,6 @@ export interface HttpController extends DataTypeContainer {
   controllers?: Record<string, HttpController>;
   parameters?: HttpParameter[];
 }
-
-/**
- *
- * @namespace HttpController
- */
 
 export namespace HttpController {
   export type Name = string;

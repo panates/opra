@@ -83,8 +83,8 @@ export namespace IncomingMessageHost {
 
   /**
    * Creates a new NodeIncomingMessage from the given argument
-   * @param init
-   * @param options
+   * @param init -
+   * @param options -
    */
   export async function from(
     init?:

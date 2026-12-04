@@ -16,9 +16,6 @@ import type { MixinType } from './mixin-type.js';
 import type { SimpleType } from './simple-type.js';
 import type { UnionType } from './union-type.js';
 
-/**
- * @namespace ArrayType
- */
 export namespace ArrayType {
   export interface Metadata extends Combine<
     {
@@ -55,15 +52,13 @@ export namespace ArrayType {
 
 /**
  * Type definition for ArrayType
- * @class ArrayType
  */
 export interface ArrayTypeStatic {
   /**
    * Class constructor of ArrayType
    *
-   * @param owner
-   * @param args
-   * @constructor
+   * @param owner -
+   * @param args -
    */
   new (owner: DocumentElement, args: ArrayType.InitArguments): ArrayType;
 
@@ -80,13 +75,9 @@ export interface ArrayTypeStatic {
 
 /**
  * Type definition of ArrayType prototype
- * @interface
  */
 export interface ArrayType extends ArrayTypeClass {}
 
-/**
- * @class ArrayType
- */
 export const ArrayType = function (this: ArrayType, ...args: any[]) {
   // ArrayType factory
   if (!this) {
@@ -106,10 +97,6 @@ export const ArrayType = function (this: ArrayType, ...args: any[]) {
   _this.maxOccurs = initArgs.maxOccurs;
 } as ArrayTypeStatic;
 
-/**
- *
- * @class ArrayType
- */
 class ArrayTypeClass extends DataType {
   declare readonly kind: OpraSchema.ArrayType.Kind;
   declare readonly type:
@@ -161,9 +148,6 @@ class ArrayTypeClass extends DataType {
 ArrayType.prototype = ArrayTypeClass.prototype;
 ArrayType[DECORATOR] = ArrayTypeFactory;
 
-/**
- *
- */
 function ArrayTypeFactory(clasRefs: Type, options?: ArrayType.Options): Type {
   class ArrayClass {}
 

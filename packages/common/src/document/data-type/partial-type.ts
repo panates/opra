@@ -4,8 +4,8 @@ import { createMappedClass } from './utils/create-mapped-class.js';
 
 /**
  * Create a new MappedType that marks given or all fields as optional
- * @param baseType
- * @param options
+ * @param baseType -
+ * @param options -
  */
 export function PartialType(
   baseType: string | Type,
@@ -13,9 +13,9 @@ export function PartialType(
 ): Type;
 /**
  * Create a new MappedType that marks given fields as optional
- * @param baseType
- * @param keys
- * @param options
+ * @param baseType -
+ * @param keys -
+ * @param options -
  */
 export function PartialType<
   Args extends any[],
@@ -30,8 +30,8 @@ export function PartialType<
   Omit<Pick<Static, keyof typeof baseType>, 'prototype' | 'constructor'>;
 /**
  * Create a new MappedType that marks all fields as optional
- * @param baseType
- * @param options
+ * @param baseType -
+ * @param options -
  */
 export function PartialType<Args extends any[], Instance, Static>(
   baseType: Class<Args, Instance, Static>,
@@ -40,18 +40,15 @@ export function PartialType<Args extends any[], Instance, Static>(
   Omit<Pick<Static, keyof typeof baseType>, 'prototype' | 'constructor'>;
 /**
  * Create a new MappedType that marks given or all fields as optional
- * @param baseType
- * @param keys
- * @param options
+ * @param baseType -
+ * @param keys -
+ * @param options -
  */
 export function PartialType(
   baseType: string | Type,
   keys: string[],
   options?: DataType.Options,
 ): Type;
-/**
- *
- */
 export function PartialType(base: any, ...args: any[]) {
   const keys = Array.isArray(args[0]) ? args[0] : true;
   const options = Array.isArray(args[0]) ? args[1] : args[0];

@@ -16,9 +16,6 @@ import { DataType } from '../data-type/data-type.js';
 import type { EnumType } from '../data-type/enum-type.js';
 import { parseRegExp } from '../utils/parse-regexp.util.js';
 
-/**
- * @namespace HttpParameter
- */
 export namespace HttpParameter {
   export interface Metadata extends StrictOmit<
     OpraSchema.HttpParameter,
@@ -56,7 +53,6 @@ export namespace HttpParameter {
 
 /**
  * Type definition for HttpParameter
- * @class HttpParameter
  */
 interface HttpParameterStatic {
   new (
@@ -69,7 +65,6 @@ interface HttpParameterStatic {
 
 /**
  * Type definition of HttpParameter prototype
- * @interface HttpParameter
  */
 export interface HttpParameter extends HttpParameterClass {}
 
@@ -106,9 +101,6 @@ export const HttpParameter = function (
   _this.designType = initArgs.designType;
 } as Function as HttpParameterStatic;
 
-/**
- * @class HttpParameter
- */
 class HttpParameterClass extends Value {
   declare readonly owner: DocumentElement;
 

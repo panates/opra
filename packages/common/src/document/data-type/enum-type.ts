@@ -11,9 +11,6 @@ import { applyTranslations } from '../common/translate-doc.js';
 import { DATATYPE_METADATA, DECORATOR } from '../constants.js';
 import { DataType } from './data-type.js';
 
-/**
- * @namespace EnumType
- */
 export namespace EnumType {
   export type EnumObject = Record<string, string | number>;
   export type EnumArray = readonly string[];
@@ -59,9 +56,8 @@ export interface EnumTypeStatic {
   /**
    * Class constructor of EnumType
    *
-   * @param owner
-   * @param args
-   * @constructor
+   * @param owner -
+   * @param args -
    */
   new (owner: DocumentElement, args?: EnumType.InitArguments): EnumType;
 
@@ -85,13 +81,9 @@ export interface EnumTypeStatic {
 
 /**
  * Type definition of EnumType prototype
- * @interface EnumType
  */
 export interface EnumType extends EnumTypeClass {}
 
-/**
- * @class EnumType
- */
 export const EnumType = function (this: EnumType | void, ...args: any[]) {
   // Injector
   if (!this) return EnumType[DECORATOR].apply(undefined, args);
@@ -121,9 +113,6 @@ export const EnumType = function (this: EnumType | void, ...args: any[]) {
   }
 } as EnumTypeStatic;
 
-/**
- * @class EnumType
- */
 class EnumTypeClass extends DataType {
   declare readonly kind: OpraSchema.EnumType.Kind;
   declare readonly base?: EnumType;
@@ -189,9 +178,6 @@ class EnumTypeClass extends DataType {
 EnumType.prototype = EnumTypeClass.prototype;
 Object.assign(EnumType, EnumTypeClass);
 
-/**
- *
- */
 function EnumTypeFactory(enumSource: object, ...args: any[]) {
   const base = args.length >= 2 ? args[0] : undefined;
   const options = args.length >= 2 ? args[1] : args[0];

@@ -8,15 +8,8 @@ interface DocumentElementConstructor {
   prototype: DocumentElement;
 }
 
-/**
- * @class DocumentElement
- */
 export interface DocumentElement extends DocumentElementClass {}
 
-/**
- *
- * @constructor DocumentElement
- */
 export const DocumentElement = function (
   this: DocumentElement,
   owner?: DocumentElement,
@@ -39,9 +32,6 @@ export const DocumentElement = function (
   }
 } as Function as DocumentElementConstructor;
 
-/**
- * @class DocumentElement
- */
 abstract class DocumentElementClass {
   declare readonly id: string;
   declare readonly owner?: DocumentElement;

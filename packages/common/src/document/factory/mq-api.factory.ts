@@ -18,14 +18,11 @@ export namespace MQApiFactory {
   }
 }
 
-/**
- * @class MQApiFactory
- */
 export class MQApiFactory {
   /**
    * Generates MQApi
-   * @param context
-   * @param init
+   * @param context -
+   * @param init -
    */
   static async createApi(
     context: DocumentInitContext,
@@ -159,10 +156,9 @@ export class MQApiFactory {
 
   /**
    * Initializes MQOperation
-   * @param context
-   * @param operation
-   * @param metadata
-   * @protected
+   * @param context -
+   * @param operation -
+   * @param metadata -
    */
   protected static async _initMQOperation(
     context: DocumentInitContext,
@@ -227,10 +223,9 @@ export class MQApiFactory {
 
   /**
    * Initializes MQOperationResponse
-   * @param context
-   * @param response
-   * @param metadata
-   * @protected
+   * @param context -
+   * @param response -
+   * @param metadata -
    */
   protected static async _initMQOperationResponse(
     context: DocumentInitContext,

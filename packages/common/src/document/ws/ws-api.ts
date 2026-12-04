@@ -13,9 +13,6 @@ export namespace WSApi {
       StrictOmit<OpraSchema.WSApi, 'controllers'> {}
 }
 
-/**
- * @class WSApi
- */
 export class WSApi extends ApiBase {
   protected get docKeySegment(): string {
     return 'api';

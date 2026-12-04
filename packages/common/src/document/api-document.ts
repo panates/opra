@@ -22,10 +22,6 @@ import { HttpApi } from './http/http-api.js';
 import { MQApi } from './mq/mq-api.js';
 import { WSApi } from './ws/ws-api.js';
 
-/**
- *
- * @class ApiDocument
- */
 export class ApiDocument extends DocumentElement {
   protected [kTypeNSMap] = new WeakMap<DataType, string>();
   readonly id: string = '';
@@ -59,7 +55,7 @@ export class ApiDocument extends DocumentElement {
 
   /**
    * Returns NS of datatype. Returns undefined if not found
-   * @param nameOrCtor
+   * @param nameOrCtor -
    */
   getDataTypeNs(
     nameOrCtor:

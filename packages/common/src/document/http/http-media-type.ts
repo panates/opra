@@ -13,7 +13,6 @@ import type { HttpMultipartField } from './http-multipart-field.js';
 
 /**
  * Type definition for HttpMediaType
- * @class HttpMediaType
  */
 interface HttpMediaTypeStatic {
   new (
@@ -26,7 +25,6 @@ interface HttpMediaTypeStatic {
 
 /**
  * Type definition of HttpMediaType prototype
- * @interface HttpMediaType
  */
 export interface HttpMediaType extends HttpMediaTypeClass {}
 
@@ -67,9 +65,6 @@ export const HttpMediaType = function (
   _this.designType = initArgs.designType;
 } as Function as HttpMediaTypeStatic;
 
-/**
- * @class HttpMediaType
- */
 class HttpMediaTypeClass extends DocumentElement {
   declare readonly owner: DocumentElement;
   declare description?: string;
@@ -180,9 +175,6 @@ class HttpMediaTypeClass extends DocumentElement {
 
 HttpMediaType.prototype = HttpMediaTypeClass.prototype;
 
-/**
- * @namespace HttpMediaType
- */
 export namespace HttpMediaType {
   export interface Metadata extends Partial<
     StrictOmit<OpraSchema.HttpMediaType, 'type' | 'multipartFields'>

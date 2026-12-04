@@ -17,10 +17,6 @@ import * as zlib from 'zlib';
 import { LocalFile } from '../impl/local-file.js';
 import type { HttpRequest } from '../interfaces/http-request.interface.js';
 
-/**
- *
- * @namespace BodyReader
- */
 export namespace BodyReader {
   export interface Options {
     limit?: number | string;

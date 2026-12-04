@@ -8,9 +8,6 @@ import { DataType } from '../data-type/data-type.js';
 import type { MQHeader } from './mq-header.js';
 import type { MQOperation } from './mq-operation.js';
 
-/**
- * @namespace MQOperationResponse
- */
 export namespace MQOperationResponse {
   export interface Metadata extends Combine<
     {
@@ -40,9 +37,6 @@ export namespace MQOperationResponse {
   > {}
 }
 
-/**
- * @class MQOperationResponse
- */
 export class MQOperationResponse extends DocumentElement {
   protected get docKeySegment(): string {
     return 'response';

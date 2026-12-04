@@ -29,9 +29,6 @@ export namespace HttpApi {
   }
 }
 
-/**
- * @class HttpApi
- */
 export class HttpApi extends ApiBase {
   // noinspection JSUnusedGlobalSymbols
   protected _controllerReverseMap: WeakMap<Type, HttpController | null> =

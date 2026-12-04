@@ -1,10 +1,6 @@
 import type { HttpParameterLocation } from '../types.js';
 import type { Value } from '../value.interface.js';
 
-/**
- *
- * @interface HttpParameter
- */
 export interface HttpParameter extends Value {
   /**
    * Defines the location of the parameter

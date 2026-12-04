@@ -64,7 +64,7 @@ export namespace MongoNestedService {
 
   /**
    * Options for the `count` operation.
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface CountOptions<T> extends MongoService.CountOptions<T> {
     /* Filter for the parent document. */
@@ -73,7 +73,7 @@ export namespace MongoNestedService {
 
   /**
    * Options for the `delete` operation.
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DeleteOptions<T> extends MongoService.DeleteOptions<T> {
     /* Filter for the parent document. */
@@ -82,7 +82,7 @@ export namespace MongoNestedService {
 
   /**
    * Options for the `deleteMany` operation.
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DeleteManyOptions<
     T,
@@ -93,13 +93,13 @@ export namespace MongoNestedService {
 
   /**
    * Options for the `exists` operation.
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface ExistsOptions<T> extends MongoService.ExistsOptions<T> {}
 
   /**
    * Options for the `findOne` / `findById` operations.
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface FindOneOptions<T> extends MongoService.FindOneOptions<T> {
     /* Filter for the parent document. */
@@ -109,7 +109,7 @@ export namespace MongoNestedService {
   /**
    * Options for the `findMany` operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface FindManyOptions<T> extends MongoService.FindManyOptions<T> {
     /* Filter for the parent document. */
@@ -121,7 +121,7 @@ export namespace MongoNestedService {
   /**
    * Options for the `update` / `updateOnly` operations.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface UpdateOneOptions<
     T,
@@ -135,7 +135,7 @@ export namespace MongoNestedService {
   /**
    * Options for the `updateMany` operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface UpdateManyOptions<
     T,
@@ -218,8 +218,7 @@ export namespace MongoNestedService {
 
 /**
  * A class that provides methods to perform operations on an array field in a MongoDB collection.
- * @class MongoNestedService
- * @template T The type of the array item.
+ * @typeParam T - The type of the array item.
  */
 export class MongoNestedService<
   T extends mongodb.Document,
@@ -262,8 +261,7 @@ export class MongoNestedService<
    *   passing the element type here leaves it looking for the field on the
    *   wrong type and failing with "Field (...) does not exist".
    * @param fieldName - The name of the field in the document representing the array.
-   * @param [options] - The options for the array service.
-   * @constructor
+   * @param options - The options for the array service.
    */
   constructor(
     dataType: Type | string,
@@ -301,11 +299,11 @@ export class MongoNestedService<
    * Create a copy of this instance with given properties and context applied.
    *
    * @param context - The execution context or service base to associate with this instance.
-   * @param [overwriteProperties] - An optional object containing properties to overwrite in the current instance.
-   * @param [overwriteContext] - An optional partial context to apply and potentially overwrite parts of the provided execution context.
+   * @param overwriteProperties - An optional object containing properties to overwrite in the current instance.
+   * @param overwriteContext - An optional partial context to apply and potentially overwrite parts of the provided execution context.
    * @returns The current instance with the specified properties and context applied.
-   * @template P
-   * @template C
+   * @typeParam P - The type of the properties to overwrite.
+   * @typeParam C - The type of the execution context.
    */
   for<C extends ExecutionContext, P extends Partial<this>>(
     context: C | ServiceBase,
@@ -401,7 +399,7 @@ export class MongoNestedService<
    *
    * @param documentId - The ID of the parent document.
    * @param input - The item to be added to the array field.
-   * @param [options] - Optional options for the create operation.
+   * @param options - Optional options for the create operation.
    * @returns A promise that resolves create operation result
    * @throws {@link ResourceNotAvailableError} - If the parent document is not found.
    */
@@ -458,7 +456,7 @@ export class MongoNestedService<
    * Counts the number of documents in the collection that match the specified parentId and options.
    *
    * @param documentId - The ID of the parent document.
-   * @param [options] - Optional parameters for counting.
+   * @param options - Optional parameters for counting.
    * @returns A promise that resolves to the count of documents.
    */
   async count(
@@ -522,7 +520,7 @@ export class MongoNestedService<
    *
    * @param documentId - The ID of the parent document.
    * @param nestedId - The ID of the element to delete from the nested array.
-   * @param [options] - Additional options for the delete operation.
+   * @param options - Additional options for the delete operation.
    * @returns A Promise that resolves to the number of elements deleted (1 if successful, 0 if not).
    */
   async delete(
@@ -583,7 +581,7 @@ export class MongoNestedService<
    * Deletes multiple items from a collection based on the parent ID and optional filter.
    *
    * @param documentId - The ID of the parent document.
-   * @param [options] - Optional options to specify a filter.
+   * @param options - Optional options to specify a filter.
    * @returns A Promise that resolves to the number of items deleted.
    */
   async deleteMany(
@@ -646,7 +644,7 @@ export class MongoNestedService<
    *
    * @param documentId - The ID of the parent document.
    * @param nestedId - The id of the record.
-   * @param [options] - The options for the exists method.
+   * @param options - The options for the exists method.
    * @returns A promise that resolves to a boolean indicating if the record exists or not.
    */
   async exists(
@@ -680,7 +678,7 @@ export class MongoNestedService<
    * Checks if an object with the given arguments exists.
    *
    * @param documentId - The ID of the parent document.
-   * @param [options] - The options for the query (optional).
+   * @param options - The options for the query (optional).
    * @returns A Promise that resolves to a boolean indicating whether the object exists or not.
    */
   async existsOne(
@@ -716,7 +714,7 @@ export class MongoNestedService<
    *
    * @param documentId - The ID of the document.
    * @param nestedId - The ID of the document.
-   * @param [options] - The optional options for the operation.
+   * @param options - The optional options for the operation.
    * @returns A promise that resolves to the found document or undefined if not found.
    */
   async findById(
@@ -783,7 +781,7 @@ export class MongoNestedService<
    * Finds the first array element that matches the given parentId.
    *
    * @param documentId - The ID of the document.
-   * @param [options] - Optional options to customize the query.
+   * @param options - Optional options to customize the query.
    * @returns A promise that resolves to the first matching document, or `undefined` if no match is found.
    */
   async findOne(
@@ -838,7 +836,7 @@ export class MongoNestedService<
    * Finds multiple elements in an array field.
    *
    * @param documentId - The ID of the parent document.
-   * @param [options] - The options for finding the documents.
+   * @param options - The options for finding the documents.
    * @returns The found documents.
    */
   async findMany(
@@ -944,7 +942,7 @@ export class MongoNestedService<
    * Finds multiple elements in an array field.
    *
    * @param documentId - The ID of the parent document.
-   * @param [options] - The options for finding the documents.
+   * @param options - The options for finding the documents.
    * @returns The found documents.
    */
   async findManyWithCount(
@@ -1118,7 +1116,7 @@ export class MongoNestedService<
    * @param documentId - The ID of the document to update.
    * @param nestedId - The ID of the item to update within the document.
    * @param input - The new data to update the item with.
-   * @param [options] - Additional update options.
+   * @param options - Additional update options.
    * @returns The updated item or undefined if it does not exist.
    * @throws {@link Error} If an error occurs while updating the item.
    */
@@ -1188,7 +1186,7 @@ export class MongoNestedService<
    * @param documentId - The ID of the parent document.
    * @param nestedId - The ID of the document to update.
    * @param input - The partial input object containing the fields to update.
-   * @param [options] - Optional update options.
+   * @param options - Optional update options.
    * @returns A promise that resolves to the number of elements updated.
    */
   async updateOnly(
@@ -1247,7 +1245,7 @@ export class MongoNestedService<
    *
    * @param documentId - The ID of the document to update.
    * @param input - The updated data for the document(s).
-   * @param [options] - Additional options for the update operation.
+   * @param options - Additional options for the update operation.
    * @returns A promise that resolves to the number of documents updated.
    */
   async updateMany(
@@ -1331,7 +1329,6 @@ export class MongoNestedService<
    * Retrieves the common filter used for querying array elements.
    * This method is mostly used for security issues like securing multi-tenant applications.
    *
-   * @protected
    * @returns The common filter or a Promise
    * that resolves to the common filter, or undefined if not available.
    */

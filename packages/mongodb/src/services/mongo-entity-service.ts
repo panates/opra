@@ -28,21 +28,21 @@ export namespace MongoEntityService {
   /**
    * Options for the `count` operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface CountOptions<T> extends MongoService.CountOptions<T> {}
 
   /**
    * Options for the `delete` operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DeleteOptions<T> extends MongoService.DeleteOptions<T> {}
 
   /**
    * Options for the `deleteMany` operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DeleteManyOptions<
     T,
@@ -51,28 +51,28 @@ export namespace MongoEntityService {
   /**
    * Options for the `distinct` operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DistinctOptions<T> extends MongoService.DistinctOptions<T> {}
 
   /**
    * Options for the `exists` operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface ExistsOptions<T> extends MongoService.ExistsOptions<T> {}
 
   /**
    * Options for the `findOne` / `findById` operations.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface FindOneOptions<T> extends MongoService.FindOneOptions<T> {}
 
   /**
    * Options for the `findMany` operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface FindManyOptions<T> extends MongoService.FindManyOptions<T> {
     /* Whether to skip decoding of the result items. */
@@ -82,14 +82,14 @@ export namespace MongoEntityService {
   /**
    * Options for the `replace` operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface ReplaceOptions<T> extends MongoService.ReplaceOptions<T> {}
 
   /**
    * Options for the `update` / `updateOnly` operations.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface UpdateOneOptions<
     T,
@@ -101,7 +101,7 @@ export namespace MongoEntityService {
   /**
    * Options for the `updateMany` operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface UpdateManyOptions<
     T,
@@ -201,8 +201,7 @@ export namespace MongoEntityService {
 }
 
 /**
- * @class MongoEntityService
- * @template T - The type of the documents in the collection
+ * @typeParam T - The type of the documents in the collection
  */
 export class MongoEntityService<
   T extends mongodb.Document,
@@ -221,7 +220,6 @@ export class MongoEntityService<
    * Creates a new document in the MongoDB collection
    *
    * @param command - The command information.
-   * @protected
    */
   protected async _create(
     command: MongoEntityService.CreateCommand<T>,
@@ -252,7 +250,6 @@ export class MongoEntityService<
    * Returns the count of documents in the collection based on the provided options.
    *
    * @param command - The command information.
-   * @protected
    */
   protected async _count(
     command: MongoEntityService.CountCommand<T>,
@@ -274,7 +271,6 @@ export class MongoEntityService<
    * Deletes a document from the collection
    *
    * @param command - The command information.
-   * @protected
    */
   protected async _delete(
     command: MongoEntityService.DeleteCommand<T>,
@@ -300,7 +296,6 @@ export class MongoEntityService<
    * Deletes multiple documents from the collection that meet the specified filter criteria.
    *
    * @param command - The command information.
-   * @protected
    */
   protected async _deleteMany(
     command: MongoEntityService.DeleteCommand<T>,
@@ -321,7 +316,6 @@ export class MongoEntityService<
    * The distinct command returns a list of distinct values for the given key across a collection
    *
    * @param command - The command information.
-   * @protected
    */
   protected async _distinct(
     command: MongoEntityService.DistinctCommand<T>,

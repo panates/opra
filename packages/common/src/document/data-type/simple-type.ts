@@ -16,9 +16,6 @@ import {
 } from '../decorators/simple-type.decorator.js';
 import { DataType } from './data-type.js';
 
-/**
- * @namespace SimpleType
- */
 export namespace SimpleType {
   export interface Metadata extends Combine<
     {
@@ -61,16 +58,14 @@ export namespace SimpleType {
 
 /**
  * Type definition for MixinType
- * @class SimpleType
  */
 export interface SimpleTypeStatic extends SimpleTypeDecoratorFactory {
   /**
    * Class constructor of SimpleType
    *
-   * @param owner
-   * @param initArgs
-   * @param context
-   * @constructor
+   * @param owner -
+   * @param initArgs -
+   * @param context -
    */
   new (
     owner: DocumentElement,
@@ -85,7 +80,6 @@ export interface SimpleTypeStatic extends SimpleTypeDecoratorFactory {
 
 /**
  * Type definition of SimpleType prototype
- * @interface SimpleType
  */
 export interface SimpleType extends SimpleTypeClass {}
 
@@ -133,10 +127,6 @@ export const SimpleType = function (this: SimpleType | void, ...args: any[]) {
   (_this as any)._generateEncoder = initArgs.generateEncoder;
 } as SimpleTypeStatic;
 
-/**
- *
- * @class SimpleType
- */
 abstract class SimpleTypeClass extends DataType {
   declare readonly kind: OpraSchema.SimpleType.Kind;
   declare readonly base?: SimpleType;

@@ -4,9 +4,9 @@ import { createMappedClass } from './utils/create-mapped-class.js';
 
 /**
  * Create a new MappedType that picks given fields from base type
- * @param baseType
- * @param keys
- * @param options
+ * @param baseType -
+ * @param keys -
+ * @param options -
  */
 export function PickType<
   Args extends any[],
@@ -21,18 +21,15 @@ export function PickType<
   Omit<Pick<Static, keyof typeof baseType>, 'prototype' | 'constructor'>;
 /**
  * Create a new MappedType that picks given fields from base type
- * @param baseType
- * @param keys
- * @param options
+ * @param baseType -
+ * @param keys -
+ * @param options -
  */
 export function PickType(
   baseType: string | Type,
   keys: string[],
   options?: DataType.Options,
 ): Type;
-/**
- *
- */
 export function PickType(baseType: any, keys: any, options?: DataType.Options) {
   return createMappedClass(baseType, { pick: keys }, options) as any;
 }

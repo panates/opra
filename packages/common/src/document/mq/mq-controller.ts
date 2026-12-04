@@ -20,9 +20,6 @@ import type { MQApi } from './mq-api.js';
 import type { MQHeader } from './mq-header.js';
 import type { MQOperation } from './mq-operation.js';
 
-/**
- * @namespace MQController
- */
 export namespace MQController {
   export interface Metadata extends Pick<
     OpraSchema.MQController,
@@ -51,13 +48,12 @@ export namespace MQController {
 
 /**
  * Type definition for MQController
- * @class MQController
  */
 export interface MQControllerStatic extends MQControllerDecoratorFactory {
   /**
    * Class constructor of MQController
-   * @param owner
-   * @param args
+   * @param owner -
+   * @param args -
    */
   new (
     owner: MQApi | MQController,
@@ -69,7 +65,6 @@ export interface MQControllerStatic extends MQControllerDecoratorFactory {
 
 /**
  * Type definition of MQController prototype
- * @interface MQController
  */
 export interface MQController extends MQControllerClass {}
 
@@ -104,10 +99,6 @@ export const MQController = function (
   (_this as any)._initialize?.(initArgs);
 } as MQControllerStatic;
 
-/**
- *
- * @class MQController
- */
 class MQControllerClass extends DocumentElement {
   protected get docKeySegment(): string[] {
     return ['controllers', this.docKey || this.name];
@@ -142,16 +133,10 @@ class MQControllerClass extends DocumentElement {
     }
   }
 
-  /**
-   *
-   */
   toString(): string {
     return `[MQController ${this.name}]`;
   }
 
-  /**
-   *
-   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.MQController {
     const out = applyTranslations(
       this,
@@ -183,9 +168,6 @@ class MQControllerClass extends DocumentElement {
     return out;
   }
 
-  /**
-   *
-   */
   protected [nodeInspectCustom](): string {
     return `[${colorFgYellow}MQController${colorFgMagenta + this.name + colorReset}]`;
   }

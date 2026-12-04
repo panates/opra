@@ -36,17 +36,19 @@ export interface HttpResponse extends StrictOmit<
    *
    * Options:
    *
-   *    - `maxAge`   max-age in milliseconds, converted to `expires`
-   *    - `signed`   sign the cookie
-   *    - `path`     defaults to "/"
+   * - `maxAge`: max-age in milliseconds, converted to `expires`
+   * - `signed`: sign the cookie
+   * - `path`: defaults to "/"
    *
    * Examples:
    *
-   *    // "Remember Me" for 15 minutes
-   *    res.cookie('rememberme', '1', { expires: new Date(Date.now() + 900000), httpOnly: true });
+   * ```ts
+   * // "Remember Me" for 15 minutes
+   * res.cookie('rememberme', '1', { expires: new Date(Date.now() + 900000), httpOnly: true });
    *
-   *    // save as above
-   *    res.cookie('rememberme', '1', { maxAge: 900000, httpOnly: true })
+   * // save as above
+   * res.cookie('rememberme', '1', { maxAge: 900000, httpOnly: true })
+   * ```
    */
   cookie(name: string, val: string, options: CookieOptions): this;
 
@@ -59,11 +61,13 @@ export interface HttpResponse extends StrictOmit<
    * when it does not contain "/", or set the Content-Type to `type` otherwise.
    *
    * @example
-   *     res.type('.html');
-   *     res.type('html');
-   *     res.type('json');
-   *     res.type('application/json');
-   *     res.type('png');
+   * ```ts
+   * res.type('.html');
+   * res.type('html');
+   * res.type('json');
+   * res.type('application/json');
+   * res.type('png');
+   * ```
    */
   contentType(type: string): this;
 
@@ -72,10 +76,12 @@ export interface HttpResponse extends StrictOmit<
    *
    * Examples:
    *
-   *    res.links({
-   *      next: 'http://api.example.com/users?page=2',
-   *      last: 'http://api.example.com/users?page=5'
-   *    });
+   * ```ts
+   * res.links({
+   *   next: 'http://api.example.com/users?page=2',
+   *   last: 'http://api.example.com/users?page=5'
+   * });
+   * ```
    */
   links(links: Record<string, string>): this;
 
@@ -88,22 +94,28 @@ export interface HttpResponse extends StrictOmit<
    *
    * Examples:
    *
-   *    res.location('/foo/bar').;
-   *    res.location('http://example.com');
-   *    res.location('../login'); // /blog/post/1 -> /blog/login
+   * ```ts
+   * res.location('/foo/bar');
+   * res.location('http://example.com');
+   * res.location('../login'); // /blog/post/1 -> /blog/login
+   * ```
    *
    * Mounting:
    *
-   *   When an application is mounted and `res.location()`
-   *   is given a path that does _not_ lead with "/" it becomes
-   *   relative to the mount-point. For example if the application
-   *   is mounted at "/blog", the following would become "/blog/login".
+   * When an application is mounted and `res.location()`
+   * is given a path that does _not_ lead with "/" it becomes
+   * relative to the mount-point. For example if the application
+   * is mounted at "/blog", the following would become "/blog/login".
    *
-   *      res.location('login');
+   * ```ts
+   * res.location('login');
+   * ```
    *
-   *   While the leading slash would result in a location of "/login":
+   * While the leading slash would result in a location of "/login":
    *
-   *      res.location('/login');
+   * ```ts
+   * res.location('/login');
+   * ```
    */
   location(url: string): this;
 
@@ -117,12 +129,14 @@ export interface HttpResponse extends StrictOmit<
    *
    * Examples:
    *
-   *    res.redirect('back');
-   *    res.redirect('/foo/bar');
-   *    res.redirect('http://example.com');
-   *    res.redirect(301, 'http://example.com');
-   *    res.redirect('http://example.com', 301);
-   *    res.redirect('../login'); // /blog/post/1 -> /blog/login
+   * ```ts
+   * res.redirect('back');
+   * res.redirect('/foo/bar');
+   * res.redirect('http://example.com');
+   * res.redirect(301, 'http://example.com');
+   * res.redirect('http://example.com', 301);
+   * res.redirect('../login'); // /blog/post/1 -> /blog/login
+   * ```
    */
   redirect(url: string): void;
 
@@ -146,10 +160,12 @@ export interface HttpResponse extends StrictOmit<
    * Send a response.
    *
    * @example
-   *     res.send(new Buffer('wahoo'));
-   *     res.send({ some: 'json' });
-   *     res.send('<p>some html</p>');
-   *     res.status(404).send('Sorry, cant find that');
+   * ```ts
+   * res.send(new Buffer('wahoo'));
+   * res.send({ some: 'json' });
+   * res.send('<p>some html</p>');
+   * res.status(404).send('Sorry, cant find that');
+   * ```
    */
   send(body?: any): this;
 }

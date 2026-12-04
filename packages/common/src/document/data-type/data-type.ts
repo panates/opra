@@ -18,9 +18,6 @@ import {
 import { testScopeMatch } from '../utils/test-scope-match.js';
 import type { ApiField } from './api-field.js';
 
-/**
- * @namespace DataType
- */
 export namespace DataType {
   export interface Metadata extends DataTypeBase {
     name?: string;
@@ -68,7 +65,6 @@ interface DataTypeStatic {
 
 /**
  * Type definition of DataType prototype
- * @interface DataType
  */
 export interface DataType extends DataTypeClass {}
 
@@ -102,10 +98,6 @@ export const DataType = function (
   _this.examples = initArgs.examples;
 } as Function as DataTypeStatic;
 
-/**
- *
- * @class DataType
- */
 abstract class DataTypeClass extends DocumentElement {
   declare readonly kind: OpraSchema.DataType.Kind;
 

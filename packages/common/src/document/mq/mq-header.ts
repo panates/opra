@@ -16,9 +16,6 @@ import { DataType } from '../data-type/data-type.js';
 import type { EnumType } from '../data-type/enum-type.js';
 import { parseRegExp } from '../utils/parse-regexp.util.js';
 
-/**
- * @namespace MQHeader
- */
 export namespace MQHeader {
   export interface Metadata extends StrictOmit<OpraSchema.MQHeader, 'type'> {
     name: string | RegExp;
@@ -45,7 +42,6 @@ export namespace MQHeader {
 
 /**
  * Type definition for MQHeader
- * @class MQHeader
  */
 interface MQHeaderStatic {
   new (owner: DocumentElement, args: MQHeader.InitArguments): MQHeader;
@@ -55,7 +51,6 @@ interface MQHeaderStatic {
 
 /**
  * Type definition of MQHeader prototype
- * @interface MQHeader
  */
 export interface MQHeader extends MQHeaderClass {}
 
@@ -84,9 +79,6 @@ export const MQHeader = function (
   _this.designType = initArgs.designType;
 } as Function as MQHeaderStatic;
 
-/**
- * @class MQHeader
- */
 class MQHeaderClass extends Value {
   declare readonly owner: DocumentElement;
 

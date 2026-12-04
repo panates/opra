@@ -9,7 +9,6 @@ export type HttpEvent<T = any, TResponseExt = {}> =
 
 /**
  * Type enumeration for the different kinds of `HttpEvent`.
- * @enum HttpEventType
  */
 export enum HttpEventType {
   /**
@@ -43,27 +42,15 @@ export enum HttpEventType {
   User = 'User',
 }
 
-/**
- *
- * @interface HttpEventBase
- */
 interface HttpEventBase {
   type: HttpEventType;
   request: any;
 }
 
-/**
- *
- * @interface HttpSentEvent
- */
 export interface HttpSentEvent extends HttpEventBase {
   type: HttpEventType.Sent;
 }
 
-/**
- *
- * @interface HttpProgressEvent
- */
 interface HttpProgressEvent extends HttpEventBase {
   type: HttpEventType.DownloadProgress | HttpEventType.UploadProgress;
   /**
@@ -77,26 +64,14 @@ interface HttpProgressEvent extends HttpEventBase {
   total?: number;
 }
 
-/**
- *
- * @interface HttpDownloadProgressEvent
- */
 export interface HttpDownloadProgressEvent extends HttpProgressEvent {
   type: HttpEventType.DownloadProgress;
 }
 
-/**
- *
- * @interface HttpUploadProgressEvent
- */
 export interface HttpUploadProgressEvent extends HttpProgressEvent {
   type: HttpEventType.UploadProgress;
 }
 
-/**
- *
- * @interface HttpResponseHeaderEvent
- */
 export interface HttpResponseHeaderEvent<
   TResponseExt = {},
 > extends HttpEventBase {
@@ -107,10 +82,6 @@ export interface HttpResponseHeaderEvent<
   response: HttpResponse<never> & TResponseExt;
 }
 
-/**
- *
- * @interface HttpResponseEvent
- */
 export interface HttpResponseEvent<
   T = any,
   TResponseExt = {},
@@ -122,10 +93,6 @@ export interface HttpResponseEvent<
   response: HttpResponse<T> & TResponseExt;
 }
 
-/**
- *
- * @interface HttpUserEvent
- */
 export interface HttpUserEvent extends HttpEventBase {
   type: HttpEventType.User;
 

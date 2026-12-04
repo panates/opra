@@ -7,9 +7,6 @@ import { DataType } from '../data-type/data-type.js';
 import type { EnumType } from '../data-type/enum-type.js';
 import { DocumentElement } from './document-element.js';
 
-/**
- * @namespace Value
- */
 export namespace Value {
   export interface Metadata extends StrictOmit<OpraSchema.Value, 'type'> {
     type?:
@@ -34,7 +31,6 @@ export namespace Value {
 
 /**
  * Type definition for Value
- * @class Value
  */
 interface ValueStatic {
   new (owner: DocumentElement, args: Value.InitArguments): Value;
@@ -44,7 +40,6 @@ interface ValueStatic {
 
 /**
  * Type definition of Value prototype
- * @interface Value
  */
 export interface Value extends ValueClass {}
 
@@ -65,9 +60,6 @@ export const Value = function (
   _this.isArray = initArgs.isArray;
 } as Function as ValueStatic;
 
-/**
- * @class Value
- */
 class ValueClass extends DocumentElement {
   declare readonly owner: DocumentElement;
   declare readonly name: string | RegExp;

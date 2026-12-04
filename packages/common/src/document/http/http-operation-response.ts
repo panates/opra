@@ -7,9 +7,6 @@ import { HttpOperation } from './http-operation.js';
 import type { HttpParameter } from './http-parameter.js';
 import { HttpStatusRange } from './http-status-range.js';
 
-/**
- * @namespace HttpOperationResponse
- */
 export namespace HttpOperationResponse {
   export interface Metadata extends Combine<
     {
@@ -38,9 +35,6 @@ export namespace HttpOperationResponse {
   > {}
 }
 
-/**
- * @class HttpOperationResponse
- */
 export class HttpOperationResponse extends HttpMediaType {
   declare readonly owner: HttpOperation;
   statusCode: HttpStatusRange[];

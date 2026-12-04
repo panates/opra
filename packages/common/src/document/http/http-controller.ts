@@ -21,9 +21,6 @@ import type { HttpApi } from './http-api.js';
 import type { HttpOperation } from './http-operation.js';
 import { HttpParameter } from './http-parameter.js';
 
-/**
- * @namespace HttpController
- */
 export namespace HttpController {
   export interface Metadata extends Pick<
     OpraSchema.HttpController,
@@ -58,13 +55,12 @@ export namespace HttpController {
 
 /**
  * Type definition for HttpController
- * @class HttpController
  */
 export interface HttpControllerStatic extends HttpControllerDecoratorFactory {
   /**
    * Class constructor of HttpController
-   * @param owner
-   * @param args
+   * @param owner -
+   * @param args -
    */
   new (
     owner: HttpApi | HttpController,
@@ -76,7 +72,6 @@ export interface HttpControllerStatic extends HttpControllerDecoratorFactory {
 
 /**
  * Type definition of HttpController prototype
- * @interface HttpController
  */
 export interface HttpController extends HttpControllerClass {}
 
@@ -115,10 +110,6 @@ export const HttpController = function (
   (_this as any)._initialize?.(initArgs);
 } as HttpControllerStatic;
 
-/**
- *
- * @class HttpController
- */
 class HttpControllerClass extends DocumentElement {
   declare protected _controllerReverseMap: WeakMap<Type, HttpController | null>;
 
@@ -142,7 +133,7 @@ class HttpControllerClass extends DocumentElement {
   declare types: DataTypeMap;
 
   /**
-   * @property isRoot
+   * Whether this controller is a root controller, that is, it has no parent controller.
    */
   get isRoot(): boolean {
     return !(this.owner instanceof HttpController);
@@ -213,16 +204,10 @@ class HttpControllerClass extends DocumentElement {
     );
   }
 
-  /**
-   *
-   */
   toString(): string {
     return `[HttpController ${this.name}]`;
   }
 
-  /**
-   *
-   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.HttpController {
     const out = applyTranslations(
       this,
@@ -262,9 +247,6 @@ class HttpControllerClass extends DocumentElement {
     return out;
   }
 
-  /**
-   *
-   */
   protected [nodeInspectCustom](): string {
     return `[${colorFgYellow}HttpController${colorFgMagenta + this.name + colorReset}]`;
   }

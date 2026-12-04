@@ -213,7 +213,6 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
    * @param operation - The MQ operation being configured.
    * @param availableTopics - List of available topics (Retrieved from Kafka admin client).
    * @returns A promise that resolves to the operation configuration or undefined if not applicable.
-   * @protected
    */
   protected async _getOperationArguments(
     controller: MQController,
@@ -303,7 +302,6 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
 
   /**
    * Creates and prepares all consumers defined in the API document.
-   * @protected
    */
   protected async _createAllConsumers() {
     const admin = new Admin({
@@ -354,7 +352,6 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
    *
    * @param args - The handler arguments containing configuration and state.
    * @throws {@link Error} Throws if a self-consumer for the group ID already exists.
-   * @protected
    */
   protected async _createConsumer(args: HandlerArguments) {
     const { operationConfig } = args;
@@ -381,7 +378,6 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
    * This handler processes incoming Kafka messages, decodes them, and executes the operation.
    *
    * @param args - The handler arguments for the operation.
-   * @protected
    */
   protected _createHandler(args: HandlerArguments) {
     const { controller, instance, operation } = args;
@@ -471,7 +467,6 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
    *
    * @param error - The error that occurred.
    * @param context - The optional Kafka execution context.
-   * @protected
    */
   protected _emitError(error: any, context?: KafkaContext) {
     Promise.resolve()
@@ -499,7 +494,6 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
    *
    * @param exceptions - The array of exceptions to wrap.
    * @returns An array of wrapped exceptions.
-   * @protected
    */
   protected _wrapExceptions(exceptions: any[]): OpraException[] {
     const wrappedErrors = exceptions.map(e =>

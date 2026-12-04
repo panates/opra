@@ -75,7 +75,7 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
       schemaIsPublic?: boolean;
       /** Manually added NestJS controllers */
       controllers?: Type[];
-      /** Which NestJS platform this application runs on. @default 'express' */
+      /** Which NestJS platform this application runs on. @defaultValue 'express' */
       platform?: 'express' | 'fastify';
     },
   ) {
@@ -95,7 +95,6 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
 
   /**
    * Closes the adapter.
-   * @returns {Promise<void>}
    */
   async close() {
     //
@@ -154,7 +153,6 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
    * error carried.
    *
    * @param controllerClass - The generated controller class to tag.
-   * @protected
    */
   protected _tagOwnership(controllerClass: Type): void {
     Reflect.defineMetadata(OPRA_HTTP_ADAPTER, this, controllerClass);
@@ -180,7 +178,6 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
    *   of one document, so one switch covers all three; `$bundle` is not
    *   one of them and is never marked public, since it carries requests
    *   to the API's own operations.
-   * @protected
    */
   protected _addRootController(isPublic?: boolean) {
     const _this = this;
@@ -312,7 +309,6 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
    * send a reply of its own afterwards. `serveApiUi` is written against the
    * `node:http` request and response underneath both.
    *
-   * @protected
    */
   protected _addApiUiRoutes(RootController: Type, isPublic?: boolean) {
     const _this = this;
@@ -444,7 +440,6 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
    * @param sourceClass - Source OPRA controller class.
    * @param currentPath - Current URL path.
    * @param parentTree - List of parent controller classes.
-   * @protected
    * @throws {@link NotFoundError} Thrown when no suitable endpoint is found for the operation.
    * @throws {@link TypeError} Thrown when the controller is not a class.
    */

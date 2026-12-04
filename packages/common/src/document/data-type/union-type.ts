@@ -14,9 +14,6 @@ import type { MappedType } from './mapped-type.js';
 import type { MixinType } from './mixin-type.js';
 import type { SimpleType } from './simple-type.js';
 
-/**
- * @namespace UnionType
- */
 export namespace UnionType {
   export interface Metadata extends Combine<
     {
@@ -46,15 +43,13 @@ export namespace UnionType {
 
 /**
  * Type definition for UnionType
- * @class UnionType
  */
 export interface UnionTypeStatic {
   /**
    * Class constructor of UnionType
    *
-   * @param owner
-   * @param args
-   * @constructor
+   * @param owner -
+   * @param args -
    */
   new (owner: DocumentElement, args: UnionType.InitArguments): UnionType;
 
@@ -68,13 +63,9 @@ export interface UnionTypeStatic {
 
 /**
  * Type definition of UnionType prototype
- * @interface
  */
 export interface UnionType extends UnionTypeClass {}
 
-/**
- * @class UnionType
- */
 export const UnionType = function (this: UnionType, ...args: any[]) {
   // UnionType factory
   if (!this) {
@@ -96,10 +87,6 @@ export const UnionType = function (this: UnionType, ...args: any[]) {
   }
 } as UnionTypeStatic;
 
-/**
- *
- * @class UnionType
- */
 class UnionTypeClass extends DataType {
   declare readonly kind: OpraSchema.UnionType.Kind;
   declare readonly types: (ComplexType | MixinType | MappedType | SimpleType)[];
@@ -151,9 +138,6 @@ class UnionTypeClass extends DataType {
 UnionType.prototype = UnionTypeClass.prototype;
 UnionType[DECORATOR] = UnionTypeFactory;
 
-/**
- *
- */
 function UnionTypeFactory(clasRefs: Type[], options?: DataType.Options): Type {
   class UnionClass {}
 

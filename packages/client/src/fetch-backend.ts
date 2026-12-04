@@ -19,10 +19,6 @@ import {
 } from './interfaces/http-event.js';
 import type { HttpInterceptor } from './interfaces/http-interceptor.js';
 
-/**
- *
- * @class FetchBackend
- */
 export class FetchBackend extends HttpBackend {
   interceptors: FetchBackend.Interceptor[];
   defaults: FetchBackend.RequestDefaults;
@@ -252,9 +248,6 @@ export class FetchBackend extends HttpBackend {
 }
 
 type DomRequestInit = RequestInit;
-/**
- * @namespace FetchBackend
- */
 export namespace FetchBackend {
   export type Interceptor = HttpInterceptor<RequestInit>;
 

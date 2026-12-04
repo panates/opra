@@ -74,8 +74,8 @@ export namespace SQBAdapter {
    *
    * @param context - The execution context to parse.
    * @returns A promise that resolves to the transformed request.
-   * @throws {TypeError} If the context transport is not 'http'.
-   * @throws {Error} If the operation is not compatible with SQB Adapter.
+   * @throws `TypeError` if the context transport is not 'http'.
+   * @throws `Error` if the operation is not compatible with SQB Adapter.
    */
   export async function parseRequest(
     context: ExecutionContext,

@@ -12,16 +12,10 @@ import { ElasticAdapter } from './elastic-adapter.js';
 import { ElasticEntityService } from './elastic-entity-service.js';
 import { ElasticService } from './elastic-service.js';
 
-/**
- *
- * @namespace ElasticCollectionService
- */
 export namespace ElasticCollectionService {
   /**
    * The constructor options of ElasticCollectionService.
    *
-   * @interface Options
-   * @extends ElasticService.Options
    */
   export interface Options extends ElasticEntityService.Options {
     documentFilter?: ElasticCollectionService['documentFilter'];
@@ -53,7 +47,7 @@ export namespace ElasticCollectionService {
 /**
  * Class representing an Elasticsearch collection service for interacting with an Elasticsearch index.
  *
- * @template T - The type of the documents in the collection.
+ * @typeParam T - The type of the documents in the collection.
  */
 export class ElasticCollectionService<
   T extends object = any,
@@ -633,7 +627,6 @@ export class ElasticCollectionService<
    * Retrieves the common filter used for querying documents.
    *
    * @param command - The command information.
-   * @protected
    * @returns The common filter or a promise that resolves to the common filter.
    */
   protected _getDocumentFilter(

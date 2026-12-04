@@ -68,7 +68,7 @@ export class OpraKafkaModule {
    * Configures the module synchronously and imports it at the root level.
    *
    * @param options - Module configuration options.
-   * @returns {DynamicModule} NestJS dynamic module.
+   * @returns NestJS dynamic module.
    */
   static forRoot(options: OpraKafkaModule.ModuleOptions): DynamicModule {
     return {
@@ -81,7 +81,7 @@ export class OpraKafkaModule {
    * Configures the module asynchronously and imports it at the root level.
    *
    * @param options - Asynchronous module configuration options.
-   * @returns {DynamicModule} NestJS dynamic module.
+   * @returns NestJS dynamic module.
    */
   static forRootAsync(
     options: OpraKafkaModule.AsyncModuleOptions,

@@ -16,9 +16,6 @@ import {
 import { parseRegExp } from '../utils/parse-regexp.util.js';
 import { WSController } from './ws-controller.js';
 
-/**
- * @namespace WSOperation
- */
 export namespace WSOperation {
   export interface Metadata extends Pick<
     OpraSchema.WSOperation,
@@ -59,27 +56,23 @@ export namespace WSOperation {
 
 /**
  * Type definition for WSOperation
- * @class WSOperation
  */
 export interface WSOperationStatic {
   /**
    * Class constructor of WSOperation
-   * @param controller
-   * @param args
+   * @param controller -
+   * @param args -
    */
   new (controller: WSController, args: WSOperation.InitArguments): WSOperation;
 
   /**
    * Property decorator
-   * @param options
+   * @param options -
    */ <T extends WSOperation.Options>(options?: T): WSOperationDecorator;
 
   prototype: WSOperation;
 }
 
-/**
- * @class WSOperation
- */
 export interface WSOperation extends WSOperationClass {}
 
 /**
@@ -138,9 +131,6 @@ export const WSOperation = function (this: WSOperation, ...args: any[]) {
         : _this.owner.node.getDataType(initArgs.response);
 } as WSOperationStatic;
 
-/**
- * @class WSOperation
- */
 class WSOperationClass extends DocumentElement {
   protected get docKeySegment(): string[] {
     return ['operations', this.docKey || this.name];

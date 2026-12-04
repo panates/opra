@@ -209,7 +209,6 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
    *
    * @param args - Arguments required to create the handler.
    * @returns A function that processes incoming RabbitMQ messages.
-   * @protected
    */
   protected _createHandler(args: ConfigBuilder.OperationArguments) {
     const { controller, instance, operation } = args;
@@ -307,7 +306,6 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
    *
    * @param msg - The message to parse.
    * @returns The parsed content, which may be a string, buffer, or object.
-   * @protected
    */
   protected async _parseContent(msg: rabbit.AsyncMessage) {
     if (!Buffer.isBuffer(msg.body)) return msg.body;
@@ -357,7 +355,6 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
    *
    * @param error - The error to emit.
    * @param context - The RabbitMQ context associated with the error.
-   * @protected
    */
   protected _emitError(error: any, context?: RabbitmqContext) {
     Promise.resolve()
@@ -385,7 +382,6 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
    *
    * @param exceptions - An array of exceptions to wrap.
    * @returns An array of OpraException instances.
-   * @protected
    */
   protected _wrapExceptions(exceptions: any[]): OpraException[] {
     const wrappedErrors = exceptions.map(e =>
@@ -397,9 +393,6 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
   }
 }
 
-/**
- * @namespace RabbitmqAdapter
- */
 export namespace RabbitmqAdapter {
   export type NextCallback = () => Promise<any>;
 
@@ -450,14 +443,8 @@ export namespace RabbitmqAdapter {
     logExtra?: boolean;
   }
 
-  /**
-   * @type InterceptorFunction
-   */
   export type InterceptorFunction = IRabbitmqInterceptor['intercept'];
 
-  /**
-   * @interface IRabbitmqInterceptor
-   */
   export type IRabbitmqInterceptor = {
     intercept(context: RabbitmqContext, next: NextCallback): Promise<any>;
   };

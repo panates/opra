@@ -7,7 +7,6 @@ import type { HttpInterceptor } from './interfaces/http-interceptor.js';
 /**
  * Base class for HTTP backends.
  *
- * @class HttpBackend
  */
 export abstract class HttpBackend implements HttpHandler {
   /** The API document associated with this backend */
@@ -20,9 +19,8 @@ export abstract class HttpBackend implements HttpHandler {
   /**
    * Creates a new instance of HttpBackend.
    *
-   * @param serviceUrl The base URL of the service.
-   * @param options Configuration options.
-   * @protected
+   * @param serviceUrl - The base URL of the service.
+   * @param options - Configuration options.
    */
   protected constructor(serviceUrl: string, options?: HttpBackend.Options) {
     this.document = options?.document;
@@ -34,7 +32,7 @@ export abstract class HttpBackend implements HttpHandler {
   /**
    * Handles the request and returns an observable of {@link HttpEvent}.
    *
-   * @param init The request initialization parameters.
+   * @param init - The request initialization parameters.
    * @returns An observable of HttpEvent.
    */
   abstract handle(init: HttpBackend.RequestInit): Observable<HttpEvent>;
@@ -43,7 +41,6 @@ export abstract class HttpBackend implements HttpHandler {
 /**
  * Namespace for {@link HttpBackend} related types and interfaces.
  *
- * @namespace HttpBackend
  */
 export namespace HttpBackend {
   /** Configuration options for HttpBackend */

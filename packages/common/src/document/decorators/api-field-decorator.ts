@@ -9,11 +9,11 @@ export interface ApiFieldDecorator extends PropertyDecorator {
   /**
    * Overrides the default settings of an API field with specified options.
    *
-   * @param {string | RegExp | (string | RegExp)[]} scopePattern - A pattern or array of patterns that defines the scope
+   * @param scopePattern - A pattern or array of patterns that defines the scope
    *        within which the override applies. Patterns can be strings or regular expressions.
-   * @param {StrictOmit<ApiField.Options, 'isArray' | 'isNestedEntity' | 'type' | 'scopePattern'>} options - Configuration options to override
+   * @param options - Configuration options to override
    *        the default API field behavior, excluding the properties 'isArray', 'type', and 'scopePattern'.
-   * @return {ApiFieldDecorator} The decorated API field after applying the override configuration.
+   * @returns The decorated API field after applying the override configuration.
    */
   Override(
     scopePattern: (string | RegExp) | (string | RegExp)[],
@@ -32,9 +32,6 @@ export function ApiFieldDecoratorFactory(
   options?: ApiField.Options,
 ): ApiFieldDecorator {
   const decoratorChain: Function[] = [];
-  /**
-   *
-   */
   const decorator = function (target: Object, propertyKey: string | symbol) {
     if (typeof propertyKey !== 'string')
       throw new TypeError(`Symbol properties can't be used as a field`);
@@ -57,9 +54,6 @@ export function ApiFieldDecoratorFactory(
     for (const fn of decoratorChain) fn(elemMeta);
   } as ApiFieldDecorator;
 
-  /**
-   *
-   */
   decorator.Override = (
     scopes: (string | RegExp) | (string | RegExp)[],
     opts: StrictOmit<

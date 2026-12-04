@@ -175,6 +175,9 @@ importers:
       '@panates/eslint-config-ts':
         specifier: ^2.4.0
         version: 2.4.0(@eslint/js@10.0.1(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1)))(eslint-config-prettier@10.1.8(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1)))(eslint-plugin-import-x@4.17.1(@typescript-eslint/utils@8.72.1(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3))(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1))(eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.1.8(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1)))(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(prettier@3.9.10))(eslint-plugin-security@4.2.1)(eslint-plugin-simple-import-sort@14.0.0(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1)))(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(globals@17.14.0)(typescript-eslint@8.72.1(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3))(typescript@6.0.3)
+      '@panates/prettier-config':
+        specifier: ^1.1.0
+        version: 1.1.0(prettier@3.9.10)
       '@panates/rman-preset':
         specifier: ^2.2.2
         version: 2.2.2(dpdm@4.3.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(prettier@3.9.10)(rman@2.42.0)
@@ -3812,6 +3815,12 @@ packages:
       eslint-plugin-security: '>=4'
       eslint-plugin-simple-import-sort: ^14
       globals: '>=15'
+
+  '@panates/prettier-config@1.1.0':
+    resolution: {integrity: sha512-HGTaxcLZ6Iw2FpFaK8UVi4aGo/Dtv9uh1x/g3gQKQTlHqWIcGtALz1uujd+pLl+KOfX0svVfQM9nfBWoTAkwnQ==}
+    engines: {node: '>=18.0.0'}
+    peerDependencies:
+      prettier: '>=3'
 
   '@panates/rman-preset@2.2.2':
     resolution: {integrity: sha512-i7u+LubHUErfj0lUpRjdDRkw7bzNbnl3uv2Wq6VvidsWnrKUIHfWlUb58FoQNO5J5U1JMAmCALUNQwDH1slG5w==}
@@ -10414,6 +10423,10 @@ snapshots:
       eslint-plugin-security: 4.2.1
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))
       globals: 17.14.0
+
+  '@panates/prettier-config@1.1.0(prettier@3.9.10)':
+    dependencies:
+      prettier: 3.9.10
 
   '@panates/rman-preset@2.2.2(dpdm@4.3.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(prettier@3.9.10)(rman@2.42.0)':
     dependencies:

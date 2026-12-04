@@ -32,6 +32,7 @@
     "@faker-js/faker": "^10.6.0",
     "@panates/eslint-config": "^2.4.0",
     "@panates/eslint-config-ts": "^2.4.0",
+    "@panates/prettier-config": "^1.1.0",
     "@panates/rman-preset": "^2.2.2",
     "@panates/tsconfig": "^2.1.8",
     "@platformatic/kafka": "^2.20.0",

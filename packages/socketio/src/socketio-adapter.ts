@@ -8,7 +8,7 @@ import {
   WSController,
   WSOperation,
 } from '@opra/common';
-import { PlatformAdapter } from '@opra/core';
+import { PlatformAdapter, runInterceptors } from '@opra/core';
 import type * as http from 'http';
 import type * as http2 from 'http2';
 import type * as https from 'https';
@@ -210,22 +210,29 @@ export class SocketioAdapter extends PlatformAdapter<SocketioAdapter.Events> {
           }
           await this.emitAsync('create-context', context);
 
-          await context.emitAsync('before-execute', context);
-          await this.emitAsync('context-before-execute', context);
+          const ctx = context;
+          /* The interceptors wrap the execution; they used to be stored but never run */
+          await runInterceptors(this.interceptors, ctx, async () => {
+            await ctx.emitAsync('before-execute', ctx);
+            await this.emitAsync('context-before-execute', ctx);
 
-          const resp = await reg.handler.apply(reg.contDef.instance, callArgs);
-          await context.emitAsyncSafe('after-execute', resp, context);
-          await this.emitAsyncSafe('context-after-execute', resp, context);
+            const resp = await reg.handler.apply(
+              reg.contDef.instance,
+              callArgs,
+            );
+            await ctx.emitAsyncSafe('after-execute', resp, ctx);
+            await this.emitAsyncSafe('context-after-execute', resp, ctx);
 
-          if (callback) {
-            let out: any;
-            if (reg.encoder) out = reg.encoder(resp);
-            if (!(resp instanceof OperationResult))
-              out = this._operationResultEncoder({
-                payload: out,
-              });
-            callback(out);
-          }
+            if (callback) {
+              let out: any;
+              if (reg.encoder) out = reg.encoder(resp);
+              if (!(resp instanceof OperationResult))
+                out = this._operationResultEncoder({
+                  payload: out,
+                });
+              callback(out);
+            }
+          });
         } catch (err: any) {
           if (callback) {
             const error =
@@ -270,7 +277,11 @@ export namespace SocketioAdapter {
    * Configuration options for the SocketioAdapter.
    */
   export interface Options extends PlatformAdapter.Options {
-    /** Interceptors to be executed for incoming messages. */
+    /** Interceptors to wrap the handling of incoming messages, in array
+     *  order. Each calls `next()` to continue; the handler runs after the last
+     *  one. To reject a message, throw: the client gets the error as the
+     *  acknowledgement. An interceptor that returns without calling `next()`
+     *  sends no acknowledgement. */
     interceptors?: (InterceptorFunction | IWSInterceptor)[];
     /** The scope to be used for encoding/decoding. */
     scope?: string;

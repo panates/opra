@@ -141,6 +141,49 @@ describeOrSkip('kafka:e2e', () => {
     expect(TestController.operationsReceived(key)).toEqual(['smsChannel2']);
   }).slow(800);
 
+  it('Should run interceptors and let them stop a message', async () => {
+    // The adapter used to store its interceptors but never run them
+    const sendSms = (key: string) =>
+      producer.send({
+        messages: [
+          {
+            topic: 'sms-channel-2',
+            key,
+            value: JSON.stringify({
+              from: faker.internet.email(),
+              to: faker.internet.email(),
+              message: faker.string.alpha(5),
+            }),
+          },
+        ],
+      });
+    const seen: string[] = [];
+    const stopKey = faker.string.alpha(6);
+    const passKey = faker.string.alpha(6);
+    const interceptor = async (ctx: any, next: () => Promise<any>) => {
+      seen.push(String(ctx.key));
+      if (String(ctx.key) !== stopKey) await next();
+    };
+    adapter.interceptors.push(interceptor);
+    try {
+      await Promise.all([
+        waitForMessage(adapter, 'smsChannel2', passKey),
+        new Promise(resolve => setTimeout(resolve, 250)).then(() =>
+          sendSms(passKey),
+        ),
+      ]);
+      await Promise.all([
+        waitForMessage(adapter, 'smsChannel2', stopKey),
+        sendSms(stopKey),
+      ]);
+    } finally {
+      adapter.interceptors.splice(adapter.interceptors.indexOf(interceptor), 1);
+    }
+    expect(seen).toEqual([passKey, stopKey]);
+    expect(TestController.operationsReceived(passKey)).toEqual(['smsChannel2']);
+    expect(TestController.operationsReceived(stopKey)).toEqual([]);
+  }).slow(800);
+
   it('Should receive message from same groupId', async () => {
     const key = faker.string.alpha(5);
     const payload = {

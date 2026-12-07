@@ -26,7 +26,7 @@ import {
   OpraSchema,
   safeJsonStringify,
 } from '@opra/common';
-import { kAssetCache, PlatformAdapter } from '@opra/core';
+import { kAssetCache, PlatformAdapter, runInterceptors } from '@opra/core';
 import type { OpenApiDocumentFactory } from '@opra/openapi';
 import { parse as parseContentType } from 'content-type';
 import { splitString } from 'fast-tokenizer';
@@ -307,23 +307,9 @@ export abstract class HttpAdapter<
         }
       };
 
-      // Call interceptors
-      if (this.interceptors) {
-        const interceptors = this.interceptors;
-        let i = 0;
-        // Only the end of the chain runs the handler: an interceptor that
-        // does not call next() stops the request
-        const next = async () => {
-          if (i >= interceptors.length) return execute();
-          const interceptor = interceptors[i++];
-          if (typeof interceptor === 'function')
-            await interceptor(context, next);
-          else if (typeof interceptor?.intercept === 'function')
-            await interceptor.intercept(context, next);
-          else await next();
-        };
-        await next();
-      } else await execute();
+      // Only the end of the interceptor chain runs the handler: an
+      // interceptor that does not call next() stops the request
+      await runInterceptors(this.interceptors, context, execute);
     } catch (error: any) {
       context.success = false;
       let e = error;

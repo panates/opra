@@ -87,6 +87,32 @@ describe('nestjs-socketio:OpraSocketioModule - sync', () => {
     ]);
   });
 
+  it('Should run adapter interceptors', async () => {
+    // The adapter used to store its interceptors but never run them
+    const seen: string[] = [];
+    const interceptor = async (ctx: any, next: () => Promise<any>) => {
+      seen.push(ctx.event);
+      if (ctx.parameters[0]?.name === 'blocked') throw new Error('blocked');
+      await next();
+    };
+    adapter.interceptors.push(interceptor);
+    try {
+      const payload: Player = { id: 1, name: 'cat', age: 20 };
+      const ack = await client.emitWithAck('game1-add-player', payload);
+      expect(ack).toEqual({ payload });
+      const rejected = await client.emitWithAck('game1-add-player', {
+        ...payload,
+        name: 'blocked',
+      });
+      expect(rejected.errors?.length).toStrictEqual(1);
+      expect(rejected.payload).toBeUndefined();
+    } finally {
+      adapter.interceptors.splice(adapter.interceptors.indexOf(interceptor), 1);
+    }
+    expect(seen).toEqual(['game1-add-player', 'game1-add-player']);
+    expect(Game1Service.counters.addPlayer).toStrictEqual(1);
+  });
+
   it('Should call DEFAULT scoped api', async () => {
     const payload: Player = {
       id: faker.number.int(),

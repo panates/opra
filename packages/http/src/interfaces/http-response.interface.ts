@@ -1,8 +1,10 @@
+import { isPlainObject } from '@jsopen/objects';
 import { mergePrototype } from '@opra/common';
 import http from 'http';
 import { type StrictOmit } from 'ts-gems';
 import { HttpResponseHost } from '../impl/http-response.host.js';
-import type { ServerResponseHost } from '../impl/server-response-host.js';
+import { IncomingMessageHost } from '../impl/incoming-message-host.js';
+import { ServerResponseHost } from '../impl/server-response-host.js';
 import { isHttpOutgoingMessage, isHttpResponse } from '../type-guards.js';
 import type { HttpRequest } from './http-request.interface.js';
 
@@ -250,20 +252,27 @@ export namespace HttpResponse {
    *
    * @remarks
    * An `HttpResponse` is returned as is. A Node.js `OutgoingMessage` gets the helper methods mixed
-   * in and is returned.
+   * in and is returned. A plain {@link ServerResponseHost.Initiator} object is turned into a
+   * response with {@link ServerResponseHost.create} first, answering `req`, or a `GET /` request
+   * when `req` is not given.
    *
    * @param instance - The source instance.
+   * @param req - The request a response created from an `Initiator` answers.
    * @returns The HttpResponse instance.
-   * @throws `TypeError` if `instance` is not an `OutgoingMessage`. A plain
-   *   `ServerResponseHost.Initiator` object is rejected too; create the response with
-   *   {@link ServerResponseHost.create} first.
+   * @throws `TypeError` if `instance` is neither an `OutgoingMessage` nor a plain object.
    */
   export function create(
     instance: http.OutgoingMessage | ServerResponseHost.Initiator,
+    req?: http.IncomingMessage,
   ): HttpResponse {
     if (isHttpResponse(instance)) return instance;
     if (!isHttpOutgoingMessage(instance)) {
-      throw new TypeError(`${instance} is not an http OutgoingMessage`);
+      if (isPlainObject(instance)) {
+        instance = ServerResponseHost.create(
+          req || IncomingMessageHost.create(),
+          instance as ServerResponseHost.Initiator,
+        );
+      } else throw new TypeError(`${instance} is not an http OutgoingMessage`);
     }
     mergePrototype(instance, HttpResponseHost.prototype);
     return instance as HttpResponse;

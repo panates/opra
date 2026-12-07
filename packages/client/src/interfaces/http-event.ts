@@ -22,7 +22,7 @@ import type { HttpResponse } from '../http-response.js';
 export type HttpEvent<T = any, TResponseExt = {}> =
   | HttpSentEvent
   | HttpProgressEvent
-  | HttpResponseHeaderEvent
+  | HttpResponseHeaderEvent<TResponseExt>
   | HttpResponseEvent<T, TResponseExt>
   | HttpUserEvent;
 

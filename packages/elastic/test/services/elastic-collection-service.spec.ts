@@ -368,6 +368,27 @@ describeOrSkip('elastic:ElasticCollectionService', () => {
       expect(original).toEqual(sorted);
     });
 
+    it('Should run "like" with % and _ wildcards', async () => {
+      const ctx = createContext(app.adapter);
+      const svc = service.for(ctx);
+      const all: any[] = await svc.findMany({ limit: 1000 });
+      const doc = all.find(x => /^[A-Za-z]{3,}$/.test(x.givenName))!;
+      const name: string = doc.givenName;
+      // The second letter is any one character, the rest is any run
+      const pattern = name[0] + '_' + name[2] + '%';
+      const result: any[] = await svc.findMany({
+        filter: `givenName ilike "${pattern}"`,
+        limit: 1000,
+      });
+      expect(result.map(x => x.id)).toContain(doc.id);
+      // An Elasticsearch wildcard character in the pattern is literal
+      const none: any[] = await svc.findMany({
+        filter: `givenName ilike "${name[0]}*"`,
+        limit: 1000,
+      });
+      expect(none).toEqual([]);
+    });
+
     it('Should negate an "and" group as "not both"', async () => {
       const ctx = createContext(app.adapter);
       const svc = service.for(ctx);

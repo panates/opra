@@ -559,9 +559,10 @@ export class MongoService<
         await session.abortTransaction();
       throw e;
     } finally {
-      delete ctx[dbInstanceKey];
-      delete ctx[dbSessionKey];
+      // Only the call that started the session removes it: a nested call that
+      // joined an outer transaction leaves it for the outer callback
       if (closeSessionOnFinish) {
+        delete ctx[dbSessionKey];
         await session.endSession();
       }
     }

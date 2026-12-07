@@ -129,15 +129,11 @@ export class OpraException extends Error {
    * @param issue - The error to read the values from.
    */
   protected initError(issue: Error) {
-    const env = process.env.NODE_ENV;
+    // The stack is taken from the cause in the constructor
     this.init({
       message: issue.message,
       severity: (issue as any).severity || 'error',
       code: (issue as any).code || issue.constructor.name,
-      stack:
-        env === 'dev' || env === 'development' || env === 'test'
-          ? issue.stack
-          : undefined,
     });
   }
 }

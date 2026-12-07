@@ -38,6 +38,30 @@ describe('http:HttpContext', () => {
 
   after(async () => adapter.close());
 
+  it('Should getMultipartReader() use the adapter scope', async () => {
+    // The reader used to get no scope, so fields were decoded unscoped
+    const controller = document.getHttpApi().findController('Files');
+    const operation = controller!.operations.get('post')!;
+    const context = createContext(
+      operation,
+      HttpRequest.create(
+        IncomingMessageHost.create({
+          method: 'POST',
+          url: '/Files',
+          headers: { 'Content-Type': 'multipart/form-data; boundary=x' },
+        }),
+      ),
+    );
+    const oldScope = adapter.scope;
+    adapter.scope = 'admin';
+    try {
+      const reader = await context.getMultipartReader();
+      expect(reader.scope).toStrictEqual('admin');
+    } finally {
+      adapter.scope = oldScope;
+    }
+  });
+
   it('Should getBody() retrieve json body content', async () => {
     const controller = document.getHttpApi().findController('Customer');
     const operation = controller!.operations.get('update')!;

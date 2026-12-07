@@ -1,5 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import {
+  type EnvironmentProviders,
+  importProvidersFrom,
   type ModuleWithProviders,
   NgModule,
   type Provider,
@@ -222,12 +224,18 @@ export class OpraClientModule {
 
   private static _createAsyncProviders(
     options: OpraClientModuleAsyncOptions,
-  ): Provider[] {
+  ): (Provider | EnvironmentProviders)[] {
+    const providers: (Provider | EnvironmentProviders)[] = [];
+    if (options.imports?.length)
+      providers.push(importProvidersFrom(...(options.imports as any[])));
+    if (options.providers?.length) providers.push(...options.providers);
+
     if (options.useExisting || options.useFactory)
-      return [this._createAsyncOptionsProvider(options)];
+      return [...providers, this._createAsyncOptionsProvider(options)];
 
     if (options.useClass) {
       return [
+        ...providers,
         this._createAsyncOptionsProvider(options),
         {
           provide: options.useClass,
@@ -244,10 +252,11 @@ export class OpraClientModule {
   private static _createAsyncOptionsProvider(
     options: OpraClientModuleAsyncOptions,
   ): Provider {
-    if (options.useFactory) {
+    const useFactory = options.useFactory;
+    if (useFactory) {
       return {
         provide: OPRA_CLIENT_MODULE_OPTIONS,
-        useFactory: options.useFactory,
+        useFactory: (...args: any[]) => checkOptions(useFactory(...args)),
         deps: options.deps || [],
       };
     }
@@ -256,7 +265,7 @@ export class OpraClientModule {
       return {
         provide: OPRA_CLIENT_MODULE_OPTIONS,
         useFactory: (factory: OpraModuleOptionsFactory) =>
-          factory.createOptions(),
+          checkOptions(factory.createOptions()),
         deps: [useClass],
       };
     }
@@ -264,4 +273,18 @@ export class OpraClientModule {
       'Invalid configuration. Must provide useFactory, useClass or useExisting',
     );
   }
+}
+
+/**
+ * Angular's dependency injection is synchronous, so the options cannot come
+ * from a `Promise`. Fails with a clear message instead of `new URL(undefined)`.
+ */
+function checkOptions<T>(options: T): T {
+  if (options && typeof (options as any).then === 'function') {
+    throw new TypeError(
+      'OpraClientModule: the options factory returned a Promise. ' +
+        'Angular providers are synchronous; return the options directly.',
+    );
+  }
+  return options;
 }

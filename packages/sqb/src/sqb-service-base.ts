@@ -58,6 +58,7 @@ export class SqbServiceBase extends ServiceBase {
   ): Promise<U> {
     const ctx = this.context;
     let closeSessionOnFinish = false;
+    let storedInContext = false;
 
     let connection: SqbConnection | undefined =
       ctx[dbSessionKey] || ctx.bundle?.[dbSessionKey];
@@ -73,6 +74,7 @@ export class SqbServiceBase extends ServiceBase {
       }
       /* Store transaction connection in current context */
       ctx[dbSessionKey] = connection;
+      storedInContext = true;
     }
 
     const oldInTransaction = connection.inTransaction;
@@ -88,7 +90,9 @@ export class SqbServiceBase extends ServiceBase {
         await connection.rollback();
       throw e;
     } finally {
-      delete ctx[dbSessionKey];
+      // Only the call that stored the connection removes it: a nested call
+      // that joined an outer transaction leaves it for the outer callback
+      if (storedInContext) delete ctx[dbSessionKey];
       /* Release connection */
       if (closeSessionOnFinish) {
         await connection.close();

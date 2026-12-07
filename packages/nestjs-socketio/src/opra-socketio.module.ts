@@ -24,8 +24,15 @@ export namespace OpraSocketioModule {
   export interface AsyncModuleOptions extends BaseModuleOptions {
     /** Providers to be injected into the factory function */
     inject?: any[];
-    /** Factory function that returns the ApiConfig object asynchronously */
-    useFactory?: (...args: any[]) => Promise<ApiConfig> | ApiConfig;
+    /**
+     * Factory function that returns the ApiConfig object asynchronously. It
+     * may also return `port` and `serverOptions`.
+     */
+    useFactory?: (
+      ...args: any[]
+    ) =>
+      | Promise<ApiConfig & Pick<BaseModuleOptions, 'port' | 'serverOptions'>>
+      | (ApiConfig & Pick<BaseModuleOptions, 'port' | 'serverOptions'>);
   }
 
   /**
@@ -41,12 +48,12 @@ export namespace OpraSocketioModule {
      *  port of the NestJS HTTP server, Socket.io is attached to that HTTP
      *  server. Otherwise it listens on its own port.
      *
-     *  With `forRootAsync`, it is read from the `useFactory` result, not from
-     *  these options. */
+     *  With `forRootAsync`, a `port` in the `useFactory` result wins over this
+     *  one. */
     port?: number;
     /** Socket.io server options, such as `cors`, `path` and `transports`.
-     *  With `forRootAsync`, they are read from the `useFactory` result, not
-     *  from these options. */
+     *  With `forRootAsync`, `serverOptions` in the `useFactory` result win over
+     *  these. */
     serverOptions?: Partial<socketio.ServerOptions>;
     /** Interceptor list for the Socket.io adapter */
     interceptors?: (

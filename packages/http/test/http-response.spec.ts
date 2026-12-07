@@ -1,4 +1,8 @@
-import { HttpResponse, ServerResponseHost } from '@opra/http';
+import {
+  HttpResponse,
+  IncomingMessageHost,
+  ServerResponseHost,
+} from '@opra/http';
 import { expect } from 'expect';
 
 describe('http:HttpResponse', () => {
@@ -35,6 +39,26 @@ describe('http:HttpResponse', () => {
     expect(msg.statusCode).toStrictEqual(200);
     expect(msg.statusMessage).toStrictEqual('OK');
     expect(msg.getHeaders()).toEqual({ accept: 'text/html' });
+  });
+
+  it('Should create from a plain initiator object', async () => {
+    // It used to throw TypeError although the signature accepts it
+    const msg = HttpResponse.create({
+      statusCode: 201,
+      statusMessage: 'Created',
+      headers: { 'Content-Type': 'text/plain' },
+    });
+    expect(msg.statusCode).toStrictEqual(201);
+    expect(msg.statusMessage).toStrictEqual('Created');
+    expect(msg.getHeader('content-type')).toStrictEqual('text/plain');
+    const req = IncomingMessageHost.create({ method: 'POST', url: '/x' });
+    const msg2 = HttpResponse.create({ statusCode: 204 }, req);
+    expect(msg2.statusCode).toStrictEqual(204);
+    expect((msg2 as any).req).toBe(req);
+  });
+
+  it('Should reject a value that is not a response or a plain object', async () => {
+    expect(() => HttpResponse.create('x' as any)).toThrow(TypeError);
   });
 
   it('Should attachment(name) set Content-Disposition header', async () => {

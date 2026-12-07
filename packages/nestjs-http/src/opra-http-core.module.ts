@@ -94,8 +94,11 @@ export class OpraHttpCoreModule implements OnModuleDestroy, NestModule {
         // module was actually configured with one of its own.
         if (apiConfig.scope !== undefined)
           opraNestAdapter.scope = apiConfig.scope;
+        // forRootAsync gives the logger in the factory result
         opraNestAdapter.logger =
-          opraNestAdapter.logger || new Logger(apiConfig.name);
+          opraNestAdapter.logger ||
+          apiConfig.logger ||
+          new Logger(apiConfig.name);
         (opraNestAdapter as any)._document =
           await ApiDocumentFactory.createDocument({
             ...apiConfig,

@@ -148,51 +148,20 @@ function prepareFilterAst(
 
     switch (ast.op) {
       case 'like':
-        return {
-          [left]: wrapNot(
-            {
-              $text: {
-                $search: '\\"' + right.replace(/\\"/, '"') + '\\"',
-                $caseSensitive: true,
-              },
-            },
-            negative,
-          ),
-        };
       case 'ilike':
-        return {
-          [left]: wrapNot(
-            {
-              $text: {
-                $search: '\\"' + right.replace(/\\"/, '"') + '\\"',
-              },
-            },
-            negative,
-          ),
-        };
       case '!like':
-        return {
-          [left]: wrapNot(
-            {
-              $text: {
-                $search: '\\"' + right.replace(/\\"/, '"') + '\\"',
-                $caseSensitive: true,
-              },
-            },
-            !negative,
-          ),
+      case '!ilike': {
+        // $text is a top-level operator that searches a text index, so a
+        // field pattern is matched with $regex: % is any run of characters,
+        // _ is a single character, as in SQL LIKE
+        const not = ast.op.startsWith('!') ? !negative : negative;
+        // "s": % and _ match line breaks too, as in SQL
+        const re: Record<string, any> = {
+          $regex: likeToRegex(String(right)),
+          $options: ast.op.endsWith('ilike') ? 'is' : 's',
         };
-      case '!ilike':
-        return {
-          [left]: wrapNot(
-            {
-              $text: {
-                $search: '\\"' + right.replace(/\\"/, '"') + '\\"',
-              },
-            },
-            !negative,
-          ),
-        };
+        return { [left]: wrapNot(re, not) };
+      }
       default:
         break;
     }
@@ -213,3 +182,14 @@ function prepareFilterAst(
 }
 
 const wrapNot = (o: object, negative?: boolean) => (negative ? { $not: o } : o);
+
+/** Converts a LIKE pattern to an anchored regular expression source. */
+function likeToRegex(pattern: string): string {
+  let out = '';
+  for (const c of pattern) {
+    if (c === '%') out += '.*';
+    else if (c === '_') out += '.';
+    else out += c.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  }
+  return '^' + out + '$';
+}

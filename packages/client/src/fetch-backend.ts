@@ -17,7 +17,10 @@ import {
   type HttpSentEvent,
   type HttpUploadProgressEvent,
 } from './interfaces/http-event.js';
-import type { HttpInterceptor } from './interfaces/http-interceptor.js';
+import type {
+  HttpInterceptor,
+  HttpInterceptorFn,
+} from './interfaces/http-interceptor.js';
 
 /**
  * HTTP backend that sends requests with the `fetch` API of the browser or
@@ -68,9 +71,8 @@ export class FetchBackend extends HttpBackend {
 
   /**
    * Sends the request and emits its events: `Sent`, `ResponseHeader`,
-   * `Response`, plus `UploadProgress` and `DownloadProgress` when the request
-   * itself sets `reportProgress` (`defaults.reportProgress` has no effect
-   * here).
+   * `Response`, plus `UploadProgress` and `DownloadProgress` when
+   * `reportProgress` is set on the request or, failing that, in the defaults.
    *
    * @param init - The request.
    * @returns An observable of {@link HttpEvent}.
@@ -78,9 +80,11 @@ export class FetchBackend extends HttpBackend {
   handle(init: FetchBackend.RequestInit): Observable<HttpEvent> {
     return new Observable<HttpEvent>(subscriber => {
       (async () => {
+        const reportProgress =
+          init.reportProgress ?? this.defaults.reportProgress;
         let request = this.prepareRequest(init);
 
-        if (request.body && init.reportProgress) {
+        if (request.body && reportProgress) {
           const stream = request.body;
           const contentLength = request.headers.get('content-length') || '0';
           const total = parseInt(contentLength, 10) || 0;
@@ -147,7 +151,7 @@ export class FetchBackend extends HttpBackend {
         // Parse body
         let body: unknown;
         if (fetchResponse.body) {
-          if (init.reportProgress) {
+          if (reportProgress) {
             const fetchBody = fetchResponse.body;
             const contentLength =
               fetchResponse.headers.get('content-length') || '0';
@@ -239,11 +243,12 @@ export class FetchBackend extends HttpBackend {
    */
   protected prepareRequest(init: FetchBackend.RequestInit) {
     const headers = init.headers || new Headers();
-    const requestInit: FetchBackend.RequestInit = {
-      ...init,
-      ...omit(this.defaults, ['headers', 'params']),
-      headers,
-    };
+    const requestInit: FetchBackend.RequestInit = { ...init, headers };
+    // A value set on the request wins over the default
+    const defaults = omit(this.defaults, ['headers', 'params']);
+    for (const [k, v] of Object.entries(defaults)) {
+      if ((requestInit as any)[k] === undefined) (requestInit as any)[k] = v;
+    }
     this.defaults.headers.forEach((val, key) => {
       if (!headers.has(key)) headers.set(key, val);
     });
@@ -332,8 +337,12 @@ export class FetchBackend extends HttpBackend {
 
 type DomRequestInit = RequestInit;
 export namespace FetchBackend {
-  /** An interceptor for requests sent by {@link FetchBackend}. */
-  export type Interceptor = HttpInterceptor<RequestInit>;
+  /**
+   * An interceptor for requests sent by {@link FetchBackend}: an object with
+   * an `intercept()` method or a function of the same form.
+   */
+  export type Interceptor =
+    HttpInterceptor<RequestInit> | HttpInterceptorFn<RequestInit>;
 
   /** Configuration options for {@link FetchBackend}. */
   export interface Options extends HttpBackend.Options {
@@ -360,8 +369,8 @@ export namespace FetchBackend {
      */
     duplex?: string;
     /**
-     * Emit `UploadProgress` and `DownloadProgress` events. Only the value set
-     * on the request counts; `defaults.reportProgress` is not applied.
+     * Emit `UploadProgress` and `DownloadProgress` events. When not set,
+     * `defaults.reportProgress` applies.
      */
     reportProgress?: boolean;
   }

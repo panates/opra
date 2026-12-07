@@ -83,11 +83,17 @@ describe('mongodb:MongoAdapter.prepareFilter', () => {
     });
 
     it('Should convert ComparisonExpression (like)', async () => {
-      const out = MongoAdapter.prepareFilter(
+      let out = MongoAdapter.prepareFilter(
         filterDecoder('givenName like "Demons"')!,
       );
       expect(out).toStrictEqual({
-        givenName: { $text: { $caseSensitive: true, $search: '\\"Demons\\"' } },
+        givenName: { $regex: '^Demons$', $options: 's' },
+      });
+      out = MongoAdapter.prepareFilter(
+        filterDecoder('givenName like "D_m.%"')!,
+      );
+      expect(out).toStrictEqual({
+        givenName: { $regex: '^D.m\\..*$', $options: 's' },
       });
     });
 
@@ -96,9 +102,7 @@ describe('mongodb:MongoAdapter.prepareFilter', () => {
         filterDecoder('givenName !like "Demons"')!,
       );
       expect(out).toStrictEqual({
-        givenName: {
-          $not: { $text: { $caseSensitive: true, $search: '\\"Demons\\"' } },
-        },
+        givenName: { $not: { $regex: '^Demons$', $options: 's' } },
       });
     });
 
@@ -107,7 +111,7 @@ describe('mongodb:MongoAdapter.prepareFilter', () => {
         filterDecoder('givenName ilike "Demons"')!,
       );
       expect(out).toStrictEqual({
-        givenName: { $text: { $search: '\\"Demons\\"' } },
+        givenName: { $regex: '^Demons$', $options: 'is' },
       });
     });
 
@@ -116,7 +120,7 @@ describe('mongodb:MongoAdapter.prepareFilter', () => {
         filterDecoder('givenName !ilike "Demons"')!,
       );
       expect(out).toStrictEqual({
-        givenName: { $not: { $text: { $search: '\\"Demons\\"' } } },
+        givenName: { $not: { $regex: '^Demons$', $options: 'is' } },
       });
     });
 
@@ -175,15 +179,13 @@ describe('mongodb:MongoAdapter.prepareFilter', () => {
         filterDecoder('not givenName like "Demons"')!,
       );
       expect(out).toStrictEqual({
-        givenName: {
-          $not: { $text: { $caseSensitive: true, $search: '\\"Demons\\"' } },
-        },
+        givenName: { $not: { $regex: '^Demons$', $options: 's' } },
       });
       out = MongoAdapter.prepareFilter(
         filterDecoder('not givenName !like "Demons"')!,
       );
       expect(out).toStrictEqual({
-        givenName: { $text: { $caseSensitive: true, $search: '\\"Demons\\"' } },
+        givenName: { $regex: '^Demons$', $options: 's' },
       });
     });
   });

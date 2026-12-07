@@ -450,7 +450,11 @@ export namespace RabbitmqAdapter {
     scope?: string;
     /** Interceptors to wrap the execution of operations. */
     interceptors?: (InterceptorFunction | IRabbitmqInterceptor)[];
-    /** Declared but not used: setting it has no effect. */
+    /**
+     * Not used: setting it has no effect.
+     *
+     * @deprecated Will be removed in the next major version.
+     */
     logExtra?: boolean;
   }
 

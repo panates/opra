@@ -34,7 +34,7 @@
     "@sqb/connect": "^6.8.2",
     "@sqb/postgres": "^6.8.2",
     "expect": "^30.5.2",
-    "postgrejs": "^3.17.1",
+    "postgrejs": "^3.18.0",
     "sinon": "^22.1.0",
     "ts-gems": "^4.0.6"
   },

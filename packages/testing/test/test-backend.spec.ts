@@ -61,6 +61,23 @@ describe('testing:TestBackend', () => {
       }
     });
 
+    it('Should not wait for the connection to time out on a streamed response', async () => {
+      // fetch() resolves on the headers. Closing the server before the
+      // body was read left the connection open until it timed out, and a
+      // `$bundle` request took about 3 seconds.
+      const server = createServer((_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/plain' });
+        res.write('first,');
+        setTimeout(() => res.end('last'), 20);
+      });
+      const client = new OpraTestClient(server);
+      const started = Date.now();
+      const response = await client.get('stream').getResponse();
+      expect(response.body).toStrictEqual('first,last');
+      expect(Date.now() - started).toBeLessThan(1000);
+      expect(server.listening).toStrictEqual(false);
+    });
+
     it('Should close a server it started itself', async () => {
       const server = createServer(listener);
       const client = new OpraTestClient(server);

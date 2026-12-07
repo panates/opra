@@ -179,8 +179,8 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1(prettier@3.9.10)
       '@panates/rman-preset':
-        specifier: ^2.3.1
-        version: 2.3.1(dpdm@4.3.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(prettier@3.9.10)(rman@2.47.5)
+        specifier: ^2.3.2
+        version: 2.3.2(dpdm@4.3.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(prettier@3.9.10)(rman@2.47.5)
       '@panates/tsconfig':
         specifier: ^2.1.10
         version: 2.1.10
@@ -257,8 +257,8 @@ importers:
   examples/_lib/customer-elastic:
     dependencies:
       '@elastic/elasticsearch':
-        specifier: ^9.5.1
-        version: 9.5.1(supports-color@8.1.1)
+        specifier: ^9.6.0
+        version: 9.6.0(supports-color@8.1.1)
       '@opra/common':
         specifier: workspace:^
         version: link:../../../packages/common
@@ -300,10 +300,10 @@ importers:
         version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres':
         specifier: ^6.8.2
-        version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1)))(postgrejs@3.17.1)
+        version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1)))(postgrejs@3.18.0)
       postgrejs:
-        specifier: ^3.17.1
-        version: 3.17.1
+        specifier: ^3.18.0
+        version: 3.18.0
       ts-gems:
         specifier: ^4.0.6
         version: 4.0.6
@@ -311,8 +311,8 @@ importers:
   examples/express-elastic:
     dependencies:
       '@elastic/elasticsearch':
-        specifier: ^9.5.1
-        version: 9.5.1(supports-color@8.1.1)
+        specifier: ^9.6.0
+        version: 9.6.0(supports-color@8.1.1)
       '@opra/common':
         specifier: workspace:^
         version: link:../../packages/common
@@ -390,7 +390,7 @@ importers:
         version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres':
         specifier: ^6.8.2
-        version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1)))(postgrejs@3.17.1)
+        version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1)))(postgrejs@3.18.0)
       example-customer-sqb:
         specifier: workspace:^
         version: link:../_lib/customer-sqb
@@ -794,7 +794,7 @@ importers:
     dependencies:
       '@elastic/elasticsearch':
         specifier: '>=8.7.0 <10'
-        version: 9.5.1(supports-color@8.1.1)
+        version: 9.6.0(supports-color@8.1.1)
       '@jsopen/objects':
         specifier: ^2.3.4
         version: 2.3.4
@@ -1522,13 +1522,13 @@ importers:
         version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres':
         specifier: ^6.8.2
-        version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1)))(postgrejs@3.17.1)
+        version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1)))(postgrejs@3.18.0)
       expect:
         specifier: ^30.5.2
         version: 30.5.2
       postgrejs:
-        specifier: ^3.17.1
-        version: 3.17.1
+        specifier: ^3.18.0
+        version: 3.18.0
       sinon:
         specifier: ^22.1.0
         version: 22.1.0
@@ -2387,8 +2387,8 @@ packages:
   '@dual-bundle/import-meta-resolve@4.2.1':
     resolution: {integrity: sha512-id+7YRUgoUX6CgV0DtuhirQWodeeA7Lf4i2x71JS/vtA5pRb/hIGWlw+G6MeXvsM+MXrz0VAydTGElX1rAfgPg==}
 
-  '@elastic/elasticsearch@9.5.1':
-    resolution: {integrity: sha512-2ZZqCmgGPjSYn+OphFRYm9g46KVINA0i8fRmlPHJC60RvJeFB6NSHO0nKKOOYhm3WRXyGkLu1xkdXe724fnmnA==}
+  '@elastic/elasticsearch@9.6.0':
+    resolution: {integrity: sha512-QTA3wllXPKHd57jPw8q9W2uUN8VSWlvdoQeGFmU5eMpdGlRwk908PDizbmE0HIcLO9B6D5uXaOjpwWorJj/8UA==}
     engines: {node: '>=22'}
     peerDependencies:
       apache-arrow: 18.x - 21.x
@@ -3542,8 +3542,8 @@ packages:
     resolution: {integrity: sha512-5P1oo+TbxZNAiiMBtpzHA8QyEGh5D69LYLexNWJEDXLdxnAZvT/SLitGJBXxjtCE4ftAcFOS/Tu2185MeIjooQ==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
-  '@npmcli/package-json@8.0.0':
-    resolution: {integrity: sha512-agNZzYQ18MR0wKp3Emg1q5QbcC8CXigYp3Z3CvB0Sax9Ge9aF4cVyyuSG+5SbACSrZUKTvMjVULWiE1RJA38wg==}
+  '@npmcli/package-json@8.0.1':
+    resolution: {integrity: sha512-pm/9c8qwjdV+FnApJDa7ZF6BLtXg+fJ3MrB2eUePCKg2gOqpzLQt4XyDuBL+fZ01zgdJJ8q2il+9+h5YW8svFg==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
   '@npmcli/promise-spawn@10.0.1':
@@ -3829,8 +3829,8 @@ packages:
     peerDependencies:
       prettier: '>=3'
 
-  '@panates/rman-preset@2.3.1':
-    resolution: {integrity: sha512-R2nENUjO2rMM96BiTUpGnNFhQZoNyGHXzOPZ6fZjfWvtZsta0Ws8CBCnwyzyQp2VHzoNWBRr50K9E2fv3v+Zng==}
+  '@panates/rman-preset@2.3.2':
+    resolution: {integrity: sha512-KyuUfUQ2/NXiZCvAgXL9M0RdCOHW6HHhWISKGzbbqPVXjOJP26jfHc9osCOF4rm686z0cuc10o7zHMPSuKtnmA==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       dpdm: '>=4'
@@ -7068,8 +7068,8 @@ packages:
     resolution: {integrity: sha512-LJlKCCAUFKOuZxipUdYw1NzIITEsPcgyOG9LkvRJvuKj/bRzbuRY0ARXvL0pWGpsZvn8jku+LMep2eU0seHp8g==}
     engines: {node: ^10 || ^12 || >=14}
 
-  postgrejs@3.17.1:
-    resolution: {integrity: sha512-cfwiwI/kDknNLB+GuJ8W7s0m71gSULhKAGj/bkg6vuTlr8P5wEkkdcGtKUCVsfmqp2EoT8807fB61QOo06MwTw==}
+  postgrejs@3.18.0:
+    resolution: {integrity: sha512-FYD97Nl9FdbnLHhrQMP5HFb1bJYqvCUDKdbuszMPaP+tU8TM/PsV+Z4VrCK27tqjG+HLfMIdaSGQuC5NNyStTw==}
     engines: {node: '>=22.0'}
 
   power-tasks@1.14.2:
@@ -9323,7 +9323,7 @@ snapshots:
 
   '@dual-bundle/import-meta-resolve@4.2.1': {}
 
-  '@elastic/elasticsearch@9.5.1(supports-color@8.1.1)':
+  '@elastic/elasticsearch@9.6.0(supports-color@8.1.1)':
     dependencies:
       '@elastic/transport': 9.6.1(supports-color@8.1.1)
       tslib: 2.9.1
@@ -10283,10 +10283,10 @@ snapshots:
       semver: 7.8.6
       which: 7.0.0
 
-  '@npmcli/package-json@8.0.0':
+  '@npmcli/package-json@8.0.1':
     dependencies:
       '@npmcli/git': 8.0.0
-      glob: 13.0.6
+      glob: 14.0.3
       hosted-git-info: 10.1.1
       json-parse-even-better-errors: 6.0.0
       proc-log: 7.0.0
@@ -10469,9 +10469,9 @@ snapshots:
     dependencies:
       prettier: 3.9.10
 
-  '@panates/rman-preset@2.3.1(dpdm@4.3.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(prettier@3.9.10)(rman@2.47.5)':
+  '@panates/rman-preset@2.3.2(dpdm@4.3.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(prettier@3.9.10)(rman@2.47.5)':
     dependencies:
-      '@npmcli/package-json': 8.0.0
+      '@npmcli/package-json': 8.0.1
       dpdm: 4.3.0
       eslint: 10.14.0(jiti@2.7.0)(supports-color@8.1.1)
       prettier: 3.9.10
@@ -10834,13 +10834,13 @@ snapshots:
       '@sqb/builder': 6.8.2(supports-color@8.1.1)
       tslib: 2.9.1
 
-  '@sqb/postgres@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1)))(postgrejs@3.17.1)':
+  '@sqb/postgres@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1)))(postgrejs@3.18.0)':
     dependencies:
       '@sqb/builder': 6.8.2(supports-color@8.1.1)
       '@sqb/connect': 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres-dialect': 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))
       fast-tokenizer: 1.10.3
-      postgrejs: 3.17.1
+      postgrejs: 3.18.0
       putil-promisify: 1.10.1
       tslib: 2.9.1
 
@@ -13756,7 +13756,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
-  postgrejs@3.17.1:
+  postgrejs@3.18.0:
     dependencies:
       '@jsopen/objects': 2.3.4
       doublylinked: 2.5.6

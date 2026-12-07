@@ -5,7 +5,7 @@
   "type": "module",
   "module": "./start.js",
   "dependencies": {
-    "@elastic/elasticsearch": "^9.5.1",
+    "@elastic/elasticsearch": "^9.6.0",
     "@opra/common": "workspace:^",
     "@opra/core": "workspace:^",
     "@opra/http": "workspace:^",

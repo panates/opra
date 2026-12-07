@@ -99,7 +99,8 @@ function prepareFilterAst(
     const items = ast.items
       .map(x => prepareFilterAst(x, negative))
       .filter(x => x != null) as mongodb.Filter<any>[];
-    if (ast.op === 'or') return { $or: items };
+    // A negated group flips its operator (De Morgan): not (a or b) is (not a) and (not b)
+    if ((ast.op === 'or') !== !!negative) return { $or: items };
     return { $and: items };
   }
 
@@ -123,10 +124,8 @@ function prepareFilterAst(
         ast.op === '=' ? (negative ? '!=' : '=') : negative ? '=' : '!=';
       if (op === '=')
         return { $or: [{ [left]: null }, { [left]: { $exists: false } }] };
-      if (op === '!=')
-        return {
-          $and: [{ $ne: { [left]: null } }, { [left]: { $exists: true } }],
-        };
+      // `$ne: null` also excludes documents that do not have the field
+      if (op === '!=') return { [left]: { $ne: null } };
     }
 
     if (ast.prepare) {

@@ -411,6 +411,31 @@ describeOrSkip('mongodb:MongoCollectionService', () => {
       expect(result[0]._id).toEqual(2);
     });
 
+    it('Should run a "!= null" filter', async () => {
+      // It used to generate a top-level `$ne`, which MongoDB rejects
+      const ctx = createContext(app.adapter);
+      const svc = service1.for(ctx);
+      const all: any[] = await svc.findMany();
+      const result: any[] = await svc.findMany({ filter: 'rate!=null' });
+      expect(result.length).toEqual(all.length);
+      const negated: any[] = await svc.findMany({ filter: 'not rate=null' });
+      expect(negated.length).toEqual(all.length);
+    });
+
+    it('Should negate an "and" group as an "or" (De Morgan)', async () => {
+      const ctx = createContext(app.adapter);
+      const svc = service1.for(ctx);
+      const all: any[] = await svc.findMany({ sort: ['_id'] });
+      const expected = all
+        .filter(x => !(x.rate <= 10 && x.active === true))
+        .map(x => x._id);
+      const result: any[] = await svc.findMany({
+        filter: 'not (rate<=10 and active=true)',
+        sort: ['_id'],
+      });
+      expect(result.map(x => x._id)).toEqual(expected);
+    });
+
     it('Should not let an "or" filter widen an $or documentFilter', async () => {
       // The documentFilter allows rate <= 3 or rate >= 18. A user filter "rate=2 or rate=10"
       // must narrow that to rate 2; joining the two $or arrays returned rate 10 and every

@@ -43,9 +43,9 @@ describe('mongodb:MongoAdapter.prepareFilter', () => {
       );
       expect(out).toStrictEqual({ givenName: { $ne: 'Demons' } });
       out = MongoAdapter.prepareFilter(filterDecoder('deleted!=null')!);
-      expect(out).toStrictEqual({
-        $and: [{ $ne: { deleted: null } }, { deleted: { $exists: true } }],
-      });
+      // `$ne: null` also excludes a missing field. The old output put `$ne` at the top level,
+      // which MongoDB rejects ("unknown top level operator: $ne").
+      expect(out).toStrictEqual({ deleted: { $ne: null } });
     });
 
     it('Should convert ComparisonExpression (>)', async () => {
@@ -147,15 +147,23 @@ describe('mongodb:MongoAdapter.prepareFilter', () => {
       let out = MongoAdapter.prepareFilter(filterDecoder('not rate=1')!);
       expect(out).toStrictEqual({ rate: { $not: { $eq: 1 } } });
       out = MongoAdapter.prepareFilter(filterDecoder('not rate=null')!);
-      expect(out).toStrictEqual({
-        $and: [{ $ne: { rate: null } }, { rate: { $exists: true } }],
-      });
+      expect(out).toStrictEqual({ rate: { $ne: null } });
       out = MongoAdapter.prepareFilter(filterDecoder('not rate!=null')!);
       expect(out).toStrictEqual({
         $or: [{ rate: null }, { rate: { $exists: false } }],
       });
+      // De Morgan: not (a and b) is (not a) or (not b), and not (a or b) is (not a) and (not b)
       out = MongoAdapter.prepareFilter(
         filterDecoder('not (rate=1 and active=true)')!,
+      );
+      expect(out).toStrictEqual({
+        $or: [
+          { rate: { $not: { $eq: 1 } } },
+          { active: { $not: { $eq: true } } },
+        ],
+      });
+      out = MongoAdapter.prepareFilter(
+        filterDecoder('not (rate=1 or active=true)')!,
       );
       expect(out).toStrictEqual({
         $and: [

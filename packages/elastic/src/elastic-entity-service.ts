@@ -24,63 +24,101 @@ const FIND_ALL_PAGE_SIZE = 1000;
 export namespace ElasticEntityService {
   /**
    * The constructor options of ElasticEntityService.
-   *
    */
   export interface Options extends ElasticService.Options {
+    /**
+     * The name of the Elasticsearch index. A string, or a function that
+     * receives the service and returns one. When unset, the name of the data
+     * type is used.
+     */
     indexName?: ElasticEntityService['indexName'];
+    /**
+     * The resource name used in error messages, such as the one
+     * `ResourceNotAvailableError` reports. A string, or a function that
+     * returns one. When unset, the index name is used.
+     */
     resourceName?: ElasticEntityService['resourceName'];
+    /**
+     * Function that returns the id of a new document. `create` calls it when
+     * the input has no `_id`. Without it, such a `create` fails.
+     */
     idGenerator?: ElasticEntityService['idGenerator'];
+    /**
+     * Comma-delimited scopes used to select the API document the data type is
+     * read from.
+     */
     scope?: ElasticEntityService['scope'];
   }
 
+  /**
+   * Describes the operation being executed. See `ElasticService.CommandInfo`.
+   */
   export interface CommandInfo extends ElasticService.CommandInfo {}
 
   /**
    * Represents options for the "create" operation.
    */
   export interface CreateOptions {
+    /** Extra parameters of the Elasticsearch create request. */
     request?: StrictOmit<CreateRequest, 'id' | 'index' | 'document'>;
+    /** Transport options for this call, such as timeout and headers. */
     transport?: TransportRequestOptions;
+    /**
+     * If `true`, a document with the same id is replaced. Otherwise creating
+     * a document whose id already exists fails.
+     */
     replaceIfExists?: boolean;
   }
 
   /**
    * Represents options for the "count" operation.
-   *
-   * @typeParam T - The type of the document.
    */
   export interface CountOptions {
+    /**
+     * Filter for the documents to count. A string is parsed as an OPRA filter. It is combined with the
+     * service's `documentFilter`.
+     */
     filter?: ElasticAdapter.FilterInput;
+    /** Extra parameters of the Elasticsearch count request. */
     request?: StrictOmit<CountRequest, 'index'>;
+    /** Transport options for this call, such as timeout and headers. */
     transport?: TransportRequestOptions;
   }
 
   /**
    * Represents options for the "delete" operation.
-   *
-   * @typeParam T - The type of the document.
    */
   export interface DeleteOptions {
+    /**
+     * Extra filter the document must match to be deleted. A string is parsed as an OPRA filter. It is combined with the
+     * service's `documentFilter`.
+     */
     filter?: ElasticAdapter.FilterInput;
+    /** Extra parameters of the Elasticsearch delete-by-query request. */
     request?: StrictOmit<DeleteByQueryRequest, 'index'>;
+    /** Transport options for this call, such as timeout and headers. */
     transport?: TransportRequestOptions;
   }
 
   /**
    * Represents options for the "deleteMany" operation.
-   *
-   * @typeParam T - The type of the document.
    */
   export interface DeleteManyOptions {
+    /**
+     * Filter for the documents to delete. Without a filter every document is deleted. A string is parsed as an OPRA filter. It is combined with the
+     * service's `documentFilter`.
+     */
     filter?: ElasticAdapter.FilterInput;
+    /** Extra parameters of the Elasticsearch delete-by-query request. */
     request?: StrictOmit<DeleteByQueryRequest, 'index'>;
+    /** Transport options for this call, such as timeout and headers. */
     transport?: TransportRequestOptions;
   }
 
   /**
-   * Represents options for the "findOne" operation.
-   *
-   * @typeParam T - The type of the document.
+   * Represents options for the "findOne" operation. The same as
+   * `FindManyOptions` without `limit`. Also used by `findById`, `get`,
+   * `exists` and `assert`.
    */
   export interface FindOneOptions extends StrictOmit<
     FindManyOptions,
@@ -89,20 +127,46 @@ export namespace ElasticEntityService {
 
   /**
    * Represents options for the "findMany" operation.
-   *
-   * @typeParam T - The type of the document.
    */
   export interface FindManyOptions {
+    /**
+     * Filter for the documents to return. A string is parsed as an OPRA filter. It is combined with the
+     * service's `documentFilter`.
+     */
     filter?: ElasticAdapter.FilterInput;
+    /**
+     * The fields to return, as an OPRA fields projection string or array.
+     */
     projection?: string | string[];
+    /**
+     * The fields to sort by. A leading `-` sorts descending, for example
+     * `['-createdAt', 'name']`.
+     */
     sort?: string[];
+    /**
+     * Maximum number of documents to return. When not given,
+     * `ElasticCollectionService.defaultLimit` is used; when that is unset
+     * too, every matching document is returned, paged through with a point in
+     * time and `search_after`.
+     */
     limit?: number;
+    /** Number of matching documents to skip, for paging. */
     skip?: number;
+    /**
+     * Extra parameters of the Elasticsearch search request, such as
+     * `aggregations` or `highlight`. A `query` here is combined with
+     * `filter`.
+     */
     request?: StrictOmit<
       SearchRequest,
       'index' | 'from' | 'size' | 'sort' | '_source'
     >;
+    /** Transport options for this call, such as timeout and headers. */
     transport?: TransportRequestOptions;
+    /**
+     * If `true`, the hits are returned as stored, without decoding them
+     * through the data type.
+     */
     noDecode?: boolean;
   }
 
@@ -110,32 +174,57 @@ export namespace ElasticEntityService {
    * Represents options for the "search" operation.
    */
   export interface SearchOptions {
+    /** Transport options for this call, such as timeout and headers. */
     transport?: TransportRequestOptions;
+    /**
+     * Meant to skip decoding of the hits. `searchRaw` does not read it yet
+     * and always decodes the hits.
+     */
     noDecode?: boolean;
   }
 
   /**
    * Represents options for the "update" operation.
-   *
-   * @typeParam T - The type of the document.
    */
   export interface UpdateOneOptions {
+    /**
+     * Extra filter the document must match to be updated. A string is parsed as an OPRA filter. It is combined with the
+     * service's `documentFilter`.
+     */
     filter?: ElasticAdapter.FilterInput;
+    /**
+     * Extra parameters of the Elasticsearch update-by-query request. A
+     * `script` here runs together with the script built from the input; the
+     * two can be combined only if the script language is `painless`.
+     */
     request?: StrictOmit<UpdateByQueryRequest, 'index'>;
+    /** Transport options for this call, such as timeout and headers. */
     transport?: TransportRequestOptions;
   }
 
   /**
    * Represents options for the "updateMany" operation.
-   *
-   * @typeParam T - The type of the document.
    */
   export interface UpdateManyOptions {
+    /**
+     * Filter for the documents to update. Without a filter every document is updated. A string is parsed as an OPRA filter. It is combined with the
+     * service's `documentFilter`.
+     */
     filter?: ElasticAdapter.FilterInput;
+    /**
+     * Extra parameters of the Elasticsearch update-by-query request. A
+     * `script` here runs together with the script built from the input; the
+     * two can be combined only if the script language is `painless`.
+     */
     request?: StrictOmit<UpdateByQueryRequest, 'index'>;
+    /** Transport options for this call, such as timeout and headers. */
     transport?: TransportRequestOptions;
   }
 
+  /**
+   * The command of the `create` operation. `input` holds the new document;
+   * its `_id` is the document id.
+   */
   export interface CreateCommand extends StrictOmit<
     RequiredSome<CommandInfo, 'input'>,
     'documentId'
@@ -144,6 +233,7 @@ export namespace ElasticEntityService {
     options?: CreateOptions;
   }
 
+  /** The command of the `count` operation. */
   export interface CountCommand extends StrictOmit<
     CommandInfo,
     'documentId' | 'input'
@@ -152,27 +242,43 @@ export namespace ElasticEntityService {
     options?: CountOptions;
   }
 
+  /**
+   * The command of the `delete` operation. `documentId` holds the id of the
+   * document to delete. The lifecycle hooks also receive the `deleteMany`
+   * command as this type.
+   */
   export interface DeleteCommand extends StrictOmit<CommandInfo, 'input'> {
     crud: 'delete';
     options?: DeleteOptions;
   }
 
+  /** The command of the `deleteMany` operation. */
   export interface DeleteManyCommand extends StrictOmit<CommandInfo, 'input'> {
     crud: 'delete';
     options?: DeleteManyOptions;
   }
 
+  /**
+   * The command of the read operations that search the index: `findMany`,
+   * `findManyWithCount`, `findOne`, `findById`, `exists` and `existsOne`.
+   */
   export interface FindManyCommand extends StrictOmit<CommandInfo, 'input'> {
     crud: 'read';
     options?: FindManyOptions;
   }
 
+  /** The command of the `searchRaw` operation. */
   export interface SearchCommand extends StrictOmit<CommandInfo, 'input'> {
     crud: 'read';
+    /** The Elasticsearch search request to run. */
     request: SearchRequest;
     options?: SearchOptions;
   }
 
+  /**
+   * The command of the `update` and `updateMany` operations. `input` holds
+   * the patch to apply; for `update`, `documentId` holds the document id.
+   */
   export interface UpdateCommand<T> extends CommandInfo {
     crud: 'update';
     input: PatchDTO<T>;
@@ -196,6 +302,13 @@ export namespace ElasticEntityService {
 
 /**
  * Class representing an Elasticsearch entity service for interacting with an Elasticsearch index.
+ *
+ * @remarks
+ * It adds the index, the data type codecs and the lifecycle hooks to
+ * `ElasticService`. Every operation runs as a command: the interceptors run
+ * first, then the `_before*` hook, the operation itself and the `_after*`
+ * hook. Do not extend this class directly; extend `ElasticCollectionService`
+ * instead.
  *
  * @typeParam T - The type of the documents in the collection.
  */
@@ -872,6 +985,12 @@ export class ElasticEntityService<
     return filterQuery;
   }
 
+  /**
+   * Runs before a `create` command, after the interceptors and before the document is indexed.
+   * The base implementation does nothing; override it to add behaviour.
+   *
+   * @param command - The create command. The hook may change its `input`.
+   */
   protected async _beforeCreate(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: ElasticEntityService.CreateCommand,
@@ -879,6 +998,12 @@ export class ElasticEntityService<
     // Do nothing
   }
 
+  /**
+   * Runs before an `update` command, after the interceptors and before the document is updated.
+   * The base implementation does nothing; override it to add behaviour.
+   *
+   * @param command - The update command. The hook may change its `input`.
+   */
   protected async _beforeUpdate(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: ElasticEntityService.UpdateCommand<T>,
@@ -886,6 +1011,12 @@ export class ElasticEntityService<
     // Do nothing
   }
 
+  /**
+   * Runs before an `updateMany` command, after the interceptors and before the documents are updated.
+   * The base implementation does nothing; override it to add behaviour.
+   *
+   * @param command - The updateMany command. The hook may change its `input`.
+   */
   protected async _beforeUpdateMany(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: ElasticEntityService.UpdateCommand<T>,
@@ -893,6 +1024,12 @@ export class ElasticEntityService<
     // Do nothing
   }
 
+  /**
+   * Runs before a `delete` command, after the interceptors and before the document is deleted.
+   * The base implementation does nothing; override it to add behaviour.
+   *
+   * @param command - The delete command.
+   */
   protected async _beforeDelete(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: ElasticEntityService.DeleteCommand,
@@ -900,6 +1037,12 @@ export class ElasticEntityService<
     // Do nothing
   }
 
+  /**
+   * Runs before a `deleteMany` command, after the interceptors and before the documents are deleted.
+   * The base implementation does nothing; override it to add behaviour.
+   *
+   * @param command - The deleteMany command.
+   */
   protected async _beforeDeleteMany(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: ElasticEntityService.DeleteCommand,
@@ -907,6 +1050,13 @@ export class ElasticEntityService<
     // Do nothing
   }
 
+  /**
+   * Runs after a `create` command succeeds.
+   * The base implementation does nothing; override it to add behaviour.
+   *
+   * @param command - The create command.
+   * @param result - The value the operation returned: the Elasticsearch create response.
+   */
   protected async _afterCreate(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: ElasticEntityService.CreateCommand,
@@ -916,6 +1066,13 @@ export class ElasticEntityService<
     // Do nothing
   }
 
+  /**
+   * Runs after an `update` command succeeds.
+   * The base implementation does nothing; override it to add behaviour.
+   *
+   * @param command - The update command.
+   * @param result - The value the operation returned: the Elasticsearch update-by-query response.
+   */
   protected async _afterUpdate(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: ElasticEntityService.UpdateCommand<T>,
@@ -925,6 +1082,13 @@ export class ElasticEntityService<
     // Do nothing
   }
 
+  /**
+   * Runs after an `updateMany` command succeeds.
+   * The base implementation does nothing; override it to add behaviour.
+   *
+   * @param command - The updateMany command.
+   * @param affected - The value the operation returned: the Elasticsearch update-by-query response.
+   */
   protected async _afterUpdateMany(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: ElasticEntityService.UpdateCommand<T>,
@@ -934,6 +1098,13 @@ export class ElasticEntityService<
     // Do nothing
   }
 
+  /**
+   * Runs after a `delete` command succeeds.
+   * The base implementation does nothing; override it to add behaviour.
+   *
+   * @param command - The delete command.
+   * @param affected - The value the operation returned: the Elasticsearch delete-by-query response.
+   */
   protected async _afterDelete(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: ElasticEntityService.DeleteCommand,
@@ -943,6 +1114,13 @@ export class ElasticEntityService<
     // Do nothing
   }
 
+  /**
+   * Runs after a `deleteMany` command succeeds.
+   * The base implementation does nothing; override it to add behaviour.
+   *
+   * @param command - The deleteMany command.
+   * @param affected - The value the operation returned: the Elasticsearch delete-by-query response.
+   */
   protected async _afterDeleteMany(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: ElasticEntityService.DeleteCommand,

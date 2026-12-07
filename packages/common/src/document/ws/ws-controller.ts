@@ -19,7 +19,13 @@ import {
 import type { WSApi } from './ws-api.js';
 import type { WSOperation } from './ws-operation.js';
 
+/**
+ * Types used by {@link WSController}.
+ */
 export namespace WSController {
+  /**
+   * Metadata of a controller, as stored by the `WSController()` decorator.
+   */
   export interface Metadata extends Pick<
     OpraSchema.WSController,
     'description'
@@ -29,12 +35,21 @@ export namespace WSController {
     operations?: Record<string, WSOperation.Metadata>;
   }
 
+  /**
+   * Options of the `WSController()` decorator.
+   */
   export interface Options extends Partial<
     Pick<OpraSchema.WSController, 'description'>
   > {
+    /**
+     * The controller name.
+     */
     name?: string;
   }
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       instance?: object;
@@ -45,13 +60,17 @@ export namespace WSController {
 }
 
 /**
- * Type definition for WSController
+ * The static side of {@link WSController}: its constructor and its use as a
+ * class decorator.
  */
 export interface WSControllerStatic extends WSControllerDecoratorFactory {
   /**
-   * Class constructor of WSController
-   * @param owner -
-   * @param args -
+   * Constructs a new instance. Controllers are created by
+   * `ApiDocumentFactory` while a document is built.
+   *
+   * @param owner - The API or the parent controller.
+   * @param args - The init arguments.
+   * @throws `TypeError` if the name is not a valid identifier.
    */
   new (
     owner: WSApi | WSController,
@@ -62,13 +81,15 @@ export interface WSControllerStatic extends WSControllerDecoratorFactory {
 }
 
 /**
- * Type definition of WSController prototype
+ * A WebSocket controller: a group of event operations that share local
+ * data types.
+ *
+ * @remarks
+ * Declare a controller by decorating a class with `WSController()`. At run
+ * time, get it from `document.getWsApi().findController()`.
  */
 export interface WSController extends WSControllerClass {}
 
-/**
- * WSController
- */
 export const WSController = function (
   this: WSController | void,
   ...args: any[]
@@ -102,18 +123,46 @@ class WSControllerClass extends DocumentElement {
   }
 
   declare protected _controllerReverseMap: WeakMap<Type, WSController | null>;
+  /**
+   * Always `'WSController'`.
+   */
   declare readonly kind: OpraSchema.WSController.Kind;
+  /**
+   * The controller name.
+   */
   declare readonly name: string;
+  /**
+   * A description of the controller.
+   */
   declare description?: string;
+  /**
+   * The controller instance whose methods handle the events. It is set by
+   * the platform adapter.
+   */
   declare instance?: any;
+  /**
+   * The decorated controller class.
+   */
   declare ctor?: Type;
+  /**
+   * The operations, keyed by name (case-insensitive).
+   */
   declare operations: ResponsiveMap<WSOperation>;
+  /**
+   * The data types declared locally on this controller.
+   */
   declare types: DataTypeMap;
 
   toString(): string {
     return `[WSController ${this.name}]`;
   }
 
+  /**
+   * Exports the controller as a plain schema object, with its operations
+   * and types.
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.WSController {
     const out = applyTranslations(
       this,

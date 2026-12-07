@@ -22,13 +22,43 @@ import { HttpApi } from './http/http-api.js';
 import { MQApi } from './mq/mq-api.js';
 import { WSApi } from './ws/ws-api.js';
 
+/**
+ * The root object of an OPRA API. It holds the data type registry, the
+ * referenced documents and the API (HTTP, MQ or WebSocket).
+ *
+ * @remarks
+ * Build it with {@link ApiDocumentFactory.createDocument}; do not call the
+ * constructor directly.
+ */
 export class ApiDocument extends DocumentElement {
   protected [kTypeNSMap] = new WeakMap<DataType, string>();
+  /**
+   * The MD5 fingerprint of the exported schema (without translations).
+   * `invalidate()` computes it again.
+   */
   readonly id: string = '';
+  /**
+   * The URL the document was loaded from, if any.
+   */
   url?: string;
+  /**
+   * General information about the API: title, version, description, terms
+   * of service, contact and license.
+   */
   info: OpraSchema.DocumentInfo = {};
+  /**
+   * Referenced documents, keyed by namespace. Their types are reached as
+   * `namespace:TypeName`.
+   */
   references = new ResponsiveMap<ApiDocument>();
+  /**
+   * The data types declared in this document, keyed by name.
+   */
   types = new DataTypeMap();
+  /**
+   * The API of the document: an `HttpApi`, `MQApi` or `WSApi`, or
+   * `undefined` when the document holds only types.
+   */
   api?: HttpApi | MQApi | WSApi;
   /** Documentation texts per language, materialized while this document was
    *  built (see `ApiDocumentFactory`) so that `export()` can stay entirely
@@ -54,8 +84,12 @@ export class ApiDocument extends DocumentElement {
   }
 
   /**
-   * Returns NS of datatype. Returns undefined if not found
-   * @param nameOrCtor -
+   * Returns the namespace of the referenced document a data type comes
+   * from. Returns an empty string for built-in types, and `undefined` for
+   * own types and types that are not found.
+   *
+   * @param nameOrCtor - A type name, a class, an enum object or array, or a
+   *   `DataType` instance.
    */
   getDataTypeNs(
     nameOrCtor:
@@ -73,6 +107,12 @@ export class ApiDocument extends DocumentElement {
     if (dt) return this[kTypeNSMap].get(dt);
   }
 
+  /**
+   * Finds this document or a (possibly nested) referenced document by id.
+   *
+   * @param id - The document id.
+   * @returns The document, or `undefined` if not found.
+   */
   findDocument(id: string): ApiDocument | undefined {
     if (this.id === id) return this;
     for (const doc of this.references.values()) {
@@ -82,18 +122,32 @@ export class ApiDocument extends DocumentElement {
     }
   }
 
+  /**
+   * The `api` if it is an `HttpApi`, otherwise `undefined`.
+   */
   get httpApi(): HttpApi | undefined {
     if (this.api && this.api instanceof HttpApi) return this.api as HttpApi;
   }
 
+  /**
+   * The `api` if it is an `MQApi`, otherwise `undefined`.
+   */
   get mqApi(): MQApi | undefined {
     if (this.api && this.api instanceof MQApi) return this.api as MQApi;
   }
 
+  /**
+   * The `api` if it is a `WSApi`, otherwise `undefined`.
+   */
   get wsApi(): WSApi | undefined {
     if (this.api && this.api instanceof WSApi) return this.api as WSApi;
   }
 
+  /**
+   * Returns the `api` as an `HttpApi`.
+   *
+   * @throws `TypeError` if the document has no HTTP API.
+   */
   getHttpApi(): HttpApi {
     if (!(this.api && this.api instanceof HttpApi)) {
       throw new TypeError('The document do not contains HttpApi instance');
@@ -101,6 +155,11 @@ export class ApiDocument extends DocumentElement {
     return this.api as HttpApi;
   }
 
+  /**
+   * Returns the `api` as an `MQApi`.
+   *
+   * @throws `TypeError` if the document has no MQ API.
+   */
   getMqApi(): MQApi {
     if (!(this.api && this.api instanceof MQApi)) {
       throw new TypeError('The document do not contains MQApi instance');
@@ -108,6 +167,11 @@ export class ApiDocument extends DocumentElement {
     return this.api as MQApi;
   }
 
+  /**
+   * Returns the `api` as a `WSApi`.
+   *
+   * @throws `TypeError` if the document has no WebSocket API.
+   */
   getWsApi(): WSApi {
     if (!(this.api && this.api instanceof WSApi)) {
       throw new TypeError('The document do not contains WSApi instance');
@@ -115,12 +179,28 @@ export class ApiDocument extends DocumentElement {
     return this.api as WSApi;
   }
 
+  /**
+   * Returns the result of `export()` without options, so that
+   * `JSON.stringify(document)` gives the schema object.
+   */
   toJSON(): OpraSchema.ApiDocument {
     return this.export();
   }
 
   /**
-   * Export as Opra schema definition object
+   * Exports the document as a plain OPRA schema object. The result can be
+   * serialized with `JSON.stringify()` and passed back to
+   * {@link ApiDocumentFactory.createDocument}. Built-in references are left
+   * out.
+   *
+   * @param options - Export options, such as a scope or a language.
+   * @returns The schema object.
+   *
+   * @example
+   * ```ts
+   * const schema = document.export({ scope: 'public' });
+   * const json = JSON.stringify(schema);
+   * ```
    */
   export(options?: ApiDocument.ExportOptions): OpraSchema.ApiDocument {
     const out = omitUndefined<OpraSchema.ApiDocument>({
@@ -182,6 +262,12 @@ export class ApiDocument extends DocumentElement {
     return Array.from(this.translations.keys()).sort()[0];
   }
 
+  /**
+   * Returns the translation bundle that serves `lang` (see
+   * `resolveLanguage()`), or `undefined` when there is none.
+   *
+   * @param lang - The requested language.
+   */
   getTranslations(lang?: string): TranslationBundle | undefined {
     const resolved = this.resolveLanguage(lang);
     return resolved ? this.translations.get(resolved) : undefined;
@@ -227,6 +313,10 @@ export class ApiDocument extends DocumentElement {
     return out;
   }
 
+  /**
+   * Computes `id` again from the exported schema. Call it after changing the
+   * document.
+   */
   invalidate(): void {
     /* Generate id. Deliberately translation-free: `export()` only resolves
      * texts when a `lang` is given, so the id stays a function of the
@@ -293,8 +383,22 @@ export class ApiDocument extends DocumentElement {
   }
 }
 
+/**
+ * Types used by {@link ApiDocument}.
+ */
 export namespace ApiDocument {
+  /**
+   * Options for {@link ApiDocument.export} and the `toJSON()` methods of
+   * document elements.
+   */
   export interface ExportOptions {
+    /**
+     * Limits the exported types, fields and other elements to those
+     * available in this scope. An element without a `scopePattern` is always
+     * exported. An element with a `scopePattern` is exported only when the
+     * scope matches it, so it is left out when `scope` is omitted; `'*'`
+     * exports everything.
+     */
     scope?: string;
     /** Language to resolve documentation texts in (see
      *  `TranslationStore`). When omitted, nothing is looked up at all and

@@ -3,8 +3,11 @@ import type { DataType, DataTypeBase } from './data-type.interface.js';
 
 export interface SimpleType extends StrictOmit<DataTypeBase, 'kind'> {
   kind: SimpleType.Kind;
+  /** Name of the simple type this type extends. */
   base?: DataType.Name;
+  /** The attributes (constraint parameters) the type accepts, by name. */
   attributes?: Record<string, Attribute>;
+  /** Values of the attributes for this type, by attribute name. */
   properties?: Record<string, any>;
   /**
    * Naming alternatives across software languages
@@ -39,7 +42,8 @@ export interface Attribute {
   sealed?: boolean;
 
   /**
-   * Indicates if the attribute is deprecated and can be removed in the next
+   * Marks the attribute as deprecated: it may be removed in a later version. A
+   * string marks it deprecated and gives the deprecation message.
    */
   deprecated?: boolean | string;
 }

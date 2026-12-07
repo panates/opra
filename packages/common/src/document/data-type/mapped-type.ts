@@ -13,7 +13,14 @@ import { DataType } from './data-type.js';
 import type { MixinType } from './mixin-type.js';
 import { getIsInheritedPredicateFn } from './utils/get-is-inherited-predicate-fn.js';
 
+/**
+ * Types used by {@link MappedType}.
+ */
 export namespace MappedType {
+  /**
+   * Metadata of a mapped type, as stored by `OmitType()`, `PickType()`,
+   * `PartialType()` and `RequiredType()`.
+   */
   export interface Metadata extends Combine<
     {
       kind: OpraSchema.MappedType.Kind;
@@ -24,12 +31,30 @@ export namespace MappedType {
     OpraSchema.MappedType
   > {}
 
+  /**
+   * Field selection options of a mapped type.
+   *
+   * @typeParam T - The base class.
+   * @typeParam K - The field names.
+   */
   export interface Options<T, K = keyof T> {
+    /**
+     * The fields to keep; the others are left out.
+     */
     pick?: readonly K[];
+    /**
+     * The fields to leave out.
+     */
     omit?: readonly K[];
+    /**
+     * The fields to make optional, or `true` for all fields.
+     */
     partial?: readonly K[] | boolean;
   }
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       kind: OpraSchema.MappedType.Kind;
@@ -42,14 +67,16 @@ export namespace MappedType {
 }
 
 /**
- * Type definition of class constructor for MappedType
+ * Constructor type of {@link MappedType}.
  */
 export interface MappedTypeStatic {
   /**
-   * Class constructor of MappedType
+   * Constructs a new instance. Mapped types are created by
+   * `ApiDocumentFactory` while a document is built; get them from the
+   * document instead of constructing them.
    *
-   * @param owner -
-   * @param args -
+   * @param owner - The element that owns the type.
+   * @param args - The init arguments.
    */
   new (owner: DocumentElement, args: MappedType.InitArguments): MappedType;
 
@@ -66,13 +93,20 @@ export interface MappedTypeStatic {
 }
 
 /**
- * Type definition of MappedType prototype
+ * An object type derived from a base complex, mapped or mixin type by
+ * picking, omitting, or changing the `required` flag of its fields. It is
+ * the runtime counterpart of `OmitType()`, `PickType()`, `PartialType()` and
+ * `RequiredType()`, and shares the field API of `ComplexTypeBase`.
+ *
+ * @remarks
+ * Only one of `pick`, `omit`, `partial` and `required` is applied, checked
+ * in that order. `keyField` is taken over from the base when the key field
+ * is kept, `ctor` and the discriminator settings are taken over as they
+ * are, and `additionalFields` is taken over unless `pick` is set (it is
+ * still taken over when it is `false` or `['error', ...]`).
  */
 export interface MappedType extends MappedTypeClass {}
 
-/**
- * MappedType constructor
- */
 export const MappedType = function (this: MappedType, ...args: any[]) {
   if (!this)
     throw new TypeError('"this" should be passed to call class constructor');
@@ -155,15 +189,45 @@ export const MappedType = function (this: MappedType, ...args: any[]) {
 
 class MappedTypeClass extends ComplexTypeBase {
   declare readonly kind: OpraSchema.MappedType.Kind;
+  /**
+   * The type the fields are taken from.
+   */
   declare readonly base: ComplexType | MappedType | MixinType;
   declare readonly ctor?: Type;
+  /**
+   * The names of the fields left out of the base.
+   */
   readonly omit?: Field.Name[];
+  /**
+   * The names of the fields kept from the base.
+   */
   readonly pick?: Field.Name[];
+  /**
+   * The fields made optional, or `true` for all fields.
+   */
   readonly partial?: Field.Name[] | boolean;
+  /**
+   * The fields made required, or `true` for all fields.
+   */
   readonly required?: Field.Name[] | boolean;
+  /**
+   * The discriminator field, taken over from the base.
+   */
   declare discriminatorField?: string;
+  /**
+   * The discriminator value, taken over from the base.
+   */
   declare discriminatorValue?: string;
 
+  /**
+   * Returns whether this type is the given type or extends it through its
+   * base chain.
+   *
+   * @param baseType - A `DataType`, a type name or a class.
+   * @returns `false` if the given type is not a complex, mapped or mixin
+   *   type.
+   * @throws `TypeError` if a name or class does not resolve to a type.
+   */
   extendsFrom(baseType: DataType | string | Type | object): boolean {
     if (!(baseType instanceof DataType))
       baseType = this.node.getDataType(baseType);
@@ -172,6 +236,12 @@ class MappedTypeClass extends ComplexTypeBase {
     return !!this.base?.extendsFrom(baseType);
   }
 
+  /**
+   * Exports the type as a plain schema object, with the base referenced by
+   * name and the field selection (`pick`, `omit`, `partial`, `required`).
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.MappedType {
     const superJson = super.toJSON(options);
     const baseName = this.base

@@ -15,12 +15,43 @@ import type {
 } from './interfaces/module-options.interface.js';
 
 /**
- * Angular module for OPRA client.
+ * Angular module that provides an OPRA client, or a service built on one,
+ * through dependency injection.
+ *
+ * @remarks
+ * The module builds the `AngularBackend` and the `OpraAngularClient` itself;
+ * the caller gives only `serviceUrl` and the options. Requests go through
+ * Angular's `HttpClient`, so Angular interceptors apply.
  */
 @NgModule({})
 export class OpraClientModule {
   /**
-   * Registers a client provider.
+   * Provides an `OpraAngularClient` for the given service URL.
+   *
+   * @remarks
+   * The client is provided under `options.token`, or under the
+   * `OpraAngularClient` class when no token is given.
+   *
+   * @example
+   * ```ts
+   * export const API_CLIENT = new InjectionToken<HttpClientBase>('API_CLIENT');
+   *
+   * @NgModule({
+   *   providers: [provideHttpClient()],
+   *   imports: [
+   *     OpraClientModule.registerClient({
+   *       serviceUrl: 'https://api.example.com',
+   *       token: API_CLIENT,
+   *     }),
+   *   ],
+   * })
+   * export class AppModule {}
+   *
+   * @Injectable()
+   * export class ProductsService {
+   *   constructor(@Inject(API_CLIENT) private client: HttpClientBase) {}
+   * }
+   * ```
    *
    * @param options - Configuration options for the client.
    * @returns A ModuleWithProviders instance.
@@ -43,7 +74,34 @@ export class OpraClientModule {
   }
 
   /**
-   * Registers a service provider.
+   * Provides a service class built on its own `OpraAngularClient`.
+   *
+   * @remarks
+   * The module calls `new serviceClass(client)` with an `OpraAngularClient`
+   * for `options.serviceUrl`, and also stores the client on the service under
+   * the `kClient` symbol. The service is provided under `options.token`, or
+   * under its class.
+   *
+   * @example
+   * ```ts
+   * export class OrdersService {
+   *   constructor(private client: HttpClientBase) {}
+   *
+   *   getOrder(id: string) {
+   *     return this.client.get<Order>(`orders@${id}`).getBody();
+   *   }
+   * }
+   *
+   * @NgModule({
+   *   providers: [provideHttpClient()],
+   *   imports: [
+   *     OpraClientModule.registerService(OrdersService, {
+   *       serviceUrl: 'https://api.example.com',
+   *     }),
+   *   ],
+   * })
+   * export class AppModule {}
+   * ```
    *
    * @param serviceClass - The service class to register.
    * @param options - Configuration options for the service.
@@ -76,7 +134,29 @@ export class OpraClientModule {
   }
 
   /**
-   * Registers a client provider asynchronously.
+   * Provides an `OpraAngularClient` whose options are resolved through
+   * dependency injection, for example when the service URL or credentials
+   * come from a configuration service at runtime.
+   *
+   * @remarks
+   * The options come from `useFactory`, `useClass` or `useExisting` and are
+   * provided under {@link OPRA_CLIENT_MODULE_OPTIONS}. The client is provided
+   * under `options.token`, or under the `OpraAngularClient` class.
+   *
+   * @example
+   * ```ts
+   * OpraClientModule.registerClientAsync({
+   *   token: API_CLIENT,
+   *   useFactory: (config: ConfigService) => ({
+   *     serviceUrl: config.get('API_URL'),
+   *     defaults: {
+   *       headers: new Headers({ Authorization: `Bearer ${config.get('TOKEN')}` }),
+   *       params: new URLSearchParams(),
+   *     },
+   *   }),
+   *   deps: [ConfigService],
+   * });
+   * ```
    *
    * @param options - Asynchronous configuration options for the client.
    * @returns A ModuleWithProviders instance.
@@ -101,7 +181,9 @@ export class OpraClientModule {
   }
 
   /**
-   * Registers a service provider asynchronously.
+   * The async form of {@link OpraClientModule.registerService}: the options
+   * are resolved through dependency injection, as in
+   * {@link OpraClientModule.registerClientAsync}.
    *
    * @param serviceClass - The service class to register.
    * @param options - Asynchronous configuration options for the service.

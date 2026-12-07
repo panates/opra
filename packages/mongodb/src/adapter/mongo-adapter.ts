@@ -24,7 +24,27 @@ export namespace MongoAdapter {
     OpraFilter.Expression | mongodb.Filter<T> | string | undefined;
 
   /**
-   * Prepares the given filter input into a MongoDB filter expression.
+   * Prepares the given filter input, or a list of them, into one MongoDB filter.
+   *
+   * @remarks
+   * A string is parsed as an OPRA filter expression, an `OpraFilter.Expression` is
+   * converted, and a MongoDB filter object is used as is. The inputs of a list are combined
+   * with AND, so a later input can only narrow an earlier one:
+   * - a key that appears in more than one input moves into `$and`, one entry per input.
+   *   This includes `$or`: two inputs with `$or` give `$and: [{ $or }, { $or }]`;
+   * - `$and` arrays are concatenated;
+   * - other keys are copied.
+   *
+   * The given filter objects are not changed.
+   *
+   * The result is `undefined` when every input is nullish, and `{}` for an empty list.
+   * The `fieldPrefix` option puts a prefix before every field name of the result.
+   *
+   * @example
+   * ```ts
+   * MongoAdapter.prepareFilter(['age>=18', { age: { $lt: 65 } }]);
+   * // { $and: [{ age: { $gte: 18 } }, { age: { $lt: 65 } }] }
+   * ```
    */
   export const prepareFilter = _prepareFilter;
 
@@ -75,6 +95,29 @@ export namespace MongoAdapter {
 
   /**
    * Parses an execution context and transforms it into a MongoDB-compatible request.
+   *
+   * @remarks
+   * The context must come from an HTTP handler declared with one of the
+   * `HttpOperation.Entity.*` decorators (`Create`, `Delete`, `DeleteMany`, `FindMany`,
+   * `Get`, `Replace`, `Update`, `UpdateMany`). The returned `key`, `data` and `options`
+   * fit the arguments of the matching {@link MongoCollectionService} method. For
+   * `FindMany`, `limit` falls back to the operation's `defaultLimit` and then to 10, and
+   * `options.count` tells whether the client asked for the total count.
+   *
+   * @example
+   * ```ts
+   * @(HttpOperation.Entity.FindMany(Customer).DefaultSort('givenName'))
+   * async findMany(context: HttpContext) {
+   *   const { options } = await MongoAdapter.parseRequest(context);
+   *   if (options.count) {
+   *     const { items, count } = await this.service
+   *       .for(context)
+   *       .findManyWithCount(options);
+   *     return new OperationResult({ payload: items, totalMatches: count });
+   *   }
+   *   return this.service.for(context).findMany(options);
+   * }
+   * ```
    *
    * @param context - The execution context to parse.
    * @returns A promise that resolves to the transformed request.

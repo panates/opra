@@ -36,6 +36,23 @@ export namespace OpraClientBase {
 /**
  * Base class for OPRA HTTP clients.
  *
+ * @remarks
+ * It builds requests and hands them to a pluggable {@link HttpBackend}, which
+ * sends them. {@link OpraHttpClient} pairs it with {@link FetchBackend};
+ * `OpraAngularClient` in `@opra/angular` pairs it with `AngularBackend`.
+ * Extend it only to use another transport.
+ *
+ * @example
+ * ```ts
+ * class MyClient extends HttpClientBase {
+ *   constructor(serviceUrl: string) {
+ *     super(new MyBackend(serviceUrl));
+ *   }
+ * }
+ * ```
+ *
+ * @typeParam TRequestOptions - Options accepted by `.options()` of the requests.
+ * @typeParam TResponseExt - Extra members of the response objects.
  */
 export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   declare protected [kBackend]: HttpBackend;
@@ -53,24 +70,38 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   }
 
   /**
-   * Gets the base service URL.
+   * The base URL of the service, taken from the backend in normalized form
+   * (no query or fragment, ending with a slash).
    */
   get serviceUrl(): string {
     return this[kBackend].serviceUrl;
   }
 
   /**
-   * Fetches the API document from the service.
+   * Fetches the API document from the `$schema` endpoint of the service.
+   *
+   * @remarks
+   * Documents referenced by the fetched one are fetched too, recursively, and
+   * the whole set is loaded into one {@link ApiDocument}.
+   *
+   * @example
+   * ```ts
+   * const doc = await client.fetchDocument();
+   * ```
    *
    * @param options - Fetch options.
    * @returns A promise that resolves to an ApiDocument.
-   * @throws {@link Error} if there is an issue fetching or parsing the document.
+   * @throws Error if a document cannot be fetched (the message names the
+   * service URL), if references are circular, or if the document cannot be
+   * loaded.
    */
   async fetchDocument(options?: {
+    /** ID of the document to fetch, sent as the `id` query parameter. The root document when omitted. */
     documentId?: string;
-    /** Language to fetch the documentation texts in — applied to every
-     *  reference fetched below too, so one document never comes back in a
-     *  mix of languages. */
+    /**
+     * Language to fetch the documentation texts in. It applies to every
+     * referenced document as well, so the texts never mix languages.
+     */
     lang?: string;
   }): Promise<ApiDocument> {
     const documentMap: Record<string, any> = {};
@@ -116,6 +147,23 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   /**
    * Creates a new {@link HttpRequestObservable} for a specific path.
    *
+   * @remarks
+   * The request is lazy: nothing is sent until the observable is subscribed
+   * or `getBody()` / `getResponse()` is called. `options.method` selects the
+   * HTTP method (default `GET`), so this method covers verbs that have no
+   * shorthand. Leading slashes of `path` are removed and the path is resolved
+   * against `serviceUrl`.
+   *
+   * @example
+   * ```ts
+   * const result = await client
+   *   .request('reports/export', {
+   *     method: 'POST',
+   *     body: { format: 'csv', dateRange: '2024-Q4' },
+   *   })
+   *   .getBody();
+   * ```
+   *
    * @param path - The path of the request.
    * @param options - Request options.
    * @returns A new HttpRequestObservable instance.
@@ -138,7 +186,12 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   }
 
   /**
-   * Sends a DELETE request.
+   * Creates a DELETE request. Like every request, it is sent when subscribed.
+   *
+   * @example
+   * ```ts
+   * await client.delete('customers@1').getBody();
+   * ```
    *
    * @param path - The path of the request.
    * @param options - Request options.
@@ -155,7 +208,16 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   }
 
   /**
-   * Sends a GET request.
+   * Creates a GET request. Like every request, it is sent when subscribed.
+   *
+   * @example
+   * ```ts
+   * const customers = await client
+   *   .get<Customer[]>('customers')
+   *   .param('filter', 'active = true')
+   *   .param('limit', 10)
+   *   .getBody();
+   * ```
    *
    * @param path - The path of the request.
    * @param options - Request options.
@@ -172,7 +234,14 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   }
 
   /**
-   * Sends a PATCH request.
+   * Creates a PATCH request. Like every request, it is sent when subscribed.
+   *
+   * @example
+   * ```ts
+   * const updated = await client
+   *   .patch<Customer>('customers@1', { rate: 5 })
+   *   .getBody();
+   * ```
    *
    * @param path - The path of the request.
    * @param requestBody - The request body.
@@ -192,7 +261,14 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   }
 
   /**
-   * Sends a POST request.
+   * Creates a POST request. Like every request, it is sent when subscribed.
+   *
+   * @example
+   * ```ts
+   * const created = await client
+   *   .post<Customer>('customers', { givenName: 'John', familyName: 'Doe' })
+   *   .getBody();
+   * ```
    *
    * @param path - The path of the request.
    * @param requestBody - The request body.
@@ -212,7 +288,12 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
   }
 
   /**
-   * Sends a PUT request.
+   * Creates a PUT request. Like every request, it is sent when subscribed.
+   *
+   * @example
+   * ```ts
+   * await client.put('customers@1/address', { city: 'Izmir' }).getBody();
+   * ```
    *
    * @param path - The path of the request.
    * @param requestBody - The request body.
@@ -235,6 +316,24 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
    * Bundles multiple requests into a single multipart HTTP request and
    * distributes the parsed sub-responses back to callers.
    *
+   * @remarks
+   * The bundle is sent as one `POST $bundle` request with a `multipart/mixed`
+   * body when it is subscribed or `getResponses()` is called. The bundled
+   * requests no longer send themselves: their `getBody()`, `getResponse()` and
+   * subscriptions resolve from the bundle's response, whether they are made
+   * before or after the bundle completes.
+   *
+   * @example
+   * ```ts
+   * const r1 = client.get<Customer>('customers@1');
+   * const r2 = client.get<Order[]>('orders');
+   *
+   * const [res1, res2] = await client.bundle([r1, r2]).getResponses();
+   *
+   * // The single requests resolve from the bundle's response
+   * const customer = await r1.getBody();
+   * ```
+   *
    * @param requests - The list of requests to bundle.
    * @returns A {@link HttpBundleObservable} that emits an ordered array of {@link HttpResponse}.
    */
@@ -244,6 +343,21 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
 
   /**
    * Executes a transaction composed of multiple HTTP requests.
+   *
+   * @remarks
+   * The same as {@link HttpClientBase.bundle | bundle()} with the query
+   * parameter `transaction=true`: the server runs all sub-requests in one
+   * transaction and commits them together, or rolls all of them back if one
+   * fails.
+   *
+   * @example
+   * ```ts
+   * const r1 = client.post('orders', { productId: 'p1', qty: 2 });
+   * const r2 = client.patch('inventory@p1', { reserve: 2 });
+   *
+   * // Both commit together, or both roll back
+   * await client.transaction([r1, r2]).getResponses();
+   * ```
    *
    * @param requests - An array of HTTP request observables that are part of the transaction.
    * @returns A new observable that represents the bundled transaction.

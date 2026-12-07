@@ -15,6 +15,8 @@ export namespace SqbSingletonService {
   export interface Options extends SqbEntityService.Options {
     /**
      * The identifier used to locate the singleton record.
+     *
+     * @defaultValue `1`
      */
     id?: SqbSingletonService<any>['id'];
   }
@@ -30,6 +32,8 @@ export class SqbSingletonService<
 > extends SqbEntityService<T> {
   /**
    * The identifier used to locate the singleton record.
+   *
+   * @defaultValue `1`
    */
   id: SQBAdapter.IdOrIds;
 

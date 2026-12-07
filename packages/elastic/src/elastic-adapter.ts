@@ -7,16 +7,78 @@ import _preparePatch from './adapter-utils/prepare-patch.js';
 import _prepareProjection from './adapter-utils/prepare-projection.js';
 import _prepareSort from './adapter-utils/prepare-sort.js';
 
+/**
+ * Types and helpers that connect OPRA requests, filters, projections and sort
+ * orders to Elasticsearch.
+ */
 export namespace ElasticAdapter {
+  /**
+   * The filter forms the Elastic services accept:
+   *
+   * - an Elasticsearch query object (`QueryDslQueryContainer`);
+   * - an OPRA filter string, such as `'status="active" and age>=18'`;
+   * - a parsed `OpraFilter.Expression`;
+   * - `undefined`, for no filter.
+   *
+   * @example
+   * ```ts
+   * await service.findMany({ filter: { term: { status: 'active' } } });
+   * await service.findMany({ filter: 'status="active" and age>=18' });
+   * ```
+   */
   export type FilterInput =
     OpraFilter.Expression | estypes.QueryDslQueryContainer | string | undefined;
 
+  /**
+   * Converts a filter input, or an array of them, into an Elasticsearch
+   * query. A string is parsed as an OPRA filter. Empty entries are skipped and
+   * several filters are combined in a `bool.must` query.
+   *
+   * @param filters - A `FilterInput` or an array of them.
+   * @returns The Elasticsearch query, or `undefined` if no filter is given.
+   */
   export const prepareFilter = _prepareFilter;
+  /**
+   * Converts a patch document into a painless script that applies it, as
+   * used by update-by-query. A `null` value removes the field. A nested object
+   * is merged field by field, unless its key starts with `*`, in which case
+   * the field is replaced as a whole.
+   *
+   * @param doc - The patch document.
+   * @returns The Elasticsearch script.
+   */
   export const preparePatch = _preparePatch;
+  /**
+   * Converts an OPRA fields projection into an Elasticsearch `_source` filter
+   * with `includes` and `excludes`.
+   *
+   * @param dataType - The complex type of the documents.
+   * @param projection - The fields projection, as a string or an array.
+   * @param scope - The scope used to select the fields.
+   * @returns The `_source` filter, or `undefined` if every field is returned.
+   */
   export const prepareProjection = _prepareProjection;
+  /**
+   * Converts OPRA sort fields into an Elasticsearch sort array. A leading `-`
+   * sorts descending; no prefix or `+` sorts ascending.
+   *
+   * @param sort - The sort fields.
+   * @returns The Elasticsearch sort array, or `undefined` if none is given.
+   *
+   * @example
+   * ```ts
+   * ElasticAdapter.prepareSort(['-createdAt', 'name']);
+   * // [{ createdAt: { order: 'desc' } }, { name: { order: 'asc' } }]
+   * ```
+   */
   export const prepareSort = _prepareSort;
 
+  /**
+   * A request that `parseRequest` has transformed into an Elastic service
+   * call.
+   */
   export interface TransformedRequest {
+    /** The service method to call. */
     method:
       | 'create'
       | 'delete'
@@ -26,13 +88,26 @@ export namespace ElasticAdapter {
       | 'findMany'
       | 'update'
       | 'updateMany';
+    /** The id of the target document, for operations on one document. */
     key?: any;
+    /** The request body, for create, replace and update operations. */
     data?: any;
+    /**
+     * The options for the service method, such as `filter`, `projection`,
+     * `sort`, `limit` and `skip`.
+     */
     options: any;
   }
 
   /**
    * Parses the execution context and transforms it into an `ElasticAdapter.TransformedRequest`.
+   *
+   * @remarks
+   * Supports the `Entity.Create`, `Entity.Get`, `Entity.FindMany`,
+   * `Entity.Update`, `Entity.UpdateMany`, `Entity.Delete`, `Entity.DeleteMany`
+   * and `Entity.Replace` operations. For `Entity.FindMany` the projection,
+   * sort and limit fall back to the operation's defaults, and the limit to 10
+   * when the operation has none.
    *
    * @param context - The execution context to parse.
    * @returns A promise that resolves to the transformed request.

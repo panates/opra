@@ -12,7 +12,7 @@ import { DataType } from '../data-type/data-type.js';
 import type { HttpMultipartField } from './http-multipart-field.js';
 
 /**
- * Type definition for HttpMediaType
+ * Constructor type of {@link HttpMediaType}.
  */
 interface HttpMediaTypeStatic {
   new (
@@ -24,7 +24,10 @@ interface HttpMediaTypeStatic {
 }
 
 /**
- * Type definition of HttpMediaType prototype
+ * A typed HTTP body payload for one content type (or a set of them): its
+ * data type, examples and, for `multipart/form-data`, its parts and limits.
+ * It is the base of `HttpOperationResponse` and `HttpMultipartField`, and
+ * the item type of `HttpRequestBody.content`.
  */
 export interface HttpMediaType extends HttpMediaTypeClass {}
 
@@ -66,13 +69,21 @@ export const HttpMediaType = function (
 } as Function as HttpMediaTypeStatic;
 
 class HttpMediaTypeClass extends DocumentElement {
+  /**
+   * The element that owns the media type.
+   */
   declare readonly owner: DocumentElement;
+  /**
+   * A brief description. CommonMark syntax may be used.
+   */
   declare description?: string;
 
-  /** A media type inside a request body's `content` array has no identity
-   *  of its own beyond `contentType`, which is optional — so when the body
-   *  declares just one content (by far the common case) this adds no level
-   *  at all and its texts sit directly under the body's own key. */
+  /**
+   * A media type inside a request body's `content` array has no identity
+   * of its own beyond `contentType`, which is optional — so when the body
+   * declares just one content (by far the common case) this adds no level
+   * at all and its texts sit directly under the body's own key.
+   */
   override get docKeyUnstable(): boolean {
     const content = (this.owner as any)?.content;
     if (Array.isArray(content) && content.length === 1) return false;
@@ -88,19 +99,70 @@ class HttpMediaTypeClass extends DocumentElement {
     return ['content', this.docKey || contentType || '0'];
   }
 
+  /**
+   * The media type (MIME type) or range of media types, such as
+   * `'application/json'` or `'image/*'`. A comma-separated string is split
+   * into an array.
+   */
   declare contentType?: string | string[];
+  /**
+   * The encoding of the content.
+   */
   declare contentEncoding?: string;
+  /**
+   * The data type of the content.
+   */
   declare type?: DataType;
+  /**
+   * Whether the content is an array of `type`.
+   *
+   * @deprecated Use an `ArrayType` as the `type` instead.
+   */
   declare isArray?: boolean;
+  /**
+   * An example of the content. Do not use it together with `examples`.
+   */
   declare example?: string;
+  /**
+   * Named examples of the content. Do not use it together with `example`.
+   */
   declare examples?: Record<string, string>;
+  /**
+   * The parts of a multipart content.
+   */
   declare multipartFields: HttpMultipartField[];
+  /**
+   * The maximum number of parts of a multipart content. The HTTP adapter
+   * rejects a body that exceeds it with `413`.
+   */
   declare maxParts?: number;
+  /**
+   * The maximum size of one part of a multipart content, in bytes.
+   */
   declare maxPartSize?: number;
+  /**
+   * The maximum size of one field value of a multipart content, in bytes.
+   */
   declare maxFieldSize?: number;
+  /**
+   * The maximum size of the whole multipart content, in bytes.
+   */
   declare maxTotalSize?: number;
+  /**
+   * The TypeScript design type the content was declared with.
+   */
   declare designType?: Type;
 
+  /**
+   * Finds a part declaration of a multipart content. A string field name is
+   * compared exactly (case-sensitive); a `RegExp` field name matches every
+   * name the pattern accepts. The first match wins.
+   *
+   * @param fieldName - The name of the part.
+   * @param fieldType - Only parts of this kind (`'field'` or `'file'`) are
+   *   considered.
+   * @returns The part declaration, or `undefined` if not found.
+   */
   findMultipartField(
     fieldName: string,
     fieldType?: OpraSchema.HttpMultipartFieldType,
@@ -117,6 +179,11 @@ class HttpMediaTypeClass extends DocumentElement {
     }
   }
 
+  /**
+   * Exports the media type as a plain schema object.
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.HttpMediaType {
     const typeName = this.type
       ? this.node.getDataTypeNameWithNs(this.type)
@@ -145,6 +212,18 @@ class HttpMediaTypeClass extends DocumentElement {
     return out;
   }
 
+  /**
+   * Generates a valgen validator for the content. It uses the codec of
+   * `type`; without a type, a JSON content type falls back to the `object`
+   * type and any other content is accepted as is. The result is wrapped in
+   * an array validator when `isArray` is set and `type` is not an
+   * `ArrayType`.
+   *
+   * @param codec - `'decode'` for input, `'encode'` for output.
+   * @param options - Codec options.
+   * @param properties - Constraint properties passed to the `object` codec.
+   * @returns The validator.
+   */
   generateCodec(
     codec: 'encode' | 'decode',
     options?: DataType.GenerateCodecOptions,
@@ -175,7 +254,13 @@ class HttpMediaTypeClass extends DocumentElement {
 
 HttpMediaType.prototype = HttpMediaTypeClass.prototype;
 
+/**
+ * Types used by {@link HttpMediaType}.
+ */
 export namespace HttpMediaType {
+  /**
+   * Metadata of a media type, as stored by decorators.
+   */
   export interface Metadata extends Partial<
     StrictOmit<OpraSchema.HttpMediaType, 'type' | 'multipartFields'>
   > {
@@ -186,6 +271,9 @@ export namespace HttpMediaType {
     docKey?: string;
   }
 
+  /**
+   * Options a media type can be declared with.
+   */
   export interface Options extends Partial<
     StrictOmit<OpraSchema.HttpMediaType, 'type' | 'multipartFields'>
   > {
@@ -194,6 +282,9 @@ export namespace HttpMediaType {
     docKey?: string;
   }
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       type?: DataType | string | Type;

@@ -10,21 +10,79 @@ import { toReadable } from '../utils/to-readeble.js';
 
 const CRLF = Buffer.from('\r\n');
 
+/**
+ * Creates real Node.js `http.IncomingMessage` objects without a network connection, from a plain
+ * object or from raw HTTP request bytes. `HttpAdapter.handleBundle()` uses it for the parts of a
+ * batch request; it is also useful in tests.
+ */
 export namespace IncomingMessageHost {
+  /**
+   * The properties of a request created with {@link IncomingMessageHost.create}.
+   */
   export interface Initiator {
+    /**
+     * The HTTP major version.
+     *
+     * @defaultValue `1`
+     */
     httpVersionMajor?: number;
+    /**
+     * The HTTP minor version.
+     *
+     * @defaultValue `1`
+     */
     httpVersionMinor?: number;
+    /**
+     * The request headers, as an object, `Headers`, a `Map` or a raw `[name, value, ...]` array.
+     * Names are lower-cased.
+     */
     headers?: Record<string, any> | Headers | Map<string, any> | string[];
+    /** The trailing headers, in the same forms as `headers`. */
     trailers?: Record<string, any> | Headers | Map<string, any> | string[];
+    /**
+     * The request body. A string is sent as UTF-8 and a `Buffer` as is; any other value is
+     * serialized as JSON.
+     */
     body?: string | Iterable<any> | AsyncIterable<any> | Object;
+    /**
+     * The HTTP method. Upper-cased.
+     *
+     * @defaultValue `'GET'`
+     */
     method?: string;
+    /**
+     * The request URL.
+     *
+     * @defaultValue `'/'`
+     */
     url?: string;
+    /** The path parameters, set as `req.params`. */
     params?: Record<string, any>;
+    /** The cookie values, set as `req.cookies`. */
     cookies?: Record<string, any>;
+    /** The remote IP address, set as `req.ip`. */
     ip?: string;
+    /** The proxy chain addresses, set as `req.ips`. */
     ips?: string[];
   }
 
+  /**
+   * Creates a request from a plain object, synchronously. The body, if any, is pushed into the
+   * stream and the stream is ended, so the request is complete when returned.
+   *
+   * @param init - The request properties.
+   * @returns The request.
+   *
+   * @example
+   * ```ts
+   * const req = IncomingMessageHost.create({
+   *   method: 'POST',
+   *   url: '/api/Customers',
+   *   headers: { 'content-type': 'application/json' },
+   *   body: { name: 'Alice' },
+   * });
+   * ```
+   */
   export function create(init?: Initiator): http.IncomingMessage {
     const req = createIncomingMessage();
     req.method = (init?.method || 'GET').toUpperCase();
@@ -82,9 +140,28 @@ export namespace IncomingMessageHost {
   }
 
   /**
-   * Creates a new NodeIncomingMessage from the given argument
-   * @param init -
-   * @param options -
+   * Creates a request from a plain object or from raw HTTP request bytes.
+   *
+   * @remarks
+   * A plain object or `undefined` is passed to {@link IncomingMessageHost.create}. Any other value
+   * (a string, `Buffer`, stream, `Blob`, iterable or promise) is parsed as a raw HTTP request.
+   * The promise resolves as soon as the headers are parsed, while the body keeps streaming in;
+   * set `options.waitForBody` to resolve after the whole body is received.
+   *
+   * @param init - The request properties or the raw request.
+   * @param options - `waitForBody`: resolve only after the whole body is received.
+   * @returns A promise that resolves to the request.
+   *
+   * @example
+   * ```ts
+   * const raw =
+   *   'POST /api/Customers HTTP/1.1\r\n' +
+   *   'Content-Type: application/json\r\n' +
+   *   'Content-Length: 16\r\n' +
+   *   '\r\n' +
+   *   '{"name":"Alice"}';
+   * const req = await IncomingMessageHost.from(raw, { waitForBody: true });
+   * ```
    */
   export async function from(
     init?:

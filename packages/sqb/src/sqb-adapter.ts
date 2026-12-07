@@ -19,8 +19,22 @@ export namespace SQBAdapter {
   export type IdOrIds = Id | Record<string, Id>;
 
   /**
-   * Represents the input for a filter, which can be an Opra filter expression,
-   * a SQB filter object, a string, or undefined.
+   * The filter forms the SQB services accept:
+   *
+   * - an SQB operator expression built with `@sqb/builder`, such as
+   *   `sql.Eq('status', 'active')`;
+   * - a plain object whose keys are column paths with an optional operator
+   *   after a space, such as `{ 'age >=': 18 }`;
+   * - an OPRA filter string, such as `'status="active" and age>=18'`, or a
+   *   parsed `OpraFilter.Expression`;
+   * - `undefined`, for no filter.
+   *
+   * @example
+   * ```ts
+   * await service.findMany({ filter: sql.Eq('status', 'active') });
+   * await service.findMany({ filter: { 'age >=': 18 } });
+   * await service.findMany({ filter: 'status="active" and age>=18' });
+   * ```
    */
   export type FilterInput =
     | OpraFilter.Expression
@@ -35,7 +49,12 @@ export namespace SQBAdapter {
   export const parseFilter = _prepareFilter;
 
   /**
-   * Prepares the given filter input into a SQB filter expression.
+   * Converts a filter input, or an array of them, into an SQB filter
+   * expression. A string is parsed as an OPRA filter. Empty entries are
+   * skipped and several filters are combined with AND.
+   *
+   * @param filters - A `FilterInput` or an array of them.
+   * @returns The SQB filter expression, or `undefined` if no filter is given.
    */
   export const prepareFilter = _prepareFilter;
 
@@ -71,6 +90,13 @@ export namespace SQBAdapter {
 
   /**
    * Parses an execution context and transforms it into a SQB-compatible request.
+   *
+   * @remarks
+   * Supports the `Entity.Create`, `Entity.Get`, `Entity.FindMany`,
+   * `Entity.Update`, `Entity.UpdateMany`, `Entity.Delete`, `Entity.DeleteMany`
+   * and `Entity.Replace` operations, whose data type is an SQB entity. For
+   * `Entity.FindMany` the projection, sort and limit fall back to the
+   * operation's defaults, and the limit to 100 when the operation has none.
    *
    * @param context - The execution context to parse.
    * @returns A promise that resolves to the transformed request.

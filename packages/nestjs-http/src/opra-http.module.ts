@@ -6,11 +6,18 @@ import { OpraHttpCoreModule } from './opra-http-core.module.js';
 export namespace OpraHttpModule {
   /**
    * Synchronous configuration options for OpraHttpModule.
+   *
+   * `controllers` takes OPRA `HttpController` classes. The module generates
+   * a NestJS controller for each of them and their child controllers.
    */
   export interface ModuleOptions extends BaseModuleOptions, ApiConfig {}
 
   /**
    * Asynchronous configuration options for OpraHttpModule.
+   *
+   * `controllers` takes OPRA `HttpController` classes. Give it here, next to
+   * `useFactory`: it is not read from the factory result, which holds only
+   * the `ApiConfig` part.
    */
   export interface AsyncModuleOptions extends BaseModuleOptions {
     /** Providers to be injected into the factory function */
@@ -43,15 +50,16 @@ export namespace OpraHttpModule {
       | HttpAdapter.IHttpInterceptor
       | Type<HttpAdapter.IHttpInterceptor>
     )[];
-    /** Whether to publish the native Opra schema at `GET $schema` (and
-     *  accept `$bundle` multipart batch requests). @defaultValue true */
+    /** Whether to publish the native Opra schema at `GET $schema`.
+     *  The `$bundle` batch route is registered either way.
+     *  @defaultValue true */
     schema?: HttpAdapter.Options['schema'];
     /** Whether to publish an OpenAPI 3.0/3.1 mapping at `GET $openapi`.
      *  Requires the optional `@opra/openapi` package. @defaultValue false */
     openapi?: HttpAdapter.Options['openapi'];
     /** Whether to publish the interactive API reference UI (`@opra/api-ui`).
-     *  Requires the optional `@opra/api-ui` package; only works when this
-     *  application runs on the Express platform. @defaultValue false */
+     *  Requires the optional `@opra/api-ui` package. Works on Express and
+     *  Fastify; on Fastify set `platform: 'fastify'`. @defaultValue false */
     apiUi?: HttpAdapter.Options['apiUi'];
     /** Whether that page also publishes the documentation studio, reached
      *  by the button in its header and by `?edit=1`. Requires `apiUi`, and
@@ -95,7 +103,12 @@ export namespace OpraHttpModule {
     name: string;
     /** API description */
     description?: string;
-    /** API scope */
+    /**
+     * Validation scope applied to every request and response. Fields and
+     * types outside this scope are not decoded or encoded.
+     *
+     * @defaultValue `'api'`
+     */
     scope?: string;
     /**
      * The sections this API is organised into, as the reference page's
@@ -129,6 +142,26 @@ export class OpraHttpModule {
    *
    * @param init - Module configuration options.
    * @returns NestJS dynamic module.
+   *
+   * @example
+   * ```ts
+   * import { Module } from '@nestjs/common';
+   * import { OpraHttpModule } from '@opra/nestjs-http';
+   * import { Customer } from './models/customer.js';
+   * import { CustomersController } from './controllers/customers.controller.js';
+   *
+   * @Module({
+   *   imports: [
+   *     OpraHttpModule.forRoot({
+   *       name: 'MyApi',
+   *       basePath: '/api',
+   *       types: [Customer],
+   *       controllers: [CustomersController],
+   *     }),
+   *   ],
+   * })
+   * export class AppModule {}
+   * ```
    */
   static forRoot(init: OpraHttpModule.ModuleOptions): DynamicModule {
     return {
@@ -140,8 +173,28 @@ export class OpraHttpModule {
   /**
    * Configures the module asynchronously and imports it at the root level.
    *
+   * `useFactory` returns the `ApiConfig` part only. Module options such as
+   * `basePath` and `controllers` are given here, next to `useFactory`.
+   *
    * @param options - Asynchronous module configuration options.
    * @returns NestJS dynamic module.
+   * @throws `Error` if `useFactory` is not given.
+   *
+   * @example
+   * ```ts
+   * import { ConfigModule, ConfigService } from '@nestjs/config';
+   *
+   * OpraHttpModule.forRootAsync({
+   *   imports: [ConfigModule],
+   *   inject: [ConfigService],
+   *   basePath: '/api',
+   *   controllers: [CustomersController],
+   *   useFactory: (config: ConfigService) => ({
+   *     name: config.get('API_NAME'),
+   *     types: [Customer],
+   *   }),
+   * });
+   * ```
    */
   static forRootAsync(
     options: OpraHttpModule.AsyncModuleOptions,

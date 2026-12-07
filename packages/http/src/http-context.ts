@@ -18,6 +18,27 @@ import { MultipartReader } from './impl/multipart-reader.js';
 import type { HttpRequest } from './interfaces/http-request.interface.js';
 import type { HttpResponse } from './interfaces/http-response.interface.js';
 
+/**
+ * The execution context of one HTTP request.
+ *
+ * @remarks
+ * The adapter creates a context for each request and passes it to the operation handler. It
+ * holds the request and the response, the decoded parameters and, for a part of a batch request,
+ * the bundle.
+ *
+ * Events, emitted on the context (see {@link HttpContext.Events}): `'before-execute'`,
+ * `'after-execute'`, `'error'` and `'finish'`. The adapter emits the same lifecycle for every
+ * context as `context-*` events, which is usually the simpler place to listen.
+ *
+ * @example
+ * ```ts
+ * adapter.on('create-context', ctx => {
+ *   ctx.on('finish', () => {
+ *     console.log(`${ctx.response.statusCode} success=${ctx.success}`);
+ *   });
+ * });
+ * ```
+ */
 export class HttpContext extends ExecutionContext {
   protected _body?: any;
   protected _multipartReader?: MultipartReader;
@@ -26,16 +47,52 @@ export class HttpContext extends ExecutionContext {
   declare readonly __controller: any;
   declare readonly __handler?: Function;
   declare readonly __adapter: HttpAdapter;
+  /** The incoming request. */
   readonly request: HttpRequest;
+  /** The outgoing response. */
   readonly response: HttpResponse;
+  /**
+   * The bundle this context belongs to. Set only for a part of a `multipart/mixed` batch
+   * request, otherwise `undefined`.
+   */
   declare readonly bundle?: HttpBundle;
+  /**
+   * The `.RequestContent()` declaration of the operation that matches the request
+   * `Content-Type`. `undefined` when the operation declares no request content.
+   */
   readonly mediaType?: HttpMediaType;
+  /**
+   * The decoded cookie parameters, keyed by parameter name. Holds only the parameters declared on
+   * the operation or its controller; read others from `request`.
+   */
   readonly cookies: Record<string, any>;
+  /**
+   * The decoded header parameters, keyed by parameter name. Holds only the parameters declared on
+   * the operation or its controller; read others from `request`.
+   */
   readonly headers: Record<string, any>;
+  /**
+   * The decoded path parameters, keyed by the `.PathParam()` name. Holds only the parameters
+   * declared on the operation or its controller; read others from `request`.
+   */
   readonly pathParams: Record<string, any>;
+  /**
+   * The decoded query parameters, keyed by parameter name, with declared defaults applied. Holds
+   * only the parameters declared on the operation or its controller; read others from `request`.
+   */
   readonly queryParams: Record<string, any>;
+  /**
+   * A collection of errors encountered during execution. The adapter checks it after the
+   * operation handler returns: when it is not empty, the errors are sent instead of the returned
+   * value.
+   */
   errors: Error[] = [];
 
+  /**
+   * Creates a new instance. Adapters create contexts with `HttpAdapter.createContext()`.
+   *
+   * @param init - The initialization parameters for the context.
+   */
   constructor(init: HttpContext.Initiator) {
     super({
       ...init,
@@ -73,6 +130,19 @@ export class HttpContext extends ExecutionContext {
 
   /**
    * Retrieves the multipart reader for the current context.
+   *
+   * @remarks
+   * Repeated calls return the same instance. The reader validates the parts against the
+   * `.MultipartContent()` declaration and applies its `maxParts`, `maxPartSize`, `maxFieldSize`
+   * and `maxTotalSize` limits. Its temporary files are deleted when the context finishes.
+   *
+   * @example
+   * ```ts
+   * if (ctx.isMultipart) {
+   *   const reader = await ctx.getMultipartReader();
+   *   const parts = await reader.getAll();
+   * }
+   * ```
    *
    * @returns A promise that resolves to the multipart reader.
    * @throws {@link InternalServerError} If the request content is not multipart.
@@ -112,9 +182,27 @@ export class HttpContext extends ExecutionContext {
   /**
    * Retrieves and parses the request body.
    *
-   * @param args - Optional arguments for body retrieval. `toFile` saves the body to a file.
+   * @remarks
+   * The decoded body is cached, so repeated calls return the same value. JSON, YAML and TOML
+   * bodies are parsed into objects, text bodies are returned as strings and other bodies as a
+   * `Buffer`. The value is then decoded and validated against the type of the matching
+   * `.RequestContent()` declaration. A multipart body is returned as the array of all its parts
+   * (see {@link MultipartReader.getAll}).
+   *
+   * @param args - Optional arguments. `toFile: true` writes the raw body to a temporary file
+   *   instead of memory and returns it as a {@link LocalFile}; a string gives the file path, or the
+   *   file name in the temporary directory when it is relative.
    * @returns A promise that resolves to the parsed body.
    * @throws {@link BadRequestError} If the body cannot be parsed or validated.
+   *
+   * @example
+   * ```ts
+   * // JSON body, decoded against the declared request content type
+   * const body = await ctx.getBody<Customer>();
+   *
+   * // Write a large binary upload to a temporary file
+   * const file = await ctx.getBody<LocalFile>({ toFile: true });
+   * ```
    */
   async getBody<T>(args?: { toFile: boolean | string }): Promise<T> {
     if (this._body !== undefined) return this._body;
@@ -199,7 +287,13 @@ export class HttpContext extends ExecutionContext {
   }
 }
 
+/**
+ * Types of {@link HttpContext}.
+ */
 export namespace HttpContext {
+  /**
+   * Initialization parameters for creating an {@link HttpContext}.
+   */
   export interface Initiator extends Omit<
     ExecutionContext.Initiator,
     '__adapter' | '__docNode' | 'transport'
@@ -220,10 +314,17 @@ export namespace HttpContext {
     body?: any;
   }
 
+  /**
+   * The events an {@link HttpContext} emits, with their arguments.
+   */
   export interface Events {
+    /** Emitted just before the operation handler runs. */
     'before-execute': [_this: HttpContext];
+    /** Emitted after the operation handler returns, with the value it returned. */
     'after-execute': [responseValue: any, _this: HttpContext];
+    /** Emitted when handling the request fails. */
     error: [Error, _this: HttpContext];
+    /** Emitted once when the handling of the context ends, whether it succeeded or failed. */
     finish: [_this: HttpContext];
   }
 }

@@ -27,10 +27,17 @@ export namespace DataType {
     | ArrayType.Kind;
 }
 
+/**
+ * Members shared by all data type schemas.
+ */
 export interface DataTypeBase {
+  /** The kind of the data type. */
   kind: DataType.Kind;
+  /** Description of the data type. */
   description?: string;
+  /** Example values of the data type. */
   examples?: DataTypeExample[];
+  /** Whether the type is abstract: meant to be extended, not used directly. */
   abstract?: boolean;
 }
 

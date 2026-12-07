@@ -16,22 +16,48 @@ import { DataType } from '../data-type/data-type.js';
 import type { EnumType } from '../data-type/enum-type.js';
 import { parseRegExp } from '../utils/parse-regexp.util.js';
 
+/**
+ * Types used by {@link MQHeader}.
+ */
 export namespace MQHeader {
+  /**
+   * Metadata of a header, as stored by decorators.
+   */
   export interface Metadata extends StrictOmit<OpraSchema.MQHeader, 'type'> {
+    /**
+     * The header name, or a `RegExp` that matches header names. A string
+     * starting with `/` is parsed into a case-insensitive `RegExp`.
+     */
     name: string | RegExp;
+    /**
+     * The data type of the header: a type name, a class, an enum object or
+     * array, or a thunk returning one of them.
+     */
     type?:
       | string
       | TypeThunkAsync
       | EnumType.EnumObject
       | EnumType.EnumArray
       | object;
+    /**
+     * The TypeScript design type the header was declared with.
+     */
     designType?: Type;
   }
 
+  /**
+   * Options a header can be declared with.
+   */
   export interface Options extends Partial<StrictOmit<Metadata, 'type'>> {
+    /**
+     * The data type of the header.
+     */
     type?: string | TypeThunkAsync | object;
   }
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       type?: DataType;
@@ -41,7 +67,7 @@ export namespace MQHeader {
 }
 
 /**
- * Type definition for MQHeader
+ * Constructor type of {@link MQHeader}.
  */
 interface MQHeaderStatic {
   new (owner: DocumentElement, args: MQHeader.InitArguments): MQHeader;
@@ -50,7 +76,9 @@ interface MQHeaderStatic {
 }
 
 /**
- * Type definition of MQHeader prototype
+ * A message header declared on a message queue controller, operation or
+ * response. Headers carry transport metadata, such as correlation ids or
+ * routing keys.
  */
 export interface MQHeader extends MQHeaderClass {}
 
@@ -80,6 +108,9 @@ export const MQHeader = function (
 } as Function as MQHeaderStatic;
 
 class MQHeaderClass extends Value {
+  /**
+   * The controller, operation or response the header belongs to.
+   */
   declare readonly owner: DocumentElement;
 
   override get docKeyUnstable(): boolean {
@@ -94,10 +125,24 @@ class MQHeaderClass extends Value {
     ];
   }
 
+  /**
+   * Whether the header is deprecated. A string is the deprecation message.
+   */
   declare deprecated?: boolean | string;
+  /**
+   * Whether the header must be present.
+   */
   declare required?: boolean;
+  /**
+   * The TypeScript design type the header was declared with.
+   */
   declare designType?: Type;
 
+  /**
+   * Exports the header as a plain schema object.
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.MQHeader {
     return applyTranslations(
       this,
@@ -112,6 +157,15 @@ class MQHeaderClass extends Value {
     );
   }
 
+  /**
+   * Generates a valgen validator for the header value: the codec of its
+   * type, or one that accepts any value when it has no type.
+   *
+   * @param codec - `'decode'` for input, `'encode'` for output.
+   * @param options - Codec options.
+   * @param properties - Constraint properties passed to the type's codec.
+   * @returns The validator.
+   */
   generateCodec(
     codec: 'encode' | 'decode',
     options?: DataType.GenerateCodecOptions,

@@ -16,7 +16,8 @@ export interface HttpOperationResponse extends HttpMediaType {
   parameters?: HttpParameter[];
 
   /**
-   * Determines if the response object is partial
+   * Determines if the response object is partial: its fields are all optional.
+   * With `'deep'`, this also applies to the fields of nested objects.
    */
   partial?: boolean | 'deep';
 }

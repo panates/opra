@@ -390,6 +390,10 @@ export class MongoCollectionService<
   /**
    * Finds multiple documents matching the given options and returns them with the requested projection.
    *
+   * @remarks
+   * When the options give no `limit`, `defaultLimit` is used; with neither set, every
+   * matching document is returned.
+   *
    * @param options - Options including a required `projection`.
    * @returns A promise that resolves to an array of matching documents as partial DTOs.
    */
@@ -398,6 +402,10 @@ export class MongoCollectionService<
   ): Promise<PartialDTO<T>[]>;
   /**
    * Finds multiple documents matching the given options and returns them as whole DTOs.
+   *
+   * @remarks
+   * When the options give no `limit`, `defaultLimit` is used; with neither set, every
+   * matching document is returned.
    *
    * @param options - Optional query options.
    * @returns A promise that resolves to an array of matching documents as whole DTOs.
@@ -432,6 +440,11 @@ export class MongoCollectionService<
   /**
    * Finds multiple documents matching the given options and returns them with the total count.
    *
+   * @remarks
+   * `count` is the number of documents that match the filter, before `skip` and `limit`
+   * are applied; `preStages` do not affect it. When the options give no `limit`,
+   * `defaultLimit` is used; with neither set, every matching document is returned.
+   *
    * @param options - Options including a required `projection`.
    * @returns An object containing the items (as partial DTOs) and the total count.
    */
@@ -443,6 +456,11 @@ export class MongoCollectionService<
   }>;
   /**
    * Finds multiple documents matching the given options and returns them with the total count.
+   *
+   * @remarks
+   * `count` is the number of documents that match the filter, before `skip` and `limit`
+   * are applied; `preStages` do not affect it. When the options give no `limit`,
+   * `defaultLimit` is used; with neither set, every matching document is returned.
    *
    * @param options - Optional query options.
    * @returns An object containing the items (as full DTOs) and the total count.
@@ -572,7 +590,9 @@ export class MongoCollectionService<
    * Updates a document by its ID and returns it with the requested projection.
    *
    * @param id - The ID of the document to update.
-   * @param input - The fields to update.
+   * @param input - A {@link MongoPatchDTO} with the fields to change, or a MongoDB update
+   *   filter or pipeline (an array, or an object whose keys start with `$`) that is used as
+   *   is. The two forms cannot be mixed.
    * @param options - Options including a required `projection`.
    * @returns A promise that resolves to the updated document as a partial DTO, or `undefined` if not found.
    */
@@ -585,7 +605,9 @@ export class MongoCollectionService<
    * Updates a document by its ID and returns the whole updated DTO.
    *
    * @param id - The ID of the document to update.
-   * @param input - The fields to update.
+   * @param input - A {@link MongoPatchDTO} with the fields to change, or a MongoDB update
+   *   filter or pipeline (an array, or an object whose keys start with `$`) that is used as
+   *   is. The two forms cannot be mixed.
    * @param options - Optional update options.
    * @returns A promise that resolves to the updated document as a full DTO, or `undefined` if not found.
    */
@@ -627,9 +649,12 @@ export class MongoCollectionService<
    * Updates a document in the collection with the specified ID.
    *
    * @param id - The ID of the document to update.
-   * @param input - The partial input data to update the document with.
+   * @param input - A {@link MongoPatchDTO} with the fields to change, or a MongoDB update
+   *   filter or pipeline (an array, or an object whose keys start with `$`) that is used as
+   *   is. The two forms cannot be mixed.
    * @param options - The options for updating the document.
-   * @returns A promise that resolves to the number of documents modified.
+   * @returns A promise that resolves to the number of matched documents (0 or 1), whether
+   *   or not they were changed.
    */
   async updateOnly(
     id: MongoAdapter.AnyId,

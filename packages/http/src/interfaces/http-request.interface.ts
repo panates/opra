@@ -15,12 +15,20 @@ import type { HttpResponse } from './http-response.interface.js';
 /**
  * HttpRequest represents an incoming HTTP request.
  * It extends NodeIncomingMessage with additional functionality for handling HTTP requests.
+ *
+ * @remarks
+ * The helpers are compatible with the Express request. `ctx.request` of an `HttpContext` is an
+ * `HttpRequest`. {@link HttpRequest.create} turns a Node.js `IncomingMessage` into one by mixing
+ * the helper methods into it.
  */
 export interface HttpRequest extends http.IncomingMessage {
+  /** The response of this request. */
   res: HttpResponse;
 
+  /** The URL path the router is mounted on. Empty when there is none. */
   baseUrl: string;
 
+  /** The request URL as received, before any router changed `url`. */
   originalUrl: string;
 
   /**
@@ -108,14 +116,19 @@ export interface HttpRequest extends http.IncomingMessage {
 
   header(name: string): string | undefined;
 
+  /**
+   * Return request header. Alias of `header()`: the name is case-insensitive, and `Referrer` and
+   * `Referer` are interchangeable.
+   */
   get(name: 'set-cookie'): string[] | undefined;
 
   get(name: string): string | undefined;
 
   /**
    * Check if the given `type(s)` is acceptable, returning
-   * the best match when true, otherwise `undefined`, in which
+   * the best match when true, otherwise `false`, in which
    * case you should respond with 406 "Not Acceptable".
+   * Called with no argument, returns the accepted types in order of preference.
    *
    * The `type` value may be a single mime type string
    * such as "application/json", the extension name
@@ -142,7 +155,7 @@ export interface HttpRequest extends http.IncomingMessage {
    * // Accept: text/*, application/json
    * req.accepts('image/png');
    * req.accepts('png');
-   * // => undefined
+   * // => false
    *
    * // Accept: text/*;q=.5, application/json
    * req.accepts(['html', 'json']);
@@ -199,6 +212,10 @@ export interface HttpRequest extends http.IncomingMessage {
 
   acceptsLanguages(...lang: string[]): string | false;
 
+  /**
+   * Returns the value of the `encoding` parameter of the `Content-Type` header, or `undefined`
+   * when there is none.
+   */
   characterEncoding(): string | undefined;
 
   /**
@@ -229,6 +246,11 @@ export interface HttpRequest extends http.IncomingMessage {
 
   /**
    * Parse Range header field, capping to the given `size`.
+   *
+   * @param size - The size of the resource.
+   * @param options - Parse options.
+   * @returns The ranges, `-1` when they are unsatisfiable, `-2` when the header is malformed, or
+   *   `undefined` when there is no `Range` header.
    */
   range(
     size: number,
@@ -236,20 +258,42 @@ export interface HttpRequest extends http.IncomingMessage {
   ): Ranges | ParseRangeResult | undefined;
 
   /**
-   * Receives and parses the request body.
+   * Receives and parses the request body. The body is read once and cached.
    *
-   * @param options - Optional reader settings.
+   * @remarks
+   * `HttpContext.getBody()` uses it and also decodes the body; prefer that in operation handlers.
+   *
+   * @param options - Optional reader settings: `limit`, the maximum size, and `toFile`, to write
+   *   the body to a temporary file.
    * @returns A promise that resolves to the body content.
    */
   readBody(options?: BodyReader.Options): Promise<string | Buffer | undefined>;
 }
 
+/**
+ * Helpers of {@link HttpRequest}.
+ */
 export namespace HttpRequest {
   /**
    * Creates an HttpRequest instance from various sources.
    *
+   * @remarks
+   * An `HttpRequest` is returned as is. A Node.js `IncomingMessage` gets the helper methods mixed
+   * in and is returned. A plain object is first turned into an `IncomingMessage` with
+   * {@link IncomingMessageHost.create}.
+   *
    * @param instance - The source instance.
-   * @returns The HttpIncoming instance.
+   * @returns The HttpRequest instance.
+   * @throws `TypeError` if `instance` is neither an `IncomingMessage` nor a plain object.
+   *
+   * @example
+   * ```ts
+   * const req = HttpRequest.create({
+   *   method: 'GET',
+   *   url: '/api/Customers',
+   *   headers: { accept: 'application/json' },
+   * });
+   * ```
    */
   export function create(
     instance: http.IncomingMessage | IncomingMessageHost.Initiator,

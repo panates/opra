@@ -7,18 +7,29 @@ import { applyTranslations } from '../common/translate-doc.js';
 import { HttpController } from './http-controller.js';
 import type { HttpOperation } from './http-operation.js';
 
+/**
+ * Types used by {@link HttpApi}.
+ */
 export namespace HttpApi {
-  /** A server/section as *declared*: the schema shape plus an optional,
-   *  never-exported `docKey`. Servers especially need one — their `url` is
-   *  often environment-dependent, so it makes a poor documentation key. */
+  /**
+   * A server/section as *declared*: the schema shape plus an optional,
+   * never-exported `docKey`. Servers especially need one — their `url` is
+   * often environment-dependent, so it makes a poor documentation key.
+   */
   export interface ServerInit extends OpraSchema.HttpServer {
     docKey?: string;
   }
 
+  /**
+   * A section as declared, with an optional, never-exported `docKey`.
+   */
   export interface SectionInit extends OpraSchema.HttpSection {
     docKey?: string;
   }
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments
     extends
       ApiBase.InitArguments,
@@ -29,17 +40,48 @@ export namespace HttpApi {
   }
 }
 
+/**
+ * The HTTP API of a document: the registry of its HTTP controllers.
+ *
+ * @remarks
+ * Get it with `document.httpApi` or `document.getHttpApi()`.
+ */
 export class HttpApi extends ApiBase {
   // noinspection JSUnusedGlobalSymbols
   protected _controllerReverseMap: WeakMap<Type, HttpController | null> =
     new WeakMap();
+  /**
+   * The document that owns the API.
+   */
   declare readonly owner: ApiDocument;
+  /**
+   * Always `'http'`.
+   */
   readonly transport = 'http';
+  /**
+   * The root controllers, keyed by name (case-insensitive).
+   */
   controllers: ResponsiveMap<HttpController> = new ResponsiveMap();
+  /**
+   * The base URL of the API, as declared. It is exported with the schema;
+   * `getFullUrl()` of controllers and operations does not include it.
+   */
   url?: string;
+  /**
+   * The servers the API is served from.
+   */
   servers?: HttpApi.ServerInit[];
+  /**
+   * Sections that group operations in the documentation.
+   */
   sections?: HttpApi.SectionInit[];
 
+  /**
+   * Constructs a new instance. HTTP APIs are created by
+   * `ApiDocumentFactory`.
+   *
+   * @param init - The init arguments.
+   */
   constructor(init: HttpApi.InitArguments) {
     super(init);
     this.url = init.url;
@@ -47,16 +89,52 @@ export class HttpApi extends ApiBase {
     this.sections = init.sections?.map(g => ({ ...g }));
   }
 
+  /**
+   * Finds a controller by its class, searching nested controllers too.
+   *
+   * @param controller - The controller class.
+   * @returns The controller, or `undefined` if not found.
+   */
   findController(controller: Type): HttpController | undefined;
+  /**
+   * Finds a controller by its name, or by a path of names for nested
+   * controllers (`'customers/addresses'`; a leading `/` is ignored). Names
+   * are matched case-insensitively.
+   *
+   * @param resourcePath - The name or name path.
+   * @returns The controller, or `undefined` if not found.
+   */
   findController(resourcePath: string): HttpController | undefined;
   findController(arg0: string | Type): HttpController | undefined {
     return HttpController.prototype.findController.call(this, arg0 as any);
   }
 
+  /**
+   * Finds an operation of a controller.
+   *
+   * @param controller - The controller class.
+   * @param operationName - The operation name.
+   * @returns The operation, or `undefined` if the controller or the
+   *   operation is not found.
+   */
   findOperation(
     controller: Type,
     operationName: string,
   ): HttpOperation | undefined;
+  /**
+   * Finds an operation of a controller.
+   *
+   * @param resourcePath - The controller name or name path (see
+   *   `findController()`).
+   * @param operationName - The operation name.
+   * @returns The operation, or `undefined` if the controller or the
+   *   operation is not found.
+   *
+   * @example
+   * ```ts
+   * const op = document.getHttpApi().findOperation('customers', 'findMany');
+   * ```
+   */
   findOperation(
     resourcePath: string,
     operationName: string,
@@ -73,6 +151,11 @@ export class HttpApi extends ApiBase {
     return 'api';
   }
 
+  /**
+   * Exports the API as a plain schema object, with all controllers.
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.HttpApi {
     const schema = super.toJSON(options);
     const out: OpraSchema.HttpApi = {
@@ -99,10 +182,12 @@ export class HttpApi extends ApiBase {
     return out;
   }
 
-  /** `servers`/`sections` are plain objects rather than document elements,
-   *  so they get their texts through this api's own key plus one container
-   *  level. `docKey` is stripped here — it is an authoring aid, not part of
-   *  the published schema. */
+  /**
+   * `servers`/`sections` are plain objects rather than document elements,
+   * so they get their texts through this api's own key plus one container
+   * level. `docKey` is stripped here — it is an authoring aid, not part of
+   * the published schema.
+   */
   protected exportPlainList<
     T extends { description?: string; docKey?: string },
   >(

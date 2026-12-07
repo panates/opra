@@ -10,6 +10,17 @@ import { setRequestContext } from './opra-request-context.js';
  *
  * NestJS middleware that creates an OPRA context (HttpContext) for each HTTP request
  * and adds it to the request.
+ *
+ * `OpraHttpModule` applies it to all routes automatically. The context is
+ * stored per adapter, and `req.opraContext` holds the active one. In guards,
+ * interceptors and pipes, read it with `getOpraContext(executionContext)`
+ * rather than from `req.opraContext`, which can hold another module's
+ * context when there are several modules.
+ *
+ * After the context is created, the adapter's `createContext` event is
+ * emitted and awaited before the request goes on. If creating the context
+ * or a `createContext` listener fails, the error is passed to `next(error)`
+ * and goes to NestJS's error handling.
  */
 @Injectable()
 export class OpraMiddleware implements NestMiddleware {

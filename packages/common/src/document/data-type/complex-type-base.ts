@@ -13,18 +13,22 @@ import type { ApiField } from './api-field.js';
 import type { ComplexType } from './complex-type.js';
 import { DataType } from './data-type.js';
 
+/**
+ * The pattern one segment of a field path must match: an optional `+` or
+ * `-` sign followed by the field name.
+ */
 export const FIELD_PATH_PATTERN = /^([+-])?([a-z$_][\w.]*)$/i;
 
 /**
- * Type definition of class constructor for ComplexTypeBase
+ * Constructor type of {@link ComplexTypeBase}.
  */
 interface ComplexTypeBaseStatic {
   /**
-   * Class constructor of MappedType
+   * Constructs a new instance.
    *
-   * @param owner -
-   * @param initArgs -
-   * @param context -
+   * @param owner - The element that owns the type.
+   * @param initArgs - The init arguments.
+   * @param context - The init context that collects errors.
    */
   new (
     owner: DocumentElement,
@@ -36,7 +40,8 @@ interface ComplexTypeBaseStatic {
 }
 
 /**
- * Type definition of ComplexTypeBase prototype
+ * The base of the object types `ComplexType`, `MappedType` and `MixinType`.
+ * It holds the fields and the methods that list, find and parse them.
  */
 export interface ComplexTypeBase extends ComplexTypeBaseClass {}
 
@@ -58,12 +63,31 @@ export const ComplexTypeBase = function (
 } as Function as ComplexTypeBaseStatic;
 
 abstract class ComplexTypeBaseClass extends DataType {
+  /**
+   * The class the type was declared with. Decoded objects are created as
+   * instances of it.
+   */
   readonly ctor?: Type;
   declare protected _fields: ResponsiveMap<ApiField>;
+  /**
+   * How fields that are not declared are handled: `true` keeps them as
+   * they are, a `DataType` validates each of them with that type, and
+   * `['error']` or `['error', message]` rejects them. When `false` or
+   * `undefined`, they are dropped.
+   */
   readonly additionalFields?:
     boolean | DataType | ['error'] | ['error', string];
+  /**
+   * The name of the key field (the identifier) of the type.
+   */
   readonly keyField?: OpraSchema.Field.Name;
 
+  /**
+   * Returns the number of fields.
+   *
+   * @param scope - Only fields available in this scope are included; `'*'`
+   *   includes every field regardless of scope.
+   */
   fieldCount(scope?: string): number {
     if (scope === '*') return this._fields.size;
     let count = 0;
@@ -72,6 +96,12 @@ abstract class ComplexTypeBaseClass extends DataType {
     return count;
   }
 
+  /**
+   * Iterates over the fields as `[name, field]` pairs.
+   *
+   * @param scope - Only fields available in this scope are included; `'*'`
+   *   includes every field regardless of scope.
+   */
   fieldEntries(scope?: string): IterableIterator<[string, ApiField]> {
     let iterator: IterableIterator<[string, ApiField]> | undefined =
       this._fields.entries();
@@ -100,6 +130,19 @@ abstract class ComplexTypeBaseClass extends DataType {
     };
   }
 
+  /**
+   * Iterates over the fields.
+   *
+   * @param scope - Only fields available in this scope are included; `'*'`
+   *   includes every field regardless of scope.
+   *
+   * @example
+   * ```ts
+   * for (const field of customerType.fields('public')) {
+   *   console.log(field.name, field.type.name);
+   * }
+   * ```
+   */
   fields(scope?: string): IterableIterator<ApiField> {
     let iterator: IterableIterator<[string, ApiField]> | undefined =
       this.fieldEntries(scope);
@@ -120,6 +163,12 @@ abstract class ComplexTypeBaseClass extends DataType {
     };
   }
 
+  /**
+   * Iterates over the field names.
+   *
+   * @param scope - Only fields available in this scope are included; `'*'`
+   *   includes every field regardless of scope.
+   */
   fieldNames(scope?: string): IterableIterator<string> {
     if (scope === '*') return this._fields.keys();
     let iterator: IterableIterator<[string, ApiField]> | undefined =
@@ -141,6 +190,18 @@ abstract class ComplexTypeBaseClass extends DataType {
     };
   }
 
+  /**
+   * Finds a field by name, or by a dot-separated path into nested complex
+   * fields (`address.city`). Names are matched case-insensitively.
+   *
+   * @param nameOrPath - The field name or path.
+   * @param scope - The field must be available in this scope; `'*'`
+   *   ignores scopes.
+   * @returns The field, or `undefined` if there is no field with that name
+   *   in the scope.
+   * @throws `Error` or `TypeError` if a path segment before the last one
+   *   cannot be resolved.
+   */
   findField(nameOrPath: string, scope?: string | '*'): ApiField | undefined {
     if (nameOrPath.includes('.')) {
       const fieldPath = this.parseFieldPath(nameOrPath, { scope });
@@ -155,6 +216,16 @@ abstract class ComplexTypeBaseClass extends DataType {
     if (field && field.inScope(scope)) return field.forScope(scope);
   }
 
+  /**
+   * Returns a field by name or dot-separated path, like `findField()`, but
+   * throws when it is not found.
+   *
+   * @param nameOrPath - The field name or path.
+   * @param scope - The field must be available in this scope.
+   * @returns The field.
+   * @throws `Error` if the field does not exist or is not available in the
+   *   scope.
+   */
   getField(nameOrPath: string, scope?: string): ApiField {
     const field = this.findField(nameOrPath, '*');
     if (field && !field.inScope(scope))
@@ -167,6 +238,29 @@ abstract class ComplexTypeBaseClass extends DataType {
     return field.forScope(scope);
   }
 
+  /**
+   * Parses a dot-separated field path and resolves each segment to its
+   * field and data type.
+   *
+   * @param fieldPath - The path, such as `address.city`. A segment can
+   *   start with a `+` or `-` sign.
+   * @param options - `allowSigns`: `'first'` keeps the sign of the first
+   *   segment only, `'each'` keeps the sign of every segment; otherwise
+   *   signs are dropped. `scope`: fields must be available in this scope.
+   * @returns One item per segment.
+   * @throws `TypeError` if a segment is not a valid name or a non-complex
+   *   field has child segments.
+   * @throws `Error` if a field is unknown and the type does not accept
+   *   additional fields.
+   *
+   * @example
+   * ```ts
+   * const path = customerType.parseFieldPath('-address.city', {
+   *   allowSigns: 'first',
+   * });
+   * // [{ fieldName: 'address', sign: '-', ... }, { fieldName: 'city', ... }]
+   * ```
+   */
   parseFieldPath(
     fieldPath: string,
     options?: {
@@ -237,6 +331,15 @@ abstract class ComplexTypeBaseClass extends DataType {
     return out;
   }
 
+  /**
+   * Parses a field path and returns it with each name written as declared
+   * (the declared case), keeping the signs allowed by `allowSigns`.
+   *
+   * @param fieldPath - The path, such as `Address.CITY`.
+   * @param options - The same options as `parseFieldPath()`.
+   * @returns The normalized path, such as `address.city`.
+   * @throws The errors `parseFieldPath()` throws.
+   */
   normalizeFieldPath(
     fieldPath: string,
     options?: {
@@ -249,6 +352,25 @@ abstract class ComplexTypeBaseClass extends DataType {
       .join('.');
   }
 
+  /**
+   * Generates a valgen validator for objects of this type. Each field is
+   * converted by its own codec; required fields must be present unless
+   * `options.partial` is set.
+   *
+   * @param codec - `'decode'` for incoming data (input), `'encode'` for
+   *   outgoing data (output).
+   * @param options - Codec options.
+   * @returns The validator.
+   *
+   * @example
+   * ```ts
+   * const decode = customerType.generateCodec('decode', {
+   *   partial: true,
+   *   ignoreReadonlyFields: true,
+   * });
+   * const customer = decode(input); // throws on invalid input
+   * ```
+   */
   generateCodec(
     codec: 'encode' | 'decode',
     options?: DataType.GenerateCodecOptions,
@@ -296,6 +418,12 @@ abstract class ComplexTypeBaseClass extends DataType {
     return fn;
   }
 
+  /**
+   * Builds the valgen object schema with one rule per field.
+   *
+   * @param codec - `'decode'` or `'encode'`.
+   * @param context - The codec options and generation state.
+   */
   protected _generateSchema(
     codec: 'encode' | 'decode',
     context: GenerateCodecContext,

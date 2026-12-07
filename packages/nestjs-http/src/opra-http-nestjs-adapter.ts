@@ -44,6 +44,25 @@ import { getRequestContext, setActiveContext } from './opra-request-context.js';
  * HTTP adapter used to integrate OPRA APIs with the NestJS framework.
  * This adapter converts OPRA controllers into NestJS controllers and
  * exports the OPRA documentation ($schema).
+ *
+ * You do not create it yourself: `OpraHttpModule` creates it and registers
+ * it as a provider (under the module's `token`, by default this class).
+ *
+ * For every OPRA `HttpController` it generates a NestJS controller class
+ * that extends it, so NestJS guards, interceptors and filters on the OPRA
+ * controller still apply. For a child controller it also copies the metadata
+ * of its parent controllers with `OpraNestUtils.copyDecoratorMetadata`. It
+ * also adds a root controller
+ * with these routes under `basePath`:
+ *
+ * - `POST $bundle`: batch requests, always.
+ * - `GET $schema`: the native OPRA schema, when `schema` is on (the default).
+ * - `GET $openapi`: the OpenAPI document, when `openapi` is on.
+ * - `$docs` (or the path set in `apiUi`): the reference page, when `apiUi`
+ *   is on, with the documentation studio when `enableStudio` is also on.
+ *
+ * On Fastify, set the module's `platform` option to `'fastify'`; the
+ * default is `'express'`.
  */
 export class OpraHttpNestjsAdapter extends HttpAdapter {
   /** List of controller classes to be registered with NestJS */

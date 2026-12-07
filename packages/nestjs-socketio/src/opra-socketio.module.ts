@@ -7,11 +7,19 @@ import { OpraSocketioCoreModule } from './opra-socketio-core.module.js';
 export namespace OpraSocketioModule {
   /**
    * Synchronous configuration options for OpraSocketioModule.
+   *
+   * `controllers` takes OPRA WebSocket controller classes. They are registered as
+   * NestJS controllers, so they can use dependency injection, guards and
+   * interceptors.
    */
   export interface ModuleOptions extends BaseModuleOptions, ApiConfig {}
 
   /**
    * Asynchronous configuration options for OpraSocketioModule.
+   *
+   * `controllers` takes OPRA WebSocket controller classes. Give it here, next to
+   * `useFactory`: it is not read from the factory result, which holds only
+   * the `ApiConfig` part.
    */
   export interface AsyncModuleOptions extends BaseModuleOptions {
     /** Providers to be injected into the factory function */
@@ -29,9 +37,16 @@ export namespace OpraSocketioModule {
   > {
     /** Custom token for the module */
     token?: any;
-    /** Port the Socket.io server will listen on */
+    /** Port the Socket.io server listens on. When it is not set, or is the
+     *  port of the NestJS HTTP server, Socket.io is attached to that HTTP
+     *  server. Otherwise it listens on its own port.
+     *
+     *  With `forRootAsync`, it is read from the `useFactory` result, not from
+     *  these options. */
     port?: number;
-    /** Socket.io server options */
+    /** Socket.io server options, such as `cors`, `path` and `transports`.
+     *  With `forRootAsync`, they are read from the `useFactory` result, not
+     *  from these options. */
     serverOptions?: Partial<socketio.ServerOptions>;
     /** Interceptor list for the Socket.io adapter */
     interceptors?: (
@@ -52,7 +67,10 @@ export namespace OpraSocketioModule {
     name: string;
     /** API description */
     description?: string;
-    /** API scope */
+    /**
+     * Validation scope used to decode and encode messages. Fields and types
+     * outside this scope are left out. No scope is applied when not set.
+     */
     scope?: string;
     /** Logger to be used */
     logger?: Logger;
@@ -71,6 +89,24 @@ export class OpraSocketioModule {
    *
    * @param init - Module configuration options.
    * @returns NestJS dynamic module.
+   *
+   * @example
+   * ```ts
+   * import { Module } from '@nestjs/common';
+   * import { OpraSocketioModule } from '@opra/nestjs-socketio';
+   * import { NotificationsController } from './controllers/notifications.controller.js';
+   *
+   * @Module({
+   *   imports: [
+   *     OpraSocketioModule.forRoot({
+   *       name: 'NotificationsApi',
+   *       port: 3001,
+   *       controllers: [NotificationsController],
+   *     }),
+   *   ],
+   * })
+   * export class AppModule {}
+   * ```
    */
   static forRoot(init: OpraSocketioModule.ModuleOptions): DynamicModule {
     return {
@@ -84,6 +120,21 @@ export class OpraSocketioModule {
    *
    * @param options - Asynchronous module configuration options.
    * @returns NestJS dynamic module.
+   * @throws `Error` if `useFactory` is not given.
+   *
+   * @example
+   * ```ts
+   * import { ConfigModule, ConfigService } from '@nestjs/config';
+   *
+   * OpraSocketioModule.forRootAsync({
+   *   imports: [ConfigModule],
+   *   inject: [ConfigService],
+   *   controllers: [NotificationsController],
+   *   useFactory: (config: ConfigService) => ({
+   *     name: config.get('API_NAME'),
+   *   }),
+   * });
+   * ```
    */
   static forRootAsync(
     options: OpraSocketioModule.AsyncModuleOptions,

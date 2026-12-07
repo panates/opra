@@ -22,7 +22,9 @@ export namespace MongoEntityService {
    */
   export interface CommandInfo extends MongoService.CommandInfo {}
 
-  /* Options for the `create` operation. */
+  /**
+   * Options for the `create` operation.
+   */
   export interface CreateOptions extends MongoService.CreateOptions {}
 
   /**
@@ -75,7 +77,10 @@ export namespace MongoEntityService {
    * @typeParam T - The type of the document.
    */
   export interface FindManyOptions<T> extends MongoService.FindManyOptions<T> {
-    /* Whether to skip decoding of the result items. */
+    /**
+     * When `true`, the records are returned as raw MongoDB documents, without decoding them
+     * through the data type.
+     */
     noDecode?: boolean;
   }
 
@@ -94,7 +99,12 @@ export namespace MongoEntityService {
   export interface UpdateOneOptions<
     T,
   > extends MongoService.UpdateOneOptions<T> {
-    /* Array fields to initialize if they don't exist. */
+    /**
+     * Paths of array fields that `updateOnly` sets to an empty array (`[]`) before the
+     * update when they are missing or `null`, so that array filters can target them. The
+     * service fills it from the patch for arrays of nested entities. `update` does not
+     * read it.
+     */
     initArrayFields?: string[];
   }
 
@@ -106,21 +116,36 @@ export namespace MongoEntityService {
   export interface UpdateManyOptions<
     T,
   > extends MongoService.UpdateManyOptions<T> {
-    /* Array fields to initialize if they don't exist. */
+    /**
+     * Paths of array fields that are set to an empty array (`[]`) in every matching record
+     * before the update when they are missing or `null`, so that array filters can target
+     * them. The service fills it from the patch for arrays of nested entities.
+     */
     initArrayFields?: string[];
   }
 
-  /* Command interface for the `create` operation. */
+  /**
+   * Command information of the `create` and `createOnly` operations.
+   *
+   * @typeParam T - The type of the document.
+   */
   export interface CreateCommand<T> extends StrictOmit<
     CommandInfo,
     'documentId' | 'nestedId' | 'input'
   > {
     crud: 'create';
+    /**
+     * The document to insert. Its `_id` is set before the hooks run.
+     */
     input: PartialDTO<T>;
     options?: CreateOptions;
   }
 
-  /* Command interface for the `count` operation. */
+  /**
+   * Command information of the `count` operation.
+   *
+   * @typeParam T - The type of the document.
+   */
   export interface CountCommand<T> extends StrictOmit<
     CommandInfo,
     'documentId' | 'nestedId' | 'input'
@@ -129,6 +154,12 @@ export namespace MongoEntityService {
     options?: CountOptions<T>;
   }
 
+  /**
+   * Command information of the `delete` and `deleteMany` operations. `byId` tells them
+   * apart.
+   *
+   * @typeParam T - The type of the document.
+   */
   export interface DeleteCommand<T> extends StrictOmit<
     CommandInfo,
     'nestedId' | 'input'
@@ -137,15 +168,28 @@ export namespace MongoEntityService {
     options?: DeleteOptions<T>;
   }
 
+  /**
+   * Command information of the `distinct` operation.
+   *
+   * @typeParam T - The type of the document.
+   */
   export interface DistinctCommand<T> extends StrictOmit<
     CommandInfo,
     'documentId' | 'nestedId' | 'input'
   > {
     crud: 'read';
+    /**
+     * The field whose distinct values are returned.
+     */
     field: string;
     options?: DistinctOptions<T>;
   }
 
+  /**
+   * Command information of the `exists` operation.
+   *
+   * @typeParam T - The type of the document.
+   */
   export interface ExistsCommand<T> extends StrictOmit<
     CommandInfo,
     'nestedId' | 'input'
@@ -154,6 +198,11 @@ export namespace MongoEntityService {
     options?: ExistsOptions<T>;
   }
 
+  /**
+   * Command information of the `findOne` and `findById` operations.
+   *
+   * @typeParam T - The type of the document.
+   */
   export interface FindOneCommand<T> extends StrictOmit<
     CommandInfo,
     'nestedId' | 'input'
@@ -162,6 +211,11 @@ export namespace MongoEntityService {
     options?: FindOneOptions<T>;
   }
 
+  /**
+   * Command information of the `findMany` and `findManyWithCount` operations.
+   *
+   * @typeParam T - The type of the document.
+   */
   export interface FindManyCommand<T> extends StrictOmit<
     CommandInfo,
     'nestedId' | 'input'
@@ -170,26 +224,61 @@ export namespace MongoEntityService {
     options?: FindManyOptions<T>;
   }
 
+  /**
+   * Command information of the `update` and `updateOnly` operations.
+   *
+   * @remarks
+   * Exactly one of `input` and `inputRaw` must be set. Setting both throws a `TypeError`.
+   *
+   * @typeParam T - The type of the document.
+   */
   export interface UpdateOneCommand<T> extends StrictOmit<
     CommandInfo,
     'nestedId'
   > {
     crud: 'update';
+    /**
+     * The patch, which the service validates and turns into a MongoDB update. Not set
+     * when `inputRaw` is.
+     */
     input?: MongoPatchDTO<T>;
+    /**
+     * A MongoDB update filter or pipeline, used as is. Not set when `input` is.
+     */
     inputRaw?: mongodb.UpdateFilter<T>;
     options?: UpdateOneOptions<T>;
   }
 
+  /**
+   * Command information of the `updateMany` operation.
+   *
+   * @remarks
+   * Exactly one of `input` and `inputRaw` must be set. Setting both throws a `TypeError`.
+   *
+   * @typeParam T - The type of the document.
+   */
   export interface UpdateManyCommand<T> extends StrictOmit<
     CommandInfo,
     'nestedId'
   > {
     crud: 'update';
+    /**
+     * The patch, which the service validates and turns into a MongoDB update. Not set
+     * when `inputRaw` is.
+     */
     input?: MongoPatchDTO<T>;
+    /**
+     * A MongoDB update filter or pipeline, used as is. Not set when `input` is.
+     */
     inputRaw?: mongodb.UpdateFilter<T>;
     options?: UpdateManyOptions<T>;
   }
 
+  /**
+   * Command information of the `replace` operation.
+   *
+   * @typeParam T - The type of the document.
+   */
   export interface ReplaceCommand<T> extends StrictOmit<
     CommandInfo,
     'nestedId'
@@ -201,6 +290,13 @@ export namespace MongoEntityService {
 }
 
 /**
+ * Base class for MongoDB services that work on whole documents of a collection.
+ *
+ * @remarks
+ * It implements the protected database operations (`_create`, `_findMany`, `_update`
+ * and the others) and the before and after hooks that {@link MongoCollectionService}
+ * and {@link MongoSingletonService} build their public methods on.
+ *
  * @typeParam T - The type of the documents in the collection
  */
 export class MongoEntityService<
@@ -795,6 +891,16 @@ export class MongoEntityService<
     }
   }
 
+  /**
+   * Called before a `create` or `createOnly` operation. The base implementation does nothing; override it to validate or
+   * change the command, or throw to cancel the operation.
+   *
+   * @remarks
+   * It runs inside the interceptor chain, after the interceptors and before the service
+   * document filter is applied and the database command runs.
+   *
+   * @param command - The command information.
+   */
   protected async _beforeCreate(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoEntityService.CreateCommand<T>,
@@ -802,6 +908,16 @@ export class MongoEntityService<
     // Do nothing
   }
 
+  /**
+   * Called before a `delete` operation. The base implementation does nothing; override it to validate or
+   * change the command, or throw to cancel the operation.
+   *
+   * @remarks
+   * It runs inside the interceptor chain, after the interceptors and before the service
+   * document filter is applied and the database command runs.
+   *
+   * @param command - The command information.
+   */
   protected async _beforeDelete(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoEntityService.DeleteCommand<T>,
@@ -809,6 +925,16 @@ export class MongoEntityService<
     // Do nothing
   }
 
+  /**
+   * Called before a `deleteMany` operation. The base implementation does nothing; override it to validate or
+   * change the command, or throw to cancel the operation.
+   *
+   * @remarks
+   * It runs inside the interceptor chain, after the interceptors and before the service
+   * document filter is applied and the database command runs.
+   *
+   * @param command - The command information.
+   */
   protected async _beforeDeleteMany(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoEntityService.DeleteCommand<T>,
@@ -816,6 +942,16 @@ export class MongoEntityService<
     // Do nothing
   }
 
+  /**
+   * Called before a `replace` operation. The base implementation does nothing; override it to validate or
+   * change the command, or throw to cancel the operation.
+   *
+   * @remarks
+   * It runs inside the interceptor chain, after the interceptors and before the service
+   * document filter is applied and the database command runs.
+   *
+   * @param command - The command information.
+   */
   protected async _beforeReplace(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoEntityService.ReplaceCommand<T>,
@@ -823,6 +959,16 @@ export class MongoEntityService<
     // Do nothing
   }
 
+  /**
+   * Called before an `update` or `updateOnly` operation. The base implementation does nothing; override it to validate or
+   * change the command, or throw to cancel the operation.
+   *
+   * @remarks
+   * It runs inside the interceptor chain, after the interceptors and before the service
+   * document filter is applied and the database command runs.
+   *
+   * @param command - The command information.
+   */
   protected async _beforeUpdate(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoEntityService.UpdateOneCommand<T>,
@@ -830,6 +976,16 @@ export class MongoEntityService<
     // Do nothing
   }
 
+  /**
+   * Called before an `updateMany` operation. The base implementation does nothing; override it to validate or
+   * change the command, or throw to cancel the operation.
+   *
+   * @remarks
+   * It runs inside the interceptor chain, after the interceptors and before the service
+   * document filter is applied and the database command runs.
+   *
+   * @param command - The command information.
+   */
   protected async _beforeUpdateMany(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoEntityService.UpdateManyCommand<T>,
@@ -837,6 +993,17 @@ export class MongoEntityService<
     // Do nothing
   }
 
+  /**
+   * Called after a `create` or `createOnly` operation succeeds. The base implementation does nothing; override it to
+   * react to the change.
+   *
+   * @remarks
+   * It runs after the interceptors have returned. It is not called when the operation
+   * throws.
+   *
+   * @param command - The command information.
+   * @param result - The created document.
+   */
   protected async _afterCreate(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoEntityService.CreateCommand<T>,
@@ -846,6 +1013,17 @@ export class MongoEntityService<
     // Do nothing
   }
 
+  /**
+   * Called after a `replace` operation succeeds. The base implementation does nothing; override it to
+   * react to the change.
+   *
+   * @remarks
+   * It runs after the interceptors have returned. It is not called when the operation
+   * throws.
+   *
+   * @param command - The command information.
+   * @param result - The replaced document, or `undefined` if no document matched.
+   */
   protected async _afterReplace(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoEntityService.ReplaceCommand<T>,
@@ -855,6 +1033,17 @@ export class MongoEntityService<
     // Do nothing
   }
 
+  /**
+   * Called after a `delete` operation succeeds. The base implementation does nothing; override it to
+   * react to the change.
+   *
+   * @remarks
+   * It runs after the interceptors have returned. It is not called when the operation
+   * throws.
+   *
+   * @param command - The command information.
+   * @param affected - The number of deleted documents.
+   */
   protected async _afterDelete(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoEntityService.DeleteCommand<T>,
@@ -864,6 +1053,17 @@ export class MongoEntityService<
     // Do nothing
   }
 
+  /**
+   * Called after a `deleteMany` operation succeeds. The base implementation does nothing; override it to
+   * react to the change.
+   *
+   * @remarks
+   * It runs after the interceptors have returned. It is not called when the operation
+   * throws.
+   *
+   * @param command - The command information.
+   * @param affected - The number of deleted documents.
+   */
   protected async _afterDeleteMany(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoEntityService.DeleteCommand<T>,
@@ -873,6 +1073,18 @@ export class MongoEntityService<
     // Do nothing
   }
 
+  /**
+   * Called after an `update` or `updateOnly` operation succeeds. The base implementation does nothing; override it to
+   * react to the change.
+   *
+   * @remarks
+   * It runs after the interceptors have returned. It is not called when the operation
+   * throws.
+   *
+   * @param command - The command information.
+   * @param result - The updated document from `update`, or the number of matched documents
+   *   from `updateOnly`.
+   */
   protected async _afterUpdate(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoEntityService.UpdateOneCommand<T>,
@@ -882,6 +1094,17 @@ export class MongoEntityService<
     // Do nothing
   }
 
+  /**
+   * Called after an `updateMany` operation succeeds. The base implementation does nothing; override it to
+   * react to the change.
+   *
+   * @remarks
+   * It runs after the interceptors have returned. It is not called when the operation
+   * throws.
+   *
+   * @param command - The command information.
+   * @param affected - The number of matched documents.
+   */
   protected async _afterUpdateMany(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoEntityService.UpdateManyCommand<T>,

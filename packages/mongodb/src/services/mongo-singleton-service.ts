@@ -17,6 +17,8 @@ export namespace MongoSingletonService {
   export interface Options extends MongoEntityService.Options {
     /**
      * The unique identifier for the singleton record.
+     *
+     * @defaultValue `new ObjectId('655608925cad472b75fc6485')`
      */
     _id?: MongoAdapter.AnyId;
   }
@@ -124,11 +126,13 @@ export class MongoSingletonService<
   }
 
   /**
-   * Creates the document in the database.
+   * Creates the document in the database without reading it back.
    *
-   * @param input - The partial input to create the document with.
-   * @param options - The options for creating the document.
-   * @returns A promise that resolves to the created document.
+   * @param input - The partial input to create the document with. Its `_id` is set to the
+   *   singleton id.
+   * @param options - The options for creating the document. `projection` is not used.
+   * @returns A promise that resolves to the document as it was written, after input
+   *   validation.
    * @throws {@link Error} Throws an error if an unknown error occurs while creating the document.
    */
   async createOnly(
@@ -310,12 +314,13 @@ export class MongoSingletonService<
   }
 
   /**
-   * Updates a document in the MongoDB collection
+   * Updates the document without reading it back.
    *
-   * @param input - The partial input to update the document.
+   * @param input - The patch to apply to the document.
    * @param options - The update options.
    *
-   * @returns A promise that resolves to the updated document or undefined if not found.
+   * @returns A promise that resolves to the number of matched documents (0 or 1), whether
+   *   or not they were changed.
    */
   async updateOnly(
     input: MongoPatchDTO<T> | UpdateFilter<T>,

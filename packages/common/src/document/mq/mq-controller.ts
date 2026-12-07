@@ -20,7 +20,13 @@ import type { MQApi } from './mq-api.js';
 import type { MQHeader } from './mq-header.js';
 import type { MQOperation } from './mq-operation.js';
 
+/**
+ * Types used by {@link MQController}.
+ */
 export namespace MQController {
+  /**
+   * Metadata of a controller, as stored by the `MQController()` decorator.
+   */
   export interface Metadata extends Pick<
     OpraSchema.MQController,
     'description'
@@ -31,12 +37,21 @@ export namespace MQController {
     headers?: MQHeader.Metadata[];
   }
 
+  /**
+   * Options of the `MQController()` decorator.
+   */
   export interface Options extends Partial<
     Pick<OpraSchema.MQController, 'description'>
   > {
+    /**
+     * The controller name.
+     */
     name?: string;
   }
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       instance?: object;
@@ -47,13 +62,17 @@ export namespace MQController {
 }
 
 /**
- * Type definition for MQController
+ * The static side of {@link MQController}: its constructor and its use as a
+ * class decorator.
  */
 export interface MQControllerStatic extends MQControllerDecoratorFactory {
   /**
-   * Class constructor of MQController
-   * @param owner -
-   * @param args -
+   * Constructs a new instance. Controllers are created by
+   * `ApiDocumentFactory` while a document is built.
+   *
+   * @param owner - The API or the parent controller.
+   * @param args - The init arguments.
+   * @throws `TypeError` if the name is not a valid identifier.
    */
   new (
     owner: MQApi | MQController,
@@ -64,13 +83,15 @@ export interface MQControllerStatic extends MQControllerDecoratorFactory {
 }
 
 /**
- * Type definition of MQController prototype
+ * A message queue controller: a group of operations that share headers and
+ * local data types.
+ *
+ * @remarks
+ * Declare a controller by decorating a class with `MQController()`. At run
+ * time, get it from `document.getMqApi().findController()`.
  */
 export interface MQController extends MQControllerClass {}
 
-/**
- * MQController
- */
 export const MQController = function (
   this: MQController | void,
   ...args: any[]
@@ -105,16 +126,53 @@ class MQControllerClass extends DocumentElement {
   }
 
   declare protected _controllerReverseMap: WeakMap<Type, MQController | null>;
+  /**
+   * Always `'MQController'`.
+   */
   declare readonly kind: OpraSchema.MQController.Kind;
+  /**
+   * The controller name.
+   */
   declare readonly name: string;
+  /**
+   * A description of the controller.
+   */
   declare description?: string;
+  /**
+   * Not used by message queue controllers; it is never set.
+   */
   declare path: string;
+  /**
+   * The controller instance whose methods handle the operations. It is set
+   * by the platform adapter.
+   */
   declare instance?: any;
+  /**
+   * The decorated controller class.
+   */
   declare ctor?: Type;
+  /**
+   * Headers shared by all operations of the controller.
+   */
   declare headers: MQHeader[];
+  /**
+   * The operations, keyed by name (case-insensitive).
+   */
   declare operations: ResponsiveMap<MQOperation>;
+  /**
+   * The data types declared locally on this controller.
+   */
   declare types: DataTypeMap;
 
+  /**
+   * Finds a header declared on this controller, or on a parent
+   * `MQController`. String names are matched case-insensitively; a header
+   * with a `RegExp` name matches every name the pattern accepts.
+   *
+   * @param paramName - The header name.
+   * @param location - Not used as a filter.
+   * @returns The header, or `undefined` if not found.
+   */
   findHeader(
     paramName: string,
     location?: OpraSchema.HttpParameterLocation,
@@ -137,6 +195,12 @@ class MQControllerClass extends DocumentElement {
     return `[MQController ${this.name}]`;
   }
 
+  /**
+   * Exports the controller as a plain schema object, with its operations,
+   * types and headers.
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.MQController {
     const out = applyTranslations(
       this,

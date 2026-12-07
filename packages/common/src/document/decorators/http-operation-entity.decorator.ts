@@ -131,19 +131,68 @@ declare module '../http/http-operation.js' {
       }
 
       /* DeleteMany */
+      /**
+       * Options of the `Filter()` method of the entity operation
+       * decorators.
+       */
       export interface FilterOptions {
+        /**
+         * The field name in the data source the filter is applied to, when
+         * it differs from the API field name.
+         */
         mappedField?: string;
+        /**
+         * The allowed comparison operators.
+         *
+         * @defaultValue `['=', '!=']`
+         */
         operators?: OpraFilter.ComparisonOperator[];
+        /**
+         * A note about the filter, written to the exported schema.
+         */
         notes?: string;
+        /**
+         * Called by the data adapter for each comparison on this field. It
+         * receives the field, the value, the operator and the adapter name
+         * (such as `'mongodb'`); a truthy return value is used in place of
+         * the comparison the adapter would build.
+         */
         prepare?: (args: OpraFilter.ComparisonExpression.PrepareArgs) => any;
       }
 
       export interface DeleteManyDecorator extends HttpOperationDecorator {
+        /**
+         * Allows filtering by a field through the `filter` query parameter.
+         * Filtering by a field that was not allowed, or with an operator
+         * that was not allowed, is rejected.
+         *
+         * @param field - The field path. `field:mappedField` maps the field
+         *   to another field name in the data source.
+         * @param operators - The allowed comparison operators, as an array
+         *   or a comma-separated string. Defaults to `=` and `!=`.
+         *
+         * @example
+         * ```ts
+         * @(HttpOperation.Entity.FindMany(Customer)
+         *   .Filter('_id', '=, !=, >, <, >=, <=, in, !in')
+         *   .Filter('givenName', ['=', '!=', 'like', '!like'])
+         *   .Filter('countryCode:address.countryCode'))
+         * async findMany(context: HttpContext) {}
+         * ```
+         */
         Filter(
           field: string,
           operators?: OpraFilter.ComparisonOperator[] | string,
         ): this;
 
+        /**
+         * Allows filtering by a field through the `filter` query parameter,
+         * with detailed options.
+         *
+         * @param field - The field path. `field:mappedField` maps the field
+         *   to another field name in the data source.
+         * @param options - The filter options.
+         */
         Filter(field: string, options?: FilterOptions): this;
       }
 
@@ -156,10 +205,33 @@ declare module '../http/http-operation.js' {
 
       /* FindMany */
       export interface FindManyDecorator extends HttpOperationDecorator {
+        /**
+         * Declares the fields results can be sorted by, through the `sort`
+         * query parameter (a comma-separated list; a `-` prefix sorts
+         * descending). Other fields are rejected.
+         *
+         * @param fields - The field paths. A `+` prefix allows only
+         *   ascending, a `-` prefix only descending order. `field:mapped`
+         *   maps the field to another field name in the data source.
+         *
+         * @example
+         * ```ts
+         * @(HttpOperation.Entity.FindMany(Customer)
+         *   .SortFields('_id', 'givenName', 'familyName', '+birthDate')
+         *   .DefaultSort('givenName'))
+         * async findMany(context: HttpContext) {}
+         * ```
+         */
         SortFields(
           ...fields: OpraSchema.Field.QualifiedName[]
         ): FindManyDecorator;
 
+        /**
+         * Declares the fields results can be sorted by, with a map from the
+         * API field name to the field name in the data source.
+         *
+         * @param fieldsMap - The map of field names.
+         */
         SortFields(
           fieldsMap: Record<
             OpraSchema.Field.QualifiedName,
@@ -167,15 +239,48 @@ declare module '../http/http-operation.js' {
           >,
         ): FindManyDecorator;
 
+        /**
+         * Sets the sort order used when the request has no `sort`
+         * parameter.
+         *
+         * @param fields - The field paths; a `-` prefix sorts descending.
+         */
         DefaultSort(
           ...fields: OpraSchema.Field.QualifiedName[]
         ): FindManyDecorator;
 
+        /**
+         * Allows filtering by a field through the `filter` query parameter.
+         * Filtering by a field that was not allowed, or with an operator
+         * that was not allowed, is rejected.
+         *
+         * @param field - The field path. `field:mappedField` maps the field
+         *   to another field name in the data source.
+         * @param operators - The allowed comparison operators, as an array
+         *   or a comma-separated string. Defaults to `=` and `!=`.
+         *
+         * @example
+         * ```ts
+         * @(HttpOperation.Entity.FindMany(Customer)
+         *   .Filter('_id', '=, !=, >, <, >=, <=, in, !in')
+         *   .Filter('givenName', ['=', '!=', 'like', '!like'])
+         *   .Filter('countryCode:address.countryCode'))
+         * async findMany(context: HttpContext) {}
+         * ```
+         */
         Filter(
           field: OpraSchema.Field.QualifiedName,
           operators?: OpraFilter.ComparisonOperator[] | string,
         ): this;
 
+        /**
+         * Allows filtering by a field through the `filter` query parameter,
+         * with detailed options.
+         *
+         * @param field - The field path. `field:mappedField` maps the field
+         *   to another field name in the data source.
+         * @param options - The filter options.
+         */
         Filter(field: string, options?: FilterOptions): this;
       }
 
@@ -235,11 +340,38 @@ declare module '../http/http-operation.js' {
             | TypeThunkAsync,
         ): this;
 
+        /**
+         * Allows filtering by a field through the `filter` query parameter.
+         * Filtering by a field that was not allowed, or with an operator
+         * that was not allowed, is rejected.
+         *
+         * @param field - The field path. `field:mappedField` maps the field
+         *   to another field name in the data source.
+         * @param operators - The allowed comparison operators, as an array
+         *   or a comma-separated string. Defaults to `=` and `!=`.
+         *
+         * @example
+         * ```ts
+         * @(HttpOperation.Entity.FindMany(Customer)
+         *   .Filter('_id', '=, !=, >, <, >=, <=, in, !in')
+         *   .Filter('givenName', ['=', '!=', 'like', '!like'])
+         *   .Filter('countryCode:address.countryCode'))
+         * async findMany(context: HttpContext) {}
+         * ```
+         */
         Filter(
           field: OpraSchema.Field.QualifiedName,
           operators?: OpraFilter.ComparisonOperator[] | string,
         ): this;
 
+        /**
+         * Allows filtering by a field through the `filter` query parameter,
+         * with detailed options.
+         *
+         * @param field - The field path. `field:mappedField` maps the field
+         *   to another field name in the data source.
+         * @param options - The filter options.
+         */
         Filter(field: string, options?: FilterOptions): this;
       }
 
@@ -261,11 +393,38 @@ declare module '../http/http-operation.js' {
 
       /* UpdateMany */
       export interface UpdateManyDecorator extends HttpOperationDecorator {
+        /**
+         * Allows filtering by a field through the `filter` query parameter.
+         * Filtering by a field that was not allowed, or with an operator
+         * that was not allowed, is rejected.
+         *
+         * @param field - The field path. `field:mappedField` maps the field
+         *   to another field name in the data source.
+         * @param operators - The allowed comparison operators, as an array
+         *   or a comma-separated string. Defaults to `=` and `!=`.
+         *
+         * @example
+         * ```ts
+         * @(HttpOperation.Entity.FindMany(Customer)
+         *   .Filter('_id', '=, !=, >, <, >=, <=, in, !in')
+         *   .Filter('givenName', ['=', '!=', 'like', '!like'])
+         *   .Filter('countryCode:address.countryCode'))
+         * async findMany(context: HttpContext) {}
+         * ```
+         */
         Filter(
           field: OpraSchema.Field.QualifiedName,
           operators?: OpraFilter.ComparisonOperator[] | string,
         ): this;
 
+        /**
+         * Allows filtering by a field through the `filter` query parameter,
+         * with detailed options.
+         *
+         * @param field - The field path. `field:mappedField` maps the field
+         *   to another field name in the data source.
+         * @param options - The filter options.
+         */
         Filter(field: string, options?: FilterOptions): this;
       }
 

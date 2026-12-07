@@ -22,11 +22,44 @@ import { HttpResponse } from './interfaces/http-response.interface.js';
 /**
  * ExpressAdapter is a platform adapter for the Express.js framework.
  * It integrates Opra with Express applications and routers.
+ *
+ * @remarks
+ * The adapter mounts a router at `basePath` with these routes:
+ *
+ * - `GET $schema`: the document schema, while `Options.schema` is on (the default).
+ * - `GET $openapi`: the OpenAPI document, while `Options.openapi` is on.
+ * - `$docs` (or `apiUi.path`): the API reference page, while `Options.apiUi` is on.
+ * - `POST $bundle`: batch requests, always. See `HttpAdapter.handleBundle()`.
+ * - One route for each operation of each controller.
+ * - A last route that answers `404 Not Found` for any other path under `basePath`.
  */
 export class ExpressAdapter extends HttpAdapter {
+  /**
+   * The Express application passed to the constructor.
+   */
   readonly app: Application;
   protected _controllerInstances = new Map<HttpController, any>();
 
+  /**
+   * Creates the adapter, creates the controller instances and mounts the routes on `app`.
+   *
+   * @param app - The Express application.
+   * @param document - The API document. Its `api` must be an `HttpApi`.
+   * @param options - Options for the adapter.
+   * @throws `TypeError` if the document does not expose an HTTP API.
+   *
+   * @example
+   * ```ts
+   * import express from 'express';
+   * import { ExpressAdapter } from '@opra/http';
+   *
+   * const app = express();
+   * const adapter = new ExpressAdapter(app, document, {
+   *   basePath: '/api',
+   *   scope: 'public',
+   * });
+   * ```
+   */
   constructor(
     app: Application,
     document: ApiDocument,
@@ -41,14 +74,26 @@ export class ExpressAdapter extends HttpAdapter {
     this._initRouter();
   }
 
+  /**
+   * The platform name. Always `'express'`.
+   */
   get platform(): string {
     return 'express';
   }
 
   /**
-   * Closes the adapter and performs cleanup.
+   * Closes the adapter and releases the controller instances it created. Call it during a
+   * graceful shutdown.
    *
    * @returns A promise that resolves when the adapter is closed.
+   *
+   * @example
+   * ```ts
+   * process.on('SIGTERM', async () => {
+   *   await adapter.close();
+   *   process.exit(0);
+   * });
+   * ```
    */
   async close() {
     const processInstance = async (controller: HttpController) => {
@@ -65,16 +110,26 @@ export class ExpressAdapter extends HttpAdapter {
   }
 
   /**
-   * Retrieves a controller instance by its path.
+   * Retrieves a controller instance by its path, for example in tests or middleware.
    *
-   * @param controllerPath - The path of the controller.
-   * @returns The controller instance, or undefined if not found.
+   * @typeParam T - The type of the controller.
+   * @param controllerPath - The controller name, or the names of nested controllers joined
+   *   with `/`, such as `'Customers'` or `'Customers/Orders'`. A leading `/` is allowed.
+   * @returns The controller instance, or `undefined` if not found.
+   *
+   * @example
+   * ```ts
+   * const ctrl = adapter.getControllerInstance<CustomersController>('Customers');
+   * ```
    */
   getControllerInstance<T>(controllerPath: string): T | undefined {
     const controller = this.api.findController(controllerPath);
     return controller && this._controllerInstances.get(controller);
   }
 
+  /**
+   * Creates the router of the adapter and mounts it on `app` at `basePath`.
+   */
   protected _initRouter() {
     const router = Router();
     this.app.use(this.basePath, router);
@@ -225,6 +280,12 @@ export class ExpressAdapter extends HttpAdapter {
     );
   }
 
+  /**
+   * Registers the instance of `controller` and of its child controllers. Uses
+   * `controller.instance` when set, otherwise creates one from the controller class.
+   *
+   * @param controller - The controller to create.
+   */
   protected _createControllers(controller: HttpController): void {
     let instance = controller.instance;
     if (!instance && controller.ctor) instance = new controller.ctor();
@@ -238,6 +299,13 @@ export class ExpressAdapter extends HttpAdapter {
     return instance;
   }
 
+  /**
+   * Passes a raw Node.js request to the Express application.
+   *
+   * @param req - The incoming request.
+   * @param res - The response to write to.
+   * @returns A promise that resolves when the response is finished.
+   */
   handleRawRequest(
     req: http.IncomingMessage,
     res: http.ServerResponse,

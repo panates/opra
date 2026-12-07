@@ -54,37 +54,71 @@ import { toReadable } from './utils/to-readeble.js';
 import { wrapException } from './utils/wrap-exception.js';
 
 /**
- * HttpAdapter is the base class for all HTTP platform adapters.
- * It provides core functionality for handling HTTP requests and managing interceptors.
+ * Base class for the HTTP platform adapters.
  *
+ * @remarks
+ * An adapter runs the whole request pipeline: it creates an `HttpContext` for each request
+ * (`createContext()`), decodes the declared parameters and checks the content type
+ * (`parseRequest()`), runs the interceptors and the operation handler (`handleRequest()`), and
+ * encodes and sends the returned value (`sendResponse()`). It also runs `multipart/mixed` batch
+ * requests (`handleBundle()`) and serves the document schema (`sendDocumentSchema()`).
+ *
+ * Do not extend this class to serve an application; use a concrete adapter such as
+ * {@link ExpressAdapter}. A new transport implements `handleRawRequest()`.
+ *
+ * @typeParam T - The event map of the adapter.
  */
 export abstract class HttpAdapter<
   T extends HttpAdapter.Events = HttpAdapter.Events,
 > extends PlatformAdapter<EventMap<T>> {
   // readonly handler: HttpHandler;
   readonly transform: OpraSchema.Transport = 'http';
+  /**
+   * The URL prefix of every route of this adapter. Always starts with `/`.
+   *
+   * @defaultValue `'/'`
+   */
   readonly basePath: string;
+  /**
+   * The document scope used to encode and decode requests, responses and the schema.
+   *
+   * @defaultValue `'api'`
+   */
   scope: string;
+  /**
+   * The interceptor chain. Interceptors run on every request, in array order, before the
+   * operation handler. The array can be changed at run time.
+   */
   interceptors: (
     HttpAdapter.InterceptorFunction | HttpAdapter.IHttpInterceptor
   )[];
-  /** Whether `$schema` (native Opra schema) is published. See
-   *  `HttpAdapter.Options.schema`. */
+  /**
+   * Whether `$schema` (native Opra schema) is published. See `HttpAdapter.Options.schema`.
+   */
   schema: boolean;
-  /** Whether `$openapi` is published, and with which options, if any.
-   *  See `HttpAdapter.Options.openapi`. */
+  /**
+   * Whether `$openapi` is published, and with which options, if any. See
+   * `HttpAdapter.Options.openapi`.
+   */
   openapi: boolean | OpenApiDocumentFactory.Options;
-  /** Whether the `@opra/api-ui` reference page is published, and with
-   *  which options, if any. See `HttpAdapter.Options.apiUi`. Concrete
-   *  adapters (e.g. `ExpressAdapter`) are the ones that actually mount
-   *  it — this base class only carries the option through, the same way
-   *  `scope`/`basePath` do, since *how* a UI page gets mounted is
-   *  entirely transport-specific. */
+  /**
+   * Whether the `@opra/api-ui` reference page is published, and with which options, if any.
+   * See `HttpAdapter.Options.apiUi`. Concrete adapters (e.g. `ExpressAdapter`) mount it; this
+   * base class only carries the option, because how a page is mounted depends on the transport.
+   */
   apiUi: boolean | (ApiUiOptions & { path?: string });
-  /** Whether the reference page also publishes the documentation studio.
-   *  See `HttpAdapter.Options.enableStudio`. */
+  /**
+   * Whether the reference page also publishes the documentation studio. See
+   * `HttpAdapter.Options.enableStudio`.
+   */
   enableStudio: boolean;
 
+  /**
+   * Constructs a new instance.
+   *
+   * @param options - Options for the adapter.
+   * @throws `TypeError` if `enableStudio` is set without `apiUi`.
+   */
   protected constructor(options?: HttpAdapter.Options) {
     super(options);
     this.interceptors = [...(options?.interceptors || [])];
@@ -118,10 +152,27 @@ export abstract class HttpAdapter<
     }
   }
 
+  /**
+   * The HTTP API of the document. Shorthand for `document.getHttpApi()`.
+   */
   get api(): HttpApi {
     return this.document.getHttpApi();
   }
 
+  /**
+   * Creates the `HttpContext` of a request.
+   *
+   * @remarks
+   * Upgrades `_req` and `_res` to {@link HttpRequest} and {@link HttpResponse}, links the context
+   * to its bundle when the request is part of a batch, and emits `'create-context'`.
+   *
+   * @param _req - The incoming Node.js request.
+   * @param _res - The outgoing Node.js response.
+   * @param args - The matched route: `controller` and `controllerInstance`, `operation`, and
+   *   `operationHandler`, the controller method that handles the operation. Omit for requests that
+   *   match no operation.
+   * @returns The new context.
+   */
   async createContext(
     _req: http.IncomingMessage,
     _res: http.OutgoingMessage,
@@ -153,13 +204,42 @@ export abstract class HttpAdapter<
     return ctx;
   }
 
+  /**
+   * Handles a raw Node.js request.
+   *
+   * @remarks
+   * Subclasses implement this as the entry point of the transport: find the controller and the
+   * operation of the request, create the context with `createContext()` and call
+   * `handleRequest()`. `handleBundle()` also calls it for each part of a batch.
+   *
+   * @param req - The incoming request.
+   * @param res - The response to write to.
+   * @returns A promise that resolves when the response is finished.
+   */
   abstract handleRawRequest(
     req: http.IncomingMessage,
     res: http.ServerResponse,
   ): Promise<void>;
 
   /**
-   * Main HTTP request handler.
+   * Handles a request whose context is created.
+   *
+   * @remarks
+   * The steps, in order:
+   *
+   * 1. Sets the `X-Opra-Version` header, and exposes the `X-Opra-*` headers when CORS is on.
+   * 2. Calls `parseRequest()`. A failure is answered `400 Bad Request`.
+   * 3. Emits `'request'`. A context with no operation handler is answered
+   *    `405 Method Not Allowed`.
+   * 4. Runs the interceptors, then the operation handler between the `'before-execute'` and
+   *    `'after-execute'` events of the context and the matching `context-*` events of the adapter.
+   *    `context.success` is set from `context.errors` and the response status.
+   * 5. Calls `sendResponse()` with the returned value, unless the handler ended the response.
+   *
+   * A thrown error is wrapped with {@link wrapException} (a response validation error becomes
+   * `500 RESPONSE_VALIDATION`), emitted as `'error'`, added to `context.errors` and sent as an
+   * error response. In every case the context ends with `'finish'` on the context and
+   * `'context-finish'` on the adapter.
    *
    * @param context - The HTTP execution context.
    * @returns A promise that resolves when the request is handled.
@@ -264,6 +344,40 @@ export abstract class HttpAdapter<
     }
   }
 
+  /**
+   * Handles a batch request.
+   *
+   * @remarks
+   * The request body is `multipart/mixed`; each part is a complete raw HTTP request. The parts run
+   * one by one through `handleRawRequest()`, and their responses are sent back as one
+   * `multipart/mixed` response with one `application/http` part per request, in the same order.
+   * The `X-Request-Id` header of each request part is copied to its response part.
+   *
+   * Events, on the bundle and on the adapter with a `bundle-` prefix: `'before-execute'` before
+   * the first part; `'after-execute'` once after the last part, also when the batch fails, so that
+   * a transaction can commit or roll back; `'finish'` once after the response is sent. On a
+   * batch-level error the bundle gets `error` and `success: false`, emits `'error'`, and the
+   * error is sent as the response.
+   *
+   * @param bundle - The bundle of the batch request.
+   * @returns A promise that resolves when the response is sent.
+   * @throws `BadRequestError` if the request is not `multipart/mixed`. No event is emitted then.
+   *
+   * @example
+   * The body of a batch request:
+   * ```ts
+   * // POST /api/$bundle?transaction=true HTTP/1.1
+   * // Content-Type: multipart/mixed; boundary=batch
+   * //
+   * // --batch
+   * // Content-Type: application/http
+   * // X-Request-Id: req-1
+   * //
+   * // GET /api/Customers HTTP/1.1
+   * //
+   * // --batch--
+   * ```
+   */
   async handleBundle(bundle: HttpBundle) {
     const { request, response } = bundle;
     if (!request.is(MimeTypes.multipart_mixed))
@@ -364,7 +478,13 @@ export abstract class HttpAdapter<
   }
 
   /**
-   * Parses the HTTP request, including parameters and content type.
+   * Parses the HTTP request.
+   *
+   * @remarks
+   * Decodes the declared cookie, header, path and query parameters into the context, checks the
+   * request `Content-Type` against the `.RequestContent()` declarations of the operation, and
+   * reads the body at once when the request body is declared with `immediateFetch`. Then sets
+   * the response status to the first 2xx status code of the declared responses.
    *
    * @param context - The HTTP execution context.
    * @returns A promise that resolves when the request is parsed.
@@ -591,6 +711,15 @@ export abstract class HttpAdapter<
   /**
    * Sends an HTTP response back to the client.
    *
+   * @remarks
+   * When `context.errors` is not empty, sends them as an `OperationResult` error response.
+   * Otherwise picks the declared `HttpOperationResponse` that matches the status code and the
+   * content type, shapes the value for the operation composition (for example, an
+   * `Entity.FindMany` result is wrapped in an `OperationResult`), encodes and validates it against
+   * the response type, and writes it. Streams, web streams and blobs are piped; objects are sent as
+   * JSON. A value with no declared response type is sent as `OperationResult`, binary, JSON or
+   * text, by its kind. An error raised here is sent as an error response.
+   *
    * @param context - The HTTP execution context.
    * @param responseValue - The value to be sent in the response body.
    * @returns A promise that resolves when the response is sent.
@@ -732,6 +861,18 @@ export abstract class HttpAdapter<
     }
   }
 
+  /**
+   * Sends `errors` as an `OperationResult` error response.
+   *
+   * @remarks
+   * Emits `'error'` on `context` with the first error and logs 5xx errors. The status code is
+   * kept when it is already 400 or above, otherwise taken from the first error. Stack traces are
+   * removed unless `NODE_ENV` is `dev` or `development`.
+   *
+   * @param response - The response to write to.
+   * @param errors - The errors to send.
+   * @param context - The context or bundle the errors belong to.
+   */
   protected async _sendErrorResponse(
     response: HttpResponse,
     errors: any[],
@@ -797,6 +938,11 @@ export abstract class HttpAdapter<
   /**
    * Sends the document schema as a JSON response.
    *
+   * @remarks
+   * Serves `GET {basePath}/$schema`. The `?id=` query parameter selects a referenced
+   * sub-document (an unknown id is answered `400 Bad Request`), and `?lang=` the language of the
+   * documentation texts; without it the document's own default language is used.
+   *
    * @param context - The HTTP execution context.
    * @returns A promise that resolves when the schema is sent.
    */
@@ -846,12 +992,12 @@ export abstract class HttpAdapter<
   }
 
   /**
-   * Sends the document mapped to an OpenAPI 3.0/3.1 document as JSON —
-   * the `$openapi` counterpart of `sendDocumentSchema()` above, same
-   * `?id=` sub-document lookup included. Requires the optional
-   * `@opra/openapi` package; it's lazily imported here (only once,
-   * cached by Node itself) rather than imported at the top of this file,
-   * so an adapter that never enables `openapi` never loads it.
+   * Sends the document mapped to an OpenAPI 3.0/3.1 document as JSON.
+   *
+   * @remarks
+   * Serves `GET {basePath}/$openapi`, with the same `?id=` sub-document lookup as
+   * `sendDocumentSchema()`. Requires the optional `@opra/openapi` package, which is loaded on the
+   * first call; without it the request is answered `500 Internal Server Error`.
    *
    * @param context - The HTTP execution context.
    * @returns A promise that resolves when the document is sent.
@@ -1095,6 +1241,12 @@ export abstract class HttpAdapter<
     return responseArgs;
   }
 
+  /**
+   * Wraps each error with {@link wrapException} and sorts them from the most severe.
+   *
+   * @param exceptions - The errors to wrap.
+   * @returns The wrapped errors; an `InternalServerError` when `exceptions` is empty.
+   */
   protected _wrapExceptions(exceptions: any[]): OpraHttpError[] {
     const wrappedErrors = exceptions.map(wrapException);
     if (!wrappedErrors.length) wrappedErrors.push(new InternalServerError());
@@ -1110,31 +1262,83 @@ export abstract class HttpAdapter<
   }
 }
 
+/**
+ * Types of {@link HttpAdapter}.
+ */
 export namespace HttpAdapter {
+  /**
+   * The callback an interceptor calls to continue the chain. Call `await next()` to run the
+   * next interceptor, or the operation handler after the last one.
+   */
   export type NextCallback = () => Promise<void>;
 
   /**
-   * The interceptor function signature.
+   * An interceptor in function form. It runs before the operation handler with the context and
+   * the `next` callback, and can work before and after `await next()`.
+   *
+   * @example
+   * ```ts
+   * const adapter = new ExpressAdapter(app, document, {
+   *   interceptors: [
+   *     async (ctx: HttpContext, next) => {
+   *       const start = Date.now();
+   *       await next();
+   *       console.log(`${ctx.request.method} ${ctx.request.url} ${Date.now() - start}ms`);
+   *     },
+   *   ],
+   * });
+   * ```
    */
   export type InterceptorFunction = IHttpInterceptor['intercept'];
 
   /**
-   * Interface for HTTP interceptors.
+   * An interceptor in object form. Implement `intercept` to wrap the processing of a request;
+   * it receives the same arguments as an {@link HttpAdapter.InterceptorFunction}.
+   *
+   * @example
+   * ```ts
+   * class AuthInterceptor implements HttpAdapter.IHttpInterceptor {
+   *   async intercept(ctx: HttpContext, next: HttpAdapter.NextCallback) {
+   *     if (!ctx.request.header('authorization')) throw new UnauthorizedError();
+   *     await next();
+   *   }
+   * }
+   *
+   * const adapter = new ExpressAdapter(app, document, {
+   *   interceptors: [new AuthInterceptor()],
+   * });
+   * ```
    */
   export type IHttpInterceptor = {
     intercept(context: HttpContext, next: NextCallback): Promise<void>;
   };
 
+  /**
+   * Options of an {@link HttpAdapter}.
+   */
   export interface Options extends PlatformAdapter.Options {
+    /**
+     * The URL prefix of every route of the adapter. A leading `/` is added when missing.
+     *
+     * @defaultValue `'/'`
+     */
     basePath?: string;
+    /**
+     * The interceptors that run on every request, in array order, before the operation handler.
+     *
+     * @defaultValue `[]`
+     */
     interceptors?: (InterceptorFunction | IHttpInterceptor)[];
+    /**
+     * The document scope used to encode and decode requests, responses and the schema. `'*'`
+     * matches every scope.
+     *
+     * @defaultValue `'api'`
+     */
     scope?: string;
     /**
-     * Whether to publish the document's own native Opra schema at
-     * `GET $schema` (and accept `$bundle` multipart batch requests — see
-     * `handleBundle`). Enabled by default, matching this adapter's
-     * long-standing behavior; set to `false` to omit it entirely (e.g. to
-     * keep the schema private in production).
+     * Whether to publish the document's own native Opra schema at `GET $schema`. Set to `false`
+     * to omit it, for example to keep the schema private in production.
      * @defaultValue true
      */
     schema?: boolean;
@@ -1184,16 +1388,41 @@ export namespace HttpAdapter {
     enableStudio?: boolean;
   }
 
+  /**
+   * The response chosen by `sendResponse()` for a returned value.
+   */
   export interface ResponseArgs {
+    /** The status code to send. */
     statusCode: number;
+    /** The content type to send. Not set when there is no body. */
     contentType?: string;
+    /** The declared response that matches the status code and the content type. */
     operationResponse?: HttpOperationResponse;
+    /** The value to send, shaped for the operation composition. */
     body?: any;
+    /** The fields to send, from the `projection` query parameter of an `Entity` operation. */
     projection?: string[] | '*';
   }
 
   /**
    * The events an `HttpAdapter` emits, with their arguments.
+   *
+   * @example
+   * ```ts
+   * // Tracing across all requests
+   * adapter.on('context-before-execute', ctx => {
+   *   ctx['traceStart'] = Date.now();
+   * });
+   * adapter.on('context-finish', ctx => {
+   *   const ms = Date.now() - ctx['traceStart'];
+   *   console.log(`${ctx.request.method} ${ctx.request.url} ${ms}ms`);
+   * });
+   *
+   * // Batch logging
+   * adapter.on('bundle-finish', bundle => {
+   *   console.log(`Batch ${bundle.success ? 'succeeded' : 'failed'} (${bundle.size} requests)`);
+   * });
+   * ```
    */
   export interface Events {
     /** Emitted by `createContext()` when a new `HttpContext` is created, before interceptors run. */
@@ -1213,11 +1442,14 @@ export namespace HttpAdapter {
     'context-after-execute': [responseValue: any, context: HttpContext];
     /** Emitted when the handling of a context ends, whether it succeeded or failed. */
     'context-finish': [context: HttpContext];
-    /** Emitted by the Express adapter when a batch (`$bundle`) request arrives. */
+    /** Emitted by the Express and NestJS adapters when a batch (`$bundle`) request arrives. */
     'create-bundle': [bundle: HttpBundle];
     /** Emitted before the first request of a batch (`$bundle`) is processed. */
     'bundle-before-execute': [bundle: HttpBundle];
-    /** Emitted after every request of a batch is processed without a bundle-level error. */
+    /**
+     * Emitted once after the requests of a batch are processed, also when the batch fails, so a
+     * transaction can commit or roll back. Check `bundle.success`.
+     */
     'bundle-after-execute': [bundle: HttpBundle];
     /** Emitted once when the handling of a batch ends, whether it succeeded or failed. */
     'bundle-finish': [bundle: HttpBundle];

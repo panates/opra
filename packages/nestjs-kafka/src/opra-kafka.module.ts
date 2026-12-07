@@ -6,11 +6,19 @@ import { OpraKafkaCoreModule } from './opra-kafka-core.module.js';
 export namespace OpraKafkaModule {
   /**
    * Synchronous configuration options for OpraKafkaModule.
+   *
+   * `controllers` takes OPRA MQ controller classes. They are registered as
+   * NestJS controllers, so they can use dependency injection, guards and
+   * interceptors.
    */
   export interface ModuleOptions extends BaseModuleOptions, ApiConfig {}
 
   /**
    * Asynchronous configuration options for OpraKafkaModule.
+   *
+   * `controllers` takes OPRA MQ controller classes. Give it here, next to
+   * `useFactory`: it is not read from the factory result, which holds only
+   * the `ApiConfig` part.
    */
   export interface AsyncModuleOptions extends BaseModuleOptions {
     /** Providers to be injected into the factory function */
@@ -26,7 +34,8 @@ export namespace OpraKafkaModule {
     DynamicModule,
     'imports' | 'providers' | 'exports' | 'controllers' | 'global'
   > {
-    /** Module ID */
+    /** Injection token of the `KafkaAdapter` provider. Defaults to the
+     *  `KafkaAdapter` class. */
     id?: any;
     /** Interceptor list for the Kafka adapter */
     interceptors?: (
@@ -50,7 +59,10 @@ export namespace OpraKafkaModule {
     name: string;
     /** API description */
     description?: string;
-    /** API scope */
+    /**
+     * Validation scope used to decode and encode messages. Fields and types
+     * outside this scope are left out. No scope is applied when not set.
+     */
     scope?: string;
     /** Logger to be used */
     logger?: Logger;
@@ -69,6 +81,29 @@ export class OpraKafkaModule {
    *
    * @param options - Module configuration options.
    * @returns NestJS dynamic module.
+   *
+   * @example
+   * ```ts
+   * import { Module } from '@nestjs/common';
+   * import { OpraKafkaModule } from '@opra/nestjs-kafka';
+   * import { OrderController } from './controllers/order.controller.js';
+   *
+   * @Module({
+   *   imports: [
+   *     OpraKafkaModule.forRoot({
+   *       name: 'OrdersApi',
+   *       client: {
+   *         clientId: 'orders-service',
+   *         bootstrapBrokers: ['localhost:9092'],
+   *       },
+   *       // Operations select a group with `.Kafka({ consumer: 'orders-group' })`
+   *       consumers: { 'orders-group': {} },
+   *       controllers: [OrderController],
+   *     }),
+   *   ],
+   * })
+   * export class AppModule {}
+   * ```
    */
   static forRoot(options: OpraKafkaModule.ModuleOptions): DynamicModule {
     return {
@@ -82,6 +117,25 @@ export class OpraKafkaModule {
    *
    * @param options - Asynchronous module configuration options.
    * @returns NestJS dynamic module.
+   * @throws `Error` if `useFactory` is not given.
+   *
+   * @example
+   * ```ts
+   * import { ConfigModule, ConfigService } from '@nestjs/config';
+   *
+   * OpraKafkaModule.forRootAsync({
+   *   imports: [ConfigModule],
+   *   inject: [ConfigService],
+   *   controllers: [OrderController],
+   *   useFactory: (config: ConfigService) => ({
+   *     name: 'OrdersApi',
+   *     client: {
+   *       clientId: 'orders-service',
+   *       bootstrapBrokers: config.get('KAFKA_BROKERS').split(','),
+   *     },
+   *   }),
+   * });
+   * ```
    */
   static forRootAsync(
     options: OpraKafkaModule.AsyncModuleOptions,

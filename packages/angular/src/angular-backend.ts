@@ -22,6 +22,11 @@ import type { StrictOmit } from 'ts-gems';
 /**
  * Angular specific implementation of {@link HttpBackend} using Angular's HttpClient.
  *
+ * @remarks
+ * Requests go through Angular's `HttpClient`, so Angular interceptors,
+ * `HttpContext` and dependency injection keep working. `OpraClientModule`
+ * creates this backend for you; use it directly only when you build a client
+ * by hand.
  */
 export class AngularBackend extends HttpBackend {
   /** Default request options */
@@ -155,9 +160,11 @@ export class AngularBackend extends HttpBackend {
   }
 
   /**
-   * Sends the actual HTTP request.
+   * Sends the request with `httpClient.request()`. This is the lowest-level
+   * override point, for example to send through another `HttpClient`.
    *
    * @param request - The Angular HttpRequest instance.
+   * @returns An observable of Angular's HTTP events.
    */
   protected send(request: Angular.HttpRequest<any>) {
     return this.httpClient.request(request);
@@ -253,10 +260,6 @@ export class AngularBackend extends HttpBackend {
   }
 }
 
-/**
- * Namespace for {@link AngularBackend} related types and interfaces.
- *
- */
 export namespace AngularBackend {
   /** Configuration options for AngularBackend */
   export interface Options extends HttpBackend.Options {

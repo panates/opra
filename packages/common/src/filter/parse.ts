@@ -117,6 +117,33 @@ const DATE_TIME_PATTERN = new RegExp(`^"${DATE}[T ]${TIME}${ZONE}?"$`);
 /**
  * Parses a filter expression into its AST.
  *
+ * @remarks
+ * Each condition compares a field with a value: `field operator value`.
+ *
+ * - The left side is a field name. Dots select nested fields, as in
+ *   `address.city`.
+ * - Comparison operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `!in`,
+ *   `like`, `!like`, `ilike` (case-insensitive like) and `!ilike`.
+ * - The right side is a value, another field name, an external constant
+ *   written as `@name`, or an array of values such as `[1, 2, 3]`.
+ * - Values: strings in single or double quotes, numbers (integers, decimals
+ *   such as `3.14`, or hexadecimal such as `0x1F`), `Infinity`, `true`,
+ *   `false` and `null`.
+ * - Dates and times are quoted strings: `'2024-01-31'`, `'10:30'`,
+ *   `'10:30:15.250'`. A date-time must be in double quotes, as in
+ *   `"2024-01-31T10:30:00Z"`.
+ * - Logical operators: `and` (or `&&`) and `or` (or `||`). They have the same
+ *   precedence and group from left to right, so use parentheses to combine
+ *   them.
+ * - `not` and `!` negate everything to their right, up to the closing
+ *   parenthesis or the end of the text.
+ *
+ * @example
+ * ```ts
+ * OpraFilter.parse("(status = 'active' or status = 'pending') and age >= 18");
+ * OpraFilter.parse("_id in [1, 2, 3] and createdAt < '2024-01-31'");
+ * ```
+ *
  * @param text - The filter text, such as `name = 'John' and age > 18`.
  * @returns The root expression.
  * @throws SyntaxError when the text is not a valid filter.

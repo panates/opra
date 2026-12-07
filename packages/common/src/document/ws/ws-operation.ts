@@ -16,7 +16,13 @@ import {
 import { parseRegExp } from '../utils/parse-regexp.util.js';
 import { WSController } from './ws-controller.js';
 
+/**
+ * Types used by {@link WSOperation}.
+ */
 export namespace WSOperation {
+  /**
+   * Metadata of an operation, as stored by the `WSOperation()` decorator.
+   */
   export interface Metadata extends Pick<
     OpraSchema.WSOperation,
     'description' | 'event'
@@ -31,12 +37,28 @@ export namespace WSOperation {
     response?: ThunkAsync<Type | EnumType.EnumObject | EnumType.EnumArray>[];
   }
 
+  /**
+   * Options of the `WSOperation()` decorator.
+   */
   export interface Options extends Partial<Pick<Metadata, 'description'>> {
+    /**
+     * The event name the operation handles, or a `RegExp` that
+     * matches event names. A string starting with `/` (such as
+     * `'/^game-.+/'`) is parsed into a `RegExp`; any other string must match
+     * exactly. Defaults to the method name.
+     */
     event?: string | RegExp;
+    /**
+     * The type of the value sent back to the client. Omit it for a
+     * fire-and-forget event.
+     */
     response?:
       string | ThunkAsync<Type | EnumType.EnumObject | EnumType.EnumArray>;
   }
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       name: string;
@@ -55,29 +77,58 @@ export namespace WSOperation {
 }
 
 /**
- * Type definition for WSOperation
+ * The static side of {@link WSOperation}: its constructor and its use as a
+ * method decorator.
  */
 export interface WSOperationStatic {
   /**
-   * Class constructor of WSOperation
-   * @param controller -
-   * @param args -
+   * Constructs a new instance. Operations are created by
+   * `ApiDocumentFactory` while a document is built.
+   *
+   * @param controller - The controller.
+   * @param args - The init arguments.
+   * @throws `TypeError` if the name is not a valid identifier, or an
+   *   argument or response type does not resolve to a type.
    */
   new (controller: WSController, args: WSOperation.InitArguments): WSOperation;
 
   /**
-   * Property decorator
-   * @param options -
+   * Method decorator that declares a controller method as a WebSocket event
+   * handler. The event is matched by `options.event`: an exact string, a
+   * `RegExp`, or a string starting with `/` that is parsed into a `RegExp`.
+   * Without `event`, the method name is the event name. Declare the event
+   * arguments with `WsParam()` on the method parameters.
+   *
+   * @param options - Operation options.
+   * @throws `TypeError` if it is applied to a symbol-keyed method.
+   *
+   * @example
+   * ```ts
+   * @WSController()
+   * export class GameController {
+   *   @WSOperation({ event: 'add-player', response: Player })
+   *   addPlayer(ctx: SocketioContext, @WsParam() player: Player) {
+   *     return this.gameService.addPlayer(player);
+   *   }
+   * }
+   * ```
    */ <T extends WSOperation.Options>(options?: T): WSOperationDecorator;
 
   prototype: WSOperation;
 }
 
+/**
+ * A WebSocket operation: it maps an event name or pattern to a handler
+ * method, with the types of the event arguments and an optional response
+ * type.
+ *
+ * @remarks
+ * Declare an operation by decorating a controller method with
+ * `WSOperation()`. At run time, get it from
+ * `document.getWsApi().findOperation()`.
+ */
 export interface WSOperation extends WSOperationClass {}
 
-/**
- *  WSOperation
- */
 export const WSOperation = function (this: WSOperation, ...args: any[]) {
   // Decorator
   if (!this) {
@@ -136,18 +187,47 @@ class WSOperationClass extends DocumentElement {
     return ['operations', this.docKey || this.name];
   }
 
+  /**
+   * The controller the operation belongs to.
+   */
   declare readonly owner: WSController;
+  /**
+   * The operation name (the method name).
+   */
   declare readonly name: string;
+  /**
+   * A description of the operation.
+   */
   declare description?: string;
+  /**
+   * The event name the operation handles, or a `RegExp` that matches event
+   * names. Defaults to the operation name.
+   */
   declare event: string | RegExp;
+  /**
+   * The event arguments, in order: the data type of each argument and the
+   * index of the method parameter it is passed to.
+   */
   declare arguments: {
     type: DataType;
     parameterIndex: number;
     required?: boolean;
   }[];
+  /**
+   * The data types declared locally on this operation.
+   */
   declare types: DataTypeMap;
+  /**
+   * The type of the value sent back to the client. `undefined` for a
+   * fire-and-forget event.
+   */
   declare response?: DataType;
 
+  /**
+   * Exports the operation as a plain schema object.
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.WSOperation {
     return applyTranslations(
       this,

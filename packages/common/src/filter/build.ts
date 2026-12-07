@@ -120,7 +120,7 @@ export function $paren(expression: Expression): ParenthesizedExpression {
   return new ParenthesizedExpression(expression);
 }
 
-type MathExpression = ArithmeticExpression & {
+export type MathExpression = ArithmeticExpression & {
   add(expression: EntryValue): MathExpression;
   sub(expression: EntryValue): MathExpression;
   mul(expression: EntryValue): MathExpression;

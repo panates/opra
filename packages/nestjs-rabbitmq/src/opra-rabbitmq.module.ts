@@ -22,7 +22,7 @@ export namespace OpraRabbitmqModule {
   /**
    * Base configuration options for the module.
    */
-  interface BaseModuleOptions extends Pick<
+  export interface BaseModuleOptions extends Pick<
     DynamicModule,
     'imports' | 'providers' | 'exports' | 'controllers' | 'global'
   > {

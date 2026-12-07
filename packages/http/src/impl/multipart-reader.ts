@@ -328,7 +328,7 @@ export class MultipartReader extends AsyncEventEmitter {
   }
 }
 
-class MultipartFile extends LocalFile {
+export class MultipartFile extends LocalFile {
   readonly kind = 'file';
   readonly field: string;
   readonly headers: Record<string, string>;

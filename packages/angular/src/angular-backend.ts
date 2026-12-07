@@ -175,6 +175,8 @@ export class AngularBackend extends HttpBackend {
     const headers = init.headers || new Headers();
     const requestInit: AngularBackend.RequestInit = {
       ...init,
+      reportProgress: init.reportProgress ?? this.defaults.reportProgress,
+      withCredentials: init.withCredentials ?? this.defaults.withCredentials,
       headers,
     };
     this.defaults.headers.forEach((val, key) => {
@@ -195,24 +197,20 @@ export class AngularBackend extends HttpBackend {
         typeof requestInit.body === 'number' ||
         typeof requestInit.body === 'boolean'
       ) {
-        contentType = 'text/plain; charset=UTF-8"';
+        contentType = 'text/plain; charset=UTF-8';
         body = String(requestInit.body);
-        headers.delete('Content-Size');
       } else if (isReadableStreamLike(requestInit.body)) {
         contentType = 'application/octet-stream';
         body = requestInit.body;
       } else if (Buffer.isBuffer(requestInit.body)) {
         contentType = 'application/octet-stream';
         body = requestInit.body;
-        headers.set('Content-Size', String(requestInit.body.length));
       } else if (isBlob(requestInit.body)) {
         contentType = requestInit.body.type || 'application/octet-stream';
         body = requestInit.body;
-        headers.set('Content-Size', String(requestInit.body.size));
       } else {
         contentType = 'application/json';
         body = JSON.stringify(requestInit.body);
-        headers.delete('Content-Size');
       }
       if (!headers.has('Content-Type') && contentType)
         headers.set('Content-Type', contentType);

@@ -11,6 +11,7 @@ import { OPRA_CLIENT_MODULE_OPTIONS } from './constants.js';
 import type {
   OpraClientModuleAsyncOptions,
   OpraClientModuleOptions,
+  OpraModuleOptionsFactory,
 } from './interfaces/module-options.interface.js';
 
 /**
@@ -172,7 +173,8 @@ export class OpraClientModule {
     if (useClass) {
       return {
         provide: OPRA_CLIENT_MODULE_OPTIONS,
-        useFactory: o => o,
+        useFactory: (factory: OpraModuleOptionsFactory) =>
+          factory.createOptions(),
         deps: [useClass],
       };
     }

@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to 27da30cc87a4cb672023414f77aa92ad7e358a7d -->
+<!-- rman:documented-up-to f983aa9e5bfefbe3f470949422b9b0884755e4ec -->
+
+## v1.36.4 (2026-12-07)
+
+### 🐛 Bug Fixes
+
+- **testing:** read the response body before closing the server (2f20e49)
+
+### 🧹 Chores
+
+- **deps:** Update postgrejs to 3.18.0, @elastic/elasticsearch to 9.6.0 and @panates/rman-preset to 2.3.2 (79be7ef)
+
+---
 
 ## v1.36.3 (2026-12-07)
 

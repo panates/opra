@@ -136,7 +136,8 @@ export abstract class HttpAdapter<
     const response = HttpResponse.create(_res);
     const ctx = new HttpContext({
       __adapter: this,
-      bundle: _res[kBundle],
+      // handleBundle() marks the sub-request it dispatches
+      bundle: _req[kBundle] ?? _res[kBundle],
       __contDef: args?.controller,
       __controller: args?.controllerInstance,
       __oprDef: args?.operation,
@@ -145,6 +146,9 @@ export abstract class HttpAdapter<
       request,
       response,
     });
+    /* The bundle's success, and so the commit or rollback of a bundle
+       transaction, is decided from the contexts it holds */
+    ctx.bundle?.contexts.push(ctx);
     await this.emitAsync('create-context', ctx);
     return ctx;
   }
@@ -273,75 +277,90 @@ export abstract class HttpAdapter<
       response: ServerResponseHost;
       requestId: string;
     }[] = [];
+    /* Services commit or roll back a bundle transaction on 'after-execute',
+       so it is emitted exactly once, before any response is written */
+    let afterExecuted = false;
+    const emitAfterExecute = async () => {
+      if (afterExecuted) return;
+      afterExecuted = true;
+      await bundle.emitAsync('after-execute', bundle);
+      await this.emitAsync('bundle-after-execute', bundle);
+    };
 
     try {
-      await bundle.emitAsync('before-execute', bundle);
-      await this.emitAsync('bundle-before-execute', bundle);
-      // Process all sub-requests and buffer their responses
-      while ((item = await reader.getNext())) {
-        if (item.kind !== 'file') continue;
-        // getNext() pauses the incoming stream as soon as a part starts;
-        // resume it now so this file part's remaining bytes can still be
-        // written to disk while we await its buffer below.
-        reader.resume();
-        const buffer = await item.buffer();
-        const req = await IncomingMessageHost.from(buffer);
-        const res = ServerResponseHost.create(req);
-        req[kBundle] = bundle;
-        await this.handleRawRequest(req, res);
-        // Wait for request to be fully processed
-        if (!res.writableEnded)
-          await new Promise<void>(resolve => res.once('finish', resolve));
-        subResponses.push({
-          response: res,
-          requestId: String(item.headers['x-request-id'] || ''),
+      try {
+        await bundle.emitAsync('before-execute', bundle);
+        await this.emitAsync('bundle-before-execute', bundle);
+        // Process all sub-requests and buffer their responses
+        while ((item = await reader.getNext())) {
+          if (item.kind !== 'file') continue;
+          // getNext() pauses the incoming stream as soon as a part starts;
+          // resume it now so this file part's remaining bytes can still be
+          // written to disk while we await its buffer below.
+          reader.resume();
+          const buffer = await item.buffer();
+          const req = await IncomingMessageHost.from(buffer);
+          const res = ServerResponseHost.create(req);
+          req[kBundle] = bundle;
+          await this.handleRawRequest(req, res);
+          // Wait for request to be fully processed
+          if (!res.writableEnded)
+            await new Promise<void>(resolve => res.once('finish', resolve));
+          subResponses.push({
+            response: res,
+            requestId: String(item.headers['x-request-id'] || ''),
+          });
+        }
+        bundle.finished = true;
+        bundle.success = !bundle.contexts.find(c => !c.success);
+        // Not "safe": a failed commit has to fail the bundle
+        await emitAfterExecute();
+      } catch (e) {
+        const error = wrapException(e);
+        bundle.error = error;
+        bundle.success = false;
+        bundle.finished = true;
+        // Lets a transaction roll back and release its connection
+        await emitAfterExecute().catch(() => undefined);
+        await bundle.emitAsyncSafe('error', error, bundle);
+        await this._sendErrorResponse(response, [error], bundle);
+        return;
+      }
+
+      // Add all parts synchronously before piping so SandwichStream
+      // sees a fully populated queue and ends cleanly after the last part
+      const stream = new MultipartStream();
+      response.setHeader(
+        'Content-Type',
+        `multipart/mixed; boundary=${stream.boundary}`,
+      );
+      for (const subItem of subResponses) {
+        stream.addPart({
+          headers: {
+            'Content-Type': 'application/http',
+            'Content-Transfer-Encoding': 'binary',
+            'X-Request-Id': subItem.requestId,
+          },
+          body: subItem.response.capacitor.createReadStream(),
         });
       }
-      bundle.finished = true;
-      bundle.success = !bundle.contexts.find(c => !c.success);
-    } catch (e) {
-      const error = wrapException(e);
-      bundle.error = error;
-      bundle.success = false;
-      bundle.finished = true;
-      await bundle.emitAsyncSafe('error', error, bundle);
-      await this._sendErrorResponse(response, [error], bundle);
-      return;
+      await new Promise<void>((resolve, reject) => {
+        response.once('error', reject);
+        stream.once('error', reject);
+        stream.once('end', () => {
+          response.end();
+          resolve();
+        });
+        stream.on('data', (chunk: Buffer | string) => {
+          response.write(chunk);
+        });
+        stream.resume();
+      });
     } finally {
+      // Once, after the response is written or the error response is sent
       await bundle.emitAsyncSafe('finish', bundle);
       await this.emitAsyncSafe('bundle-finish', bundle);
     }
-
-    // Add all parts synchronously before piping so SandwichStream
-    // sees a fully populated queue and ends cleanly after the last part
-    const stream = new MultipartStream();
-    response.setHeader(
-      'Content-Type',
-      `multipart/mixed; boundary=${stream.boundary}`,
-    );
-    for (const subItem of subResponses) {
-      stream.addPart({
-        headers: {
-          'Content-Type': 'application/http',
-          'Content-Transfer-Encoding': 'binary',
-          'X-Request-Id': subItem.requestId,
-        },
-        body: subItem.response.capacitor.createReadStream(),
-      });
-    }
-    await new Promise<void>((resolve, reject) => {
-      response.once('error', reject);
-      stream.once('error', reject);
-      stream.once('end', () => {
-        response.end();
-        resolve();
-      });
-      stream.on('data', (chunk: Buffer | string) => {
-        response.write(chunk);
-      });
-      stream.resume();
-    });
-    await bundle.emitAsync('finish', bundle);
   }
 
   /**
@@ -1173,21 +1192,34 @@ export namespace HttpAdapter {
     projection?: string[] | '*';
   }
 
+  /**
+   * The events an `HttpAdapter` emits, with their arguments.
+   */
   export interface Events {
+    /** Emitted by `createContext()` when a new `HttpContext` is created, before interceptors run. */
+    'create-context': [context: HttpContext];
+    /**
+     * Emitted by the NestJS middleware of `@opra/nestjs-http` after it creates a context, in
+     * addition to `'create-context'`.
+     */
     createContext: [context: HttpContext];
+    /** Emitted when handling a request fails. */
     error: [error: Error, context?: HttpContext];
+    /** Emitted after the request is parsed, before the operation runs. */
     request: [context: HttpContext];
-    /* Emitted before an operation starts execution */
+    /** Emitted before an operation handler runs. */
     'context-before-execute': [context: HttpContext];
-    /* Emitted after an operation starts execution */
-    'context-after-execute': [context: HttpContext];
-    /* Emitted when an operation finishes successfully */
-    'context-finish': [responseValue: any, context: HttpContext];
-    /* Emitted before an operation starts execution */
-    'bundle-before-execute': [context: HttpBundle];
-    /* Emitted after an operation starts execution */
-    'bundle-after-execute': [context: HttpBundle];
-    /* Emitted when an operation finishes successfully */
-    'bundle-finish': [responseValue: any, context: HttpBundle];
+    /** Emitted after an operation handler returns, with the value it returned. */
+    'context-after-execute': [responseValue: any, context: HttpContext];
+    /** Emitted when the handling of a context ends, whether it succeeded or failed. */
+    'context-finish': [context: HttpContext];
+    /** Emitted by the Express adapter when a batch (`$bundle`) request arrives. */
+    'create-bundle': [bundle: HttpBundle];
+    /** Emitted before the first request of a batch (`$bundle`) is processed. */
+    'bundle-before-execute': [bundle: HttpBundle];
+    /** Emitted after every request of a batch is processed without a bundle-level error. */
+    'bundle-after-execute': [bundle: HttpBundle];
+    /** Emitted once when the handling of a batch ends, whether it succeeded or failed. */
+    'bundle-finish': [bundle: HttpBundle];
   }
 }

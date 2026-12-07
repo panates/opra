@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import typeIs from '@browsery/type-is';
-import { BadRequestError, HttpMediaType } from '@opra/common';
+import { BadRequestError, HttpMediaType, OpraHttpError } from '@opra/common';
 import fsPromise from 'fs/promises';
 import * as MP from 'multipasta/node';
 import { AsyncEventEmitter } from 'node-events-async';
@@ -9,6 +9,29 @@ import type { StrictOmit } from 'ts-gems';
 import { isNotNullish, ValidationError } from 'valgen';
 import type { HttpRequest } from '../interfaces/http-request.interface.js';
 import { LocalFile } from './local-file.js';
+
+/**
+ * multipasta reports a parse failure as a plain `{ _tag }` object, which would surface as a 500.
+ * A reached limit is answered `413`; any other parse failure is the client's malformed body, `400`.
+ */
+function multipartError(error: any): any {
+  if (!error || typeof error !== 'object' || typeof error._tag !== 'string')
+    return error;
+  if (error._tag === 'ReachedLimit') {
+    return new OpraHttpError(
+      {
+        message: `Multipart request exceeds the ${error.limit} limit`,
+        code: 'MULTIPART_LIMIT_REACHED',
+        details: { limit: error.limit },
+      },
+      413,
+    );
+  }
+  return new BadRequestError({
+    message: `Invalid multipart request (${error._tag})`,
+    code: 'INVALID_MULTIPART',
+  });
+}
 
 /**
  * Whatever valgen rejects while a part is being read is the *request's*
@@ -54,6 +77,7 @@ export class MultipartReader extends AsyncEventEmitter {
   protected _stream: MP.MultipastaStream;
   protected _items: MultipartReader.Item[] = [];
   protected _stack: MultipartReader.Item[] = [];
+  protected _error?: unknown;
   protected tempDirectory: string;
   scope?: string;
 
@@ -70,12 +94,19 @@ export class MultipartReader extends AsyncEventEmitter {
     const stream = MP.make({
       headers: request.headers as Record<string, string>,
       isFile: options?.isFile,
+      maxParts: options?.maxParts,
+      maxTotalSize: options?.maxTotalSize,
+      maxPartSize: options?.maxPartSize,
+      maxFieldSize: options?.maxFieldSize,
     });
     this._stream = stream;
 
     stream.once('error', (e: any) => {
       this._cancelled = true;
       this._finished = true;
+      e = multipartError(e);
+      // Kept, so a getNext() or getAll() that was not waiting still rejects
+      this._error = e;
       if (this.listenerCount('error') > 0) this.emit('error', e);
     });
 
@@ -153,6 +184,7 @@ export class MultipartReader extends AsyncEventEmitter {
    * Retrieves the next item (field or file) from the multipart stream.
    */
   async getNext(): Promise<MultipartReader.Item | undefined> {
+    if (this._error) throw this._error;
     let item = this._stack.shift();
     if (!item && !this._finished) {
       this.resume();
@@ -260,6 +292,7 @@ export class MultipartReader extends AsyncEventEmitter {
     while (!this._cancelled && (item = await this.getNext())) {
       items.push(item);
     }
+    if (this._error) throw this._error;
     return items;
   }
 

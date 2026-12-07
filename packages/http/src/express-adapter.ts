@@ -148,6 +148,8 @@ export class ExpressAdapter extends HttpAdapter {
             platform: _req.route ? 'express' : 'fastify',
             request: HttpRequest.create(_req),
             response: HttpResponse.create(_res),
+            // `transaction=true` and any other bundle-level parameter
+            queryParams: { ..._req.query },
           });
           await this.emitAsync('create-bundle', bundle);
           await this.handleBundle(bundle);

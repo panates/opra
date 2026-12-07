@@ -44,11 +44,17 @@ export class LocalFile {
     this.storedPath = storedPath;
     this.filename = options.filename ?? path.basename(storedPath);
     this.type = options.type;
+    this.encoding = options.encoding;
     if (options?.autoDelete) this.autoDelete = true;
   }
 
   async text(): Promise<string> {
-    return fsAsync.readFile(this.storedPath, this.encoding || 'utf-8');
+    // A part's charset can name an encoding Node does not know (e.g. iso-8859-9)
+    const encoding =
+      this.encoding && Buffer.isEncoding(this.encoding)
+        ? this.encoding
+        : 'utf-8';
+    return fsAsync.readFile(this.storedPath, encoding);
   }
 
   async buffer(): Promise<Buffer> {

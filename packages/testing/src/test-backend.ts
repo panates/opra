@@ -80,13 +80,21 @@ export class TestBackend extends FetchBackend {
          request never reached that path, which is why only requests with a
          body were affected. */
       const body = req.body ? new Uint8Array(await req.arrayBuffer()) : null;
-      return await fetch(url.toString(), {
+      const response = await fetch(url.toString(), {
         method: req.method,
         headers: req.headers,
         body,
         redirect: req.redirect,
         signal: req.signal,
       });
+      if (!startedHere) return response;
+      /* fetch() resolves once the headers arrive. The server is closed in
+         `finally`, and close() waits for every open connection to end - a
+         response whose body is still unread kept it open until the
+         connection timed out, about 3 seconds, for a streamed reply such as
+         a `$bundle` one. Read the body here, before closing, and hand back a
+         copy that carries it. */
+      return await bufferResponse(response);
     } finally {
       if (startedHere && this._server.listening) {
         await new Promise<void>(resolve => {
@@ -109,6 +117,31 @@ export class TestBackend extends FetchBackend {
     response.expect = new ApiExpect(response);
     return response;
   }
+}
+
+/**
+ * Reads the body of a fetch response and returns a response with the same
+ * status, headers and URL that carries the body already read.
+ *
+ * @param response - The response to read.
+ * @returns A response whose body no longer depends on the connection.
+ */
+async function bufferResponse(response: Response): Promise<Response> {
+  const data = response.body ? await response.arrayBuffer() : null;
+  const headers = new Headers(response.headers);
+  /* arrayBuffer() decodes the content, so the encoding and length the
+     server sent no longer describe it. */
+  if (headers.has('content-encoding')) {
+    headers.delete('content-encoding');
+    headers.delete('content-length');
+  }
+  const copy = new Response(data, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+  Object.defineProperty(copy, 'url', { value: response.url });
+  return copy;
 }
 
 /**

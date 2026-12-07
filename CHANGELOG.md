@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to c3e9ac20898a8a09fe469a35c4f82bad2d6e4840 -->
+<!-- rman:documented-up-to 8d780b3c3f25f9817bf33b04f7b561cf0b7612bf -->
+
+## v1.36.2 (2026-12-07)
+
+### 🐛 Bug Fixes
+
+- Fix the HTTP interceptor chain, existsOne and MQ error events (8fb3954)
+
+---
 
 ## v1.36.1 (2026-12-07)
 

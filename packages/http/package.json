@@ -1,6 +1,6 @@
 {
   "name": "@opra/http",
-  "version": "1.36.1",
+  "version": "1.36.2",
   "private": true,
   "description": "Opra Http Server Adapter",
   "author": "Panates",

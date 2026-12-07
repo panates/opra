@@ -1,6 +1,6 @@
 {
   "name": "@opra/sqb",
-  "version": "1.36.1",
+  "version": "1.36.2",
   "private": true,
   "description": "Opra SQB adapter package",
   "author": "Panates",

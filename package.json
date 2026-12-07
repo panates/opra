@@ -35,7 +35,7 @@
     "@panates/prettier-config": "^1.1.1",
     "@panates/rman-preset": "^2.3.1",
     "@panates/tsconfig": "^2.1.10",
-    "@platformatic/kafka": "^2.20.0",
+    "@platformatic/kafka": "^2.21.0",
     "@swc-node/register": "^1.12.1",
     "@swc/core": "^1.16.30",
     "@swc/helpers": "^0.5.24",

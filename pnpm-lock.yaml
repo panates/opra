@@ -185,8 +185,8 @@ importers:
         specifier: ^2.1.10
         version: 2.1.10
       '@platformatic/kafka':
-        specifier: ^2.20.0
-        version: 2.20.0(supports-color@8.1.1)
+        specifier: ^2.21.0
+        version: 2.21.0(supports-color@8.1.1)
       '@swc-node/register':
         specifier: ^1.12.1
         version: 1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@8.1.1)(typescript@6.0.3)
@@ -1007,7 +1007,7 @@ importers:
         version: link:../core
       '@platformatic/kafka':
         specifier: '>= 1.34.0 <3'
-        version: 2.20.0(supports-color@8.1.1)
+        version: 2.21.0(supports-color@8.1.1)
       node-events-async:
         specifier: ^1.5.2
         version: 1.5.2
@@ -1215,7 +1215,7 @@ importers:
         version: link:../nestjs
       '@platformatic/kafka':
         specifier: '>= 1.34.0 <3'
-        version: 2.20.0(supports-color@8.1.1)
+        version: 2.21.0(supports-color@8.1.1)
       fast-tokenizer:
         specifier: ^1.10.3
         version: 1.10.3
@@ -3985,8 +3985,8 @@ packages:
     resolution: {integrity: sha512-EhSFuWB7UJ5rRu0BWHo7p/fkiNbPAR4WMTtxoLLy24LsjT4Zae3Z6q/rY+TT0sqhr8OKaveTbEwsceJobD2FOQ==}
     engines: {node: '>= 22.19.0'}
 
-  '@platformatic/kafka@2.20.0':
-    resolution: {integrity: sha512-4xDLiPu6Jjz1nivf8YhIGWKwPNSkSTX3GQRFfbc1QXy73VX+xzcP026Pfqjgj+iuL9FEMm7zP0qEsIHl6BAs+Q==}
+  '@platformatic/kafka@2.21.0':
+    resolution: {integrity: sha512-S1G68s3axJN0L5X27e/Mv+u1hZimFmtQZWOTK4OxKetwK3+rpldPLjo6xLFkjMlV4SvGhAKieKiQxVXx3FZo2g==}
     engines: {node: '>= 22.22.0 || >= 24.6.0'}
 
   '@platformatic/wasm-utils@0.5.0':
@@ -10642,7 +10642,7 @@ snapshots:
     dependencies:
       buffer: 6.0.3
 
-  '@platformatic/kafka@2.20.0(supports-color@8.1.1)':
+  '@platformatic/kafka@2.21.0(supports-color@8.1.1)':
     dependencies:
       '@platformatic/dynamic-buffer': 0.6.0
       '@platformatic/wasm-utils': 0.5.0

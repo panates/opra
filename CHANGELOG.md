@@ -1,6 +1,19 @@
 # Changelog
 
-<!-- rman:documented-up-to 8d780b3c3f25f9817bf33b04f7b561cf0b7612bf -->
+<!-- rman:documented-up-to 27da30cc87a4cb672023414f77aa92ad7e358a7d -->
+
+## v1.36.3 (2026-12-07)
+
+### 🐛 Bug Fixes
+
+- Run the interceptors of the Kafka, RabbitMQ and Socket.io adapters (5022bc6)
+- **socketio:** Keep the error message in error acknowledgements (ff9d6ca)
+
+### 🧹 Chores
+
+- **deps:** Update @platformatic/kafka to 2.21.0 (ac02fee)
+
+---
 
 ## v1.36.2 (2026-12-07)
 

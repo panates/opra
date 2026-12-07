@@ -201,4 +201,43 @@ describe('http:HttpAdapter', () => {
     expect(x).toStrictEqual([1, 2, 3]);
     expect(resp.body).toBeDefined();
   });
+
+  it('Should run the handler once with several interceptors', async () => {
+    // next() used to run the handler after every interceptor as well
+    let runs = 0;
+    const onExecute = () => runs++;
+    adapter.on('context-after-execute', onExecute);
+    adapter.interceptors = [
+      async (ctx: HttpContext, next) => next(),
+      async (ctx: HttpContext, next) => next(),
+    ];
+    try {
+      const resp = await supertest(app).get('/Customers');
+      expect(resp.status).toStrictEqual(200);
+      expect(runs).toStrictEqual(1);
+    } finally {
+      adapter.interceptors = [];
+      adapter.removeListener('context-after-execute', onExecute);
+    }
+  });
+
+  it('Should not run the handler when an interceptor does not call next()', async () => {
+    let runs = 0;
+    const onExecute = () => runs++;
+    adapter.on('context-after-execute', onExecute);
+    adapter.interceptors = [
+      async (ctx: HttpContext) => {
+        ctx.response.statusCode = 401;
+        ctx.response.end();
+      },
+    ];
+    try {
+      const resp = await supertest(app).get('/Customers');
+      expect(resp.status).toStrictEqual(401);
+      expect(runs).toStrictEqual(0);
+    } finally {
+      adapter.interceptors = [];
+      adapter.removeListener('context-after-execute', onExecute);
+    }
+  });
 });

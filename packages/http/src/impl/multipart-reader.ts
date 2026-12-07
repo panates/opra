@@ -427,9 +427,17 @@ export class MultipartReader extends AsyncEventEmitter {
   }
 }
 
+/**
+ * A file part of a multipart request, stored in a temporary file. It is what
+ * {@link MultipartReader.File} names; `text()` and `buffer()` wait until the file is fully
+ * written.
+ */
 export class MultipartFile extends LocalFile {
+  /** Always `'file'`; tells a file part from a field part. */
   readonly kind = 'file';
+  /** The name of the form field the file was sent in. */
   readonly field: string;
+  /** The headers of the part. A header with several values has them joined with `, `. */
   readonly headers: Record<string, string>;
   private readonly _ready: Promise<void>;
 

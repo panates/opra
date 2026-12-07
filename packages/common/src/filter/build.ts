@@ -293,10 +293,18 @@ export function $paren(expression: Expression): ParenthesizedExpression {
   return new ParenthesizedExpression(expression);
 }
 
+/**
+ * The chainable arithmetic expression `$arithmetic()` returns. Each method appends one
+ * operation and returns the same expression, so calls can be chained.
+ */
 export type MathExpression = ArithmeticExpression & {
+  /** Appends `+ expression`. */
   add(expression: EntryValue): MathExpression;
+  /** Appends `- expression`. */
   sub(expression: EntryValue): MathExpression;
+  /** Appends `* expression`. */
   mul(expression: EntryValue): MathExpression;
+  /** Appends `/ expression`. */
   div(expression: EntryValue): MathExpression;
 };
 

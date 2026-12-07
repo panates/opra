@@ -1,9 +1,5 @@
 import type { DataType } from './data-type/data-type.interface.js';
 
-/**
- *
- * @interface Value
- */
 export interface Value {
   /**
    * Data type of the value
@@ -12,7 +8,7 @@ export interface Value {
 
   /**
    * Indicates if the value is an array
-   * @deprecated
+   * @deprecated Use an `ArrayType` as the `type` instead.
    */
   isArray?: boolean;
 

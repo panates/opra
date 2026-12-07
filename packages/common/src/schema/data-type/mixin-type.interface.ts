@@ -5,6 +5,7 @@ import type { MappedType } from './mapped-type.interface.js';
 
 export interface MixinType extends StrictOmit<DataTypeBase, 'kind'> {
   kind: MixinType.Kind;
+  /** The types whose fields are combined, in declaration order. */
   types: (DataType.Name | ComplexType | MixinType | MappedType)[];
 }
 

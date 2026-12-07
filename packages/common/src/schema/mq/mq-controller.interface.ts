@@ -4,7 +4,6 @@ import type { MQOperation } from './mq-operation.interface.js';
 
 /**
  * Message Queue Controller
- * @interface MQController
  */
 export interface MQController extends DataTypeContainer {
   kind: MQController.Kind;
@@ -12,11 +11,6 @@ export interface MQController extends DataTypeContainer {
   operations?: Record<string, MQOperation>;
   headers?: MQHeader[];
 }
-
-/**
- *
- * @namespace MQController
- */
 
 export namespace MQController {
   export type Name = string;

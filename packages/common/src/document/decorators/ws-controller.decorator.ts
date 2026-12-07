@@ -16,9 +16,6 @@ export interface WSControllerDecoratorFactory {
   <T extends WSController.Options>(options?: T): WSControllerDecorator;
 }
 
-/**
- * @namespace WSControllerDecoratorFactory
- */
 export namespace WSControllerDecoratorFactory {
   export type AugmentationFunction = (
     decorator: WSControllerDecorator,
@@ -34,9 +31,6 @@ export function WSControllerDecoratorFactory<O extends WSController.Options>(
   options?: O,
 ): WSControllerDecorator {
   const decoratorChain: Function[] = [];
-  /**
-   *
-   */
   const decorator = function (target: Function) {
     let name = options?.name;
     if (!name) name = CLASS_NAME_PATTERN.exec(target.name)?.[1] || target.name;
@@ -64,9 +58,6 @@ export function WSControllerDecoratorFactory<O extends WSController.Options>(
     Reflect.defineMetadata(WS_CONTROLLER_METADATA, metadata, target);
   } as WSControllerDecorator;
 
-  /**
-   *
-   */
   decorator.UseType = (...type: Type[]): any => {
     decoratorChain.push((meta: WSController.Metadata): void => {
       meta.types = meta.types || [];

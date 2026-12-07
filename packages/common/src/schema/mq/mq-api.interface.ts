@@ -3,7 +3,6 @@ import type { MQController } from './mq-controller.interface.js';
 
 /**
  * Message Queue Api
- * @interface MQApi
  */
 export interface MQApi extends Api {
   transport: 'mq';

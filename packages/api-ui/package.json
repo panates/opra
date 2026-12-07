@@ -19,7 +19,7 @@
   "dependencies": {
     "@jsopen/objects": "^2.3.4",
     "events": "^3.3.0",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "path-browserify": "^1.0.1",
     "process": "^0.11.10",
     "tslib": "^2.9.1"

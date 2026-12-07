@@ -24,14 +24,11 @@ export namespace HttpApiFactory {
   }
 }
 
-/**
- * @class HttpApiFactory
- */
 export class HttpApiFactory {
   /**
    * Generates HttpApi
-   * @param context
-   * @param init
+   * @param context -
+   * @param init -
    */
   static async createApi(
     context: DocumentInitContext,
@@ -228,10 +225,9 @@ export class HttpApiFactory {
 
   /**
    * Initializes HttpOperation
-   * @param context
-   * @param operation
-   * @param metadata
-   * @protected
+   * @param context -
+   * @param operation -
+   * @param metadata -
    */
   protected static async _initHttpOperation(
     context: DocumentInitContext,
@@ -300,10 +296,9 @@ export class HttpApiFactory {
 
   /**
    * Initializes HttpMediaType
-   * @param context
-   * @param target
-   * @param metadata
-   * @protected
+   * @param context -
+   * @param target -
+   * @param metadata -
    */
   protected static async _initHttpMediaType(
     context: DocumentInitContext,
@@ -344,10 +339,9 @@ export class HttpApiFactory {
 
   /**
    * Initializes HttpOperationResponse
-   * @param context
-   * @param target
-   * @param metadata
-   * @protected
+   * @param context -
+   * @param target -
+   * @param metadata -
    */
   protected static async _initHttpOperationResponse(
     context: DocumentInitContext,
@@ -379,10 +373,9 @@ export class HttpApiFactory {
 
   /**
    * Initializes HttpRequestBody
-   * @param context
-   * @param target
-   * @param metadata
-   * @protected
+   * @param context -
+   * @param target -
+   * @param metadata -
    */
   protected static async _initHttpRequestBody(
     context: DocumentInitContext,

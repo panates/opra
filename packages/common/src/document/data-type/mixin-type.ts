@@ -18,9 +18,12 @@ import { DataType } from './data-type.js';
 import type { MappedType } from './mapped-type.js';
 
 /**
- * @namespace MixinType
+ * Types used by {@link MixinType}.
  */
 export namespace MixinType {
+  /**
+   * Metadata of a mixin type, as stored by the `MixinType()` factory.
+   */
   export interface Metadata extends Combine<
     {
       kind: OpraSchema.MixinType.Kind;
@@ -32,6 +35,9 @@ export namespace MixinType {
     OpraSchema.MixinType
   > {}
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       kind: OpraSchema.MixinType.Kind;
@@ -44,32 +50,54 @@ export namespace MixinType {
 }
 
 /**
- * Type definition for MixinType
- * @class MixinType
+ * The static side of {@link MixinType}: its constructor and its factory
+ * call signatures.
  */
 export interface MixinTypeStatic {
   /**
-   * Class constructor of MixinType
+   * Constructs a new instance. Mixin types are created by
+   * `ApiDocumentFactory` while a document is built; get them from the
+   * document instead of constructing them.
    *
-   * @param owner
-   * @param args
-   * @constructor
+   * @param owner - The element that owns the type.
+   * @param args - The init arguments.
    */
   new (owner: DocumentElement, args: MixinType.InitArguments): MixinType;
 
   /**
-   * Create a new mixin type from given two types
-   * @param types
-   * @param options
+   * Creates a class that mixes the fields of the given types into one flat
+   * field map. Use it as a base class of a `ComplexType()` class, or as a
+   * body or response type; it becomes a `MixinType` when the document is
+   * built.
+   *
+   * @param types - The complex, mapped or mixin type classes. `undefined`
+   *   items are skipped; when only one class is left, it is returned as is.
+   * @param options - Type options, such as `name` and `description`.
+   * @returns The new class. It inherits the property initializers and
+   *   prototype methods of every given class.
+   * @throws `TypeError` if no class is given, or a class is not a complex,
+   *   mapped or mixin type.
+   *
+   * @example
+   * ```ts
+   * @ComplexType()
+   * class Customer extends MixinType([Person, Record, AuditInfo]) {
+   *   @ApiField()
+   *   declare customerNo: string;
+   * }
+   * ```
    */ <A1 extends any[], I1, S1, A2 extends any[], I2, S2>(
     types: [Class<A1, I1, S1>, Class<A2, I2, S2>],
     options?: DataType.Options,
   ): Class<any[], I1 & I2, S1 & S2>;
 
   /**
-   * Helper method that mixes given types
-   * @param types
-   * @param options
+   * Creates a class that mixes the fields of the given types. See the
+   * two-type overload.
+   *
+   * @param types - The complex, mapped or mixin type classes.
+   * @param options - Type options, such as `name` and `description`.
+   * @returns The new class.
    */ <
     A1 extends any[],
     I1,
@@ -86,9 +114,12 @@ export interface MixinTypeStatic {
   ): Class<any[], I1 & I2 & I3, S1 & S2 & S3>;
 
   /**
-   * Helper method that mixes given types
-   * @param types
-   * @param options
+   * Creates a class that mixes the fields of the given types. See the
+   * two-type overload.
+   *
+   * @param types - The complex, mapped or mixin type classes.
+   * @param options - Type options, such as `name` and `description`.
+   * @returns The new class.
    */ <
     A1 extends any[],
     I1,
@@ -113,9 +144,12 @@ export interface MixinTypeStatic {
   ): Class<any[], I1 & I2 & I3 & I4, S1 & S2 & S3 & S4>;
 
   /**
-   * Helper method that mixes given types
-   * @param types
-   * @param options
+   * Creates a class that mixes the fields of the given types. See the
+   * two-type overload.
+   *
+   * @param types - The complex, mapped or mixin type classes.
+   * @param options - Type options, such as `name` and `description`.
+   * @returns The new class.
    */ <
     A1 extends any[],
     I1,
@@ -147,14 +181,22 @@ export interface MixinTypeStatic {
 }
 
 /**
- * Type definition of MixinType prototype
- * @interface
+ * An object type that merges the fields of several complex, mapped or mixin
+ * types into one flat field map.
+ *
+ * @remarks
+ * The constituents are merged in declaration order:
+ *
+ * - When two constituents have a field with the same name, the last one
+ *   wins.
+ *
+ * - `keyField` is taken from the last constituent that has one.
+ *
+ * - `additionalFields` is `true` if any constituent allows additional
+ *   fields; otherwise it is the first other setting found.
  */
 export interface MixinType extends MixinTypeClass {}
 
-/**
- * @class MixinType
- */
 export const MixinType = function (this: MixinType, ...args: any[]) {
   // MixinType factory
   if (!this) {
@@ -185,14 +227,22 @@ export const MixinType = function (this: MixinType, ...args: any[]) {
   }
 } as MixinTypeStatic;
 
-/**
- *
- * @class MixinType
- */
 class MixinTypeClass extends ComplexTypeBase {
   declare readonly kind: OpraSchema.MixinType.Kind;
+  /**
+   * The constituent types, in declaration order.
+   */
   declare readonly types: (ComplexType | MixinType | MappedType)[];
 
+  /**
+   * Returns whether this type is the given type, or any constituent is or
+   * extends it.
+   *
+   * @param baseType - A `DataType`, a type name or a class.
+   * @returns `false` if the given type is not a complex, mapped or mixin
+   *   type.
+   * @throws `TypeError` if a name or class does not resolve to a type.
+   */
   extendsFrom(baseType: DataType | string | Type | object): boolean {
     if (!(baseType instanceof DataType))
       baseType = this.node.getDataType(baseType);
@@ -204,6 +254,12 @@ class MixinTypeClass extends ComplexTypeBase {
     return false;
   }
 
+  /**
+   * Exports the type as a plain schema object, with the constituents
+   * referenced by name.
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.MixinType {
     const superJson = super.toJSON(options);
     return omitUndefined<OpraSchema.MixinType>({
@@ -232,9 +288,6 @@ class MixinTypeClass extends ComplexTypeBase {
 MixinType.prototype = MixinTypeClass.prototype;
 MixinType[DECORATOR] = MixinTypeFactory;
 
-/**
- *
- */
 function MixinTypeFactory(clasRefs: Type[], options?: DataType.Options): Type {
   // Filter undefined items
   clasRefs = clasRefs.filter(x => typeof x === 'function') as [Type];

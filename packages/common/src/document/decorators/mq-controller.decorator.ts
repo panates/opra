@@ -22,9 +22,6 @@ export interface MQControllerDecoratorFactory {
   <T extends MQController.Options>(options?: T): MQControllerDecorator;
 }
 
-/**
- * @namespace MQControllerDecoratorFactory
- */
 export namespace MQControllerDecoratorFactory {
   export type AugmentationFunction = (
     decorator: MQControllerDecorator,
@@ -40,9 +37,6 @@ export function MQControllerDecoratorFactory<O extends MQController.Options>(
   options?: O,
 ): MQControllerDecorator {
   const decoratorChain: Function[] = [];
-  /**
-   *
-   */
   const decorator = function (target: Function) {
     let name = options?.name;
     if (!name) name = CLASS_NAME_PATTERN.exec(target.name)?.[1] || target.name;
@@ -70,9 +64,6 @@ export function MQControllerDecoratorFactory<O extends MQController.Options>(
     Reflect.defineMetadata(MQ_CONTROLLER_METADATA, metadata, target);
   } as MQControllerDecorator;
 
-  /**
-   *
-   */
   decorator.Header = (
     name: string | RegExp,
     arg1?: MQHeader.Options | string | Type | false,
@@ -91,9 +82,6 @@ export function MQControllerDecoratorFactory<O extends MQController.Options>(
     return decorator;
   };
 
-  /**
-   *
-   */
   decorator.UseType = (...type: Type[]): any => {
     decoratorChain.push((meta: MQController.Metadata): void => {
       meta.types = meta.types || [];

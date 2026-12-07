@@ -16,7 +16,7 @@ const I18N_DIR = path.join(
   '../assets/i18n',
 );
 
-/** Every leaf of a bundle, as `a.b.c` -> the string it holds. */
+/** Every leaf of a bundle, as `a.b.c`, with the string it holds. */
 function flatten(node: UiMessages, prefix = ''): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(node)) {

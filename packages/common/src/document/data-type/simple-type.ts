@@ -17,9 +17,12 @@ import {
 import { DataType } from './data-type.js';
 
 /**
- * @namespace SimpleType
+ * Types used by {@link SimpleType}.
  */
 export namespace SimpleType {
+  /**
+   * Metadata of a simple type, as stored by the `SimpleType()` decorator.
+   */
   export interface Metadata extends Combine<
     {
       kind: OpraSchema.SimpleType.Kind;
@@ -28,11 +31,17 @@ export namespace SimpleType {
     OpraSchema.SimpleType
   > {}
 
+  /**
+   * Options of the `SimpleType()` decorator.
+   */
   export interface Options extends Combine<
     Pick<OpraSchema.SimpleType, 'nameMappings'>,
     DataType.Options
   > {}
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       kind: OpraSchema.SimpleType.Kind;
@@ -47,8 +56,17 @@ export namespace SimpleType {
     SimpleType.Metadata
   > {}
 
+  /**
+   * A constraint parameter a simple type accepts, such as `minLength` of
+   * `string`. Declared with `SimpleType.Attribute()`; codec generators read
+   * the values from `properties`.
+   */
   export interface Attribute extends OpraSchema.Attribute {}
 
+  /**
+   * A function that generates the decoder or encoder of a simple type from
+   * its constraint properties.
+   */
   export type ValidatorGenerator = (
     properties: Record<string, any>,
     args: {
@@ -60,17 +78,20 @@ export namespace SimpleType {
 }
 
 /**
- * Type definition for MixinType
- * @class SimpleType
+ * The static side of {@link SimpleType}: its constructor, its use as a
+ * class decorator, and the `Attribute()` property decorator.
  */
 export interface SimpleTypeStatic extends SimpleTypeDecoratorFactory {
   /**
-   * Class constructor of SimpleType
+   * Constructs a new instance. Simple types are created by
+   * `ApiDocumentFactory` while a document is built; get them from the
+   * document instead of constructing them.
    *
-   * @param owner
-   * @param initArgs
-   * @param context
-   * @constructor
+   * @param owner - The element that owns the type.
+   * @param initArgs - The init arguments.
+   * @param context - The init context that collects errors.
+   * @throws `TypeError` if an attribute overwrites a sealed attribute of the
+   *   base type.
    */
   new (
     owner: DocumentElement,
@@ -80,18 +101,26 @@ export interface SimpleTypeStatic extends SimpleTypeDecoratorFactory {
 
   prototype: SimpleType;
 
+  /**
+   * Property decorator that declares a constraint attribute of a simple
+   * type class.
+   */
   Attribute: AttributeDecoratorFactory;
 }
 
 /**
- * Type definition of SimpleType prototype
- * @interface SimpleType
+ * A scalar (leaf) data type, such as `string`, `integer` or `email`. The
+ * built-in types are simple types; a custom simple type extends one of
+ * them. Constraint values (such as `minLength`) are kept in `properties`
+ * and passed to the decoder and encoder generators.
+ *
+ * @remarks
+ * Declare a simple type by decorating a class with `SimpleType()`. At run
+ * time, get the `SimpleType` instance from the document (for example
+ * `document.node.getSimpleType('email')`).
  */
 export interface SimpleType extends SimpleTypeClass {}
 
-/**
- * SimpleType constructor
- */
 export const SimpleType = function (this: SimpleType | void, ...args: any[]) {
   // Decorator
   if (!this) return SimpleType[DECORATOR](...args);
@@ -133,26 +162,66 @@ export const SimpleType = function (this: SimpleType | void, ...args: any[]) {
   (_this as any)._generateEncoder = initArgs.generateEncoder;
 } as SimpleTypeStatic;
 
-/**
- *
- * @class SimpleType
- */
 abstract class SimpleTypeClass extends DataType {
   declare readonly kind: OpraSchema.SimpleType.Kind;
+  /**
+   * The simple type this type extends.
+   */
   declare readonly base?: SimpleType;
+  /**
+   * The constraint attributes the type accepts, including the ones
+   * inherited from `base`.
+   */
   declare readonly attributes: Record<string, SimpleType.Attribute>;
+  /**
+   * The names of the type in other languages (for example `js`, `json`),
+   * including the ones inherited from `base`.
+   */
   declare readonly nameMappings: Record<string, string>;
+  /**
+   * The attributes declared on this type itself.
+   */
   declare readonly ownAttributes: Record<string, SimpleType.Attribute>;
+  /**
+   * The name mappings declared on this type itself.
+   */
   declare readonly ownNameMappings: Record<string, string>;
+  /**
+   * Generates the decoder from the constraint properties.
+   */
   protected _generateDecoder?: SimpleType.ValidatorGenerator;
+  /**
+   * Generates the encoder from the constraint properties.
+   */
   protected _generateEncoder?: SimpleType.ValidatorGenerator;
+  /**
+   * The constraint values of the type (for example `{ minLength: 3 }`),
+   * passed to the codec generators.
+   */
   properties?: any;
 
+  /**
+   * Returns an inline variant of this type with the given constraint
+   * properties. The given object is linked to this type through its
+   * prototype, so every other member is inherited.
+   *
+   * @param properties - The properties to override. The object itself is
+   *   changed and returned.
+   * @returns The variant.
+   */
   extend<T>(properties: Partial<T>): SimpleType & T {
     Object.setPrototypeOf(properties, this);
     return properties as any;
   }
 
+  /**
+   * Returns whether this type is the given simple type or extends it
+   * through its base chain.
+   *
+   * @param baseType - A `DataType`, a type name or a class.
+   * @returns `false` if the given type is not a simple type.
+   * @throws `TypeError` if a name or class does not resolve to a type.
+   */
   extendsFrom(baseType: DataType | string | Type | object): boolean {
     if (!(baseType instanceof DataType))
       baseType = this.node.getDataType(baseType);
@@ -161,6 +230,28 @@ abstract class SimpleTypeClass extends DataType {
     return !!this.base?.extendsFrom(baseType);
   }
 
+  /**
+   * Generates a valgen validator for values of this type. The decoder or
+   * encoder generator of this type is used, or the one of its base; when
+   * there is none, the validator accepts any value (`isAny`).
+   *
+   * @typeParam T - The shape of the constraint properties.
+   * @param codec - `'decode'` for input, `'encode'` for output.
+   * @param options - Codec options. `documentElement` and `scope` are passed
+   *   to the generator.
+   * @param properties - Constraint properties merged over `this.properties`.
+   * @returns The validator.
+   *
+   * @example
+   * ```ts
+   * const stringType = document.node.getSimpleType('string');
+   * const decode = stringType.generateCodec('decode', null, {
+   *   minLength: 3,
+   *   maxLength: 20,
+   * });
+   * decode('abc'); // 'abc'
+   * ```
+   */
   generateCodec<T extends Record<string, any> | object = object>(
     codec: 'encode' | 'decode',
     options?: DataType.GenerateCodecOptions | null,
@@ -196,6 +287,12 @@ abstract class SimpleTypeClass extends DataType {
     return isAny;
   }
 
+  /**
+   * Exports the type as a plain schema object, with own attributes, own
+   * name mappings and properties.
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.SimpleType {
     const superJson = super.toJSON(options);
     const baseName = this.base

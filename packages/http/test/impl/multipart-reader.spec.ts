@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { Readable } from 'node:stream';
 import { expect } from 'expect';
 import MultipartStream from 'multipart-stream';
@@ -212,5 +213,99 @@ describe('http:MultipartReader', () => {
     const item = await reader.getNext();
     expect(item!.kind).toBe('field');
     expect((item as MultipartReader.Field).value).toBe('force field');
+  });
+
+  it('Should answer 413 when a part count limit is exceeded', async () => {
+    const part = (name: string) => ({
+      headers: { 'Content-Disposition': `form-data; name="${name}"` },
+      body: 'x',
+    });
+    const req = await makeRequest([part('a'), part('b'), part('c')]);
+    const reader = new MultipartReader(req as any, { maxParts: 2 });
+    const error: any = await reader.getAll().then(
+      () => undefined,
+      e => e,
+    );
+    expect(error).toBeDefined();
+    expect(error.status).toStrictEqual(413);
+    expect(error.code).toStrictEqual('MULTIPART_LIMIT_REACHED');
+    expect(error.details).toStrictEqual({ limit: 'MaxParts' });
+  });
+
+  it('Should answer 413 when a field is larger than the limit', async () => {
+    const req = await makeRequest([
+      {
+        headers: { 'Content-Disposition': 'form-data; name="notes"' },
+        body: 'x'.repeat(100),
+      },
+    ]);
+    const reader = new MultipartReader(req as any, { maxFieldSize: 10 });
+    const error: any = await reader.getAll().then(
+      () => undefined,
+      e => e,
+    );
+    expect(error?.status).toStrictEqual(413);
+    expect(error.details).toStrictEqual({ limit: 'MaxFieldSize' });
+  });
+
+  it('Should read a file part in the charset it declares', async () => {
+    const req = await makeRequest([
+      {
+        headers: {
+          'Content-Disposition': 'form-data; name="f"; filename="f.txt"',
+          'Content-Type': 'text/plain; charset=latin1',
+        },
+        body: Buffer.from('çay', 'latin1'),
+      },
+      {
+        headers: {
+          'Content-Disposition': 'form-data; name="g"; filename="g.txt"',
+          'Content-Type': 'text/plain; charset=iso-8859-9',
+        },
+        body: Buffer.from('tea', 'utf-8'),
+      },
+    ]);
+    const reader = new MultipartReader(req as any);
+    const [f, g] = (await reader.getAll()) as MultipartReader.File[];
+    expect(f.encoding).toStrictEqual('latin1');
+    expect(await f.text()).toStrictEqual('çay');
+    // An encoding Node does not know falls back to utf-8 instead of throwing
+    expect(await g.text()).toStrictEqual('tea');
+    await reader.purge();
+  });
+
+  it('Should answer 413 when a file part is larger than the limit', async () => {
+    const uncaught: any[] = [];
+    const onUncaught = (e: any) => uncaught.push(e);
+    process.on('uncaughtException', onUncaught);
+    try {
+      for (const options of [{ maxPartSize: 100 }, { maxTotalSize: 100 }]) {
+        const req = await makeRequest([
+          {
+            headers: {
+              'Content-Disposition': 'form-data; name="f"; filename="f.bin"',
+              'Content-Type': 'application/octet-stream',
+            },
+            body: Buffer.alloc(64 * 1024, 1),
+          },
+        ]);
+        const reader = new MultipartReader(req as any, options);
+        const error: any = await reader.getAll().then(
+          () => undefined,
+          e => e,
+        );
+        expect(error?.status).toStrictEqual(413);
+        const files = reader.items.filter(
+          x => x.kind === 'file',
+        ) as MultipartReader.File[];
+        await reader.purge();
+        for (const f of files)
+          expect(fs.existsSync(f.storedPath)).toStrictEqual(false);
+      }
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(uncaught).toStrictEqual([]);
+    } finally {
+      process.off('uncaughtException', onUncaught);
+    }
   });
 });

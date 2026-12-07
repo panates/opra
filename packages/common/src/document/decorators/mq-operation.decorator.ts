@@ -32,15 +32,12 @@ export interface MQOperationResponseDecorator {
   ): this;
 }
 
-/**
- * @namespace MQOperationDecoratorFactory
- */
 export interface MQOperationDecoratorFactory {
   /**
    * Property decorator
-   * @param decoratorChain
-   * @param type
-   * @param options
+   * @param decoratorChain -
+   * @param type -
+   * @param options -
    */ <T extends MQOperation.Options>(
     decoratorChain: Function[],
     type: ThunkAsync<Type> | string,
@@ -66,9 +63,6 @@ export function MQOperationDecoratorFactory(
   options?: MQOperation.Options,
 ): MQOperationDecorator {
   let inResponse = false;
-  /**
-   *
-   */
   const decorator = ((target: Object, propertyKey: any): void => {
     if (typeof propertyKey !== 'string')
       throw new TypeError(`Symbol properties can not be decorated`);
@@ -94,9 +88,6 @@ export function MQOperationDecoratorFactory(
     );
   }) as MQOperationDecorator;
 
-  /**
-   *
-   */
   decorator.UseType = (...types: Type[]): any => {
     decoratorChain.push((meta: MQOperation.Metadata): void => {
       meta.types = meta.types || [];
@@ -105,9 +96,6 @@ export function MQOperationDecoratorFactory(
     return decorator;
   };
 
-  /**
-   *
-   */
   decorator.Header = (
     name: string | RegExp,
     arg1?: MQHeader.Options | string | Type,
@@ -133,9 +121,6 @@ export function MQOperationDecoratorFactory(
     return decorator;
   };
 
-  /**
-   *
-   */
   decorator.Response = (
     _type: TypeThunkAsync | string,
     _options?: MQOperationResponse.Options,

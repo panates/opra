@@ -3,7 +3,6 @@ import { WSController } from './ws-controller.interface.js';
 
 /**
  * WebSocket Api
- * @interface WSApi
  */
 export interface WSApi extends Api {
   transport: 'ws';

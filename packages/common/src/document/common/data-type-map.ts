@@ -7,9 +7,6 @@ import { DataType } from '../data-type/data-type.js';
 const kMap = Symbol.for('kMap');
 const kCtorMap = Symbol.for('kCtorMap');
 
-/**
- * @class DataTypeMap
- */
 export class DataTypeMap {
   protected [kMap] = new ResponsiveMap<DataType>();
   protected [kCtorMap] = new WeakMap<Type | Function | object, string>();

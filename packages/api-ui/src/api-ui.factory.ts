@@ -3,6 +3,12 @@ import { renderApiUiHtml } from './html-template.js';
 import { ApiUiSchemaBuilder } from './schema-builder.js';
 import type { ApiUiOptions } from './types.js';
 
+/**
+ * Renders the interactive API reference page from an OPRA `ApiDocument`.
+ *
+ * Use `ApiUiFactory.render` when you serve or write the HTML yourself. To
+ * mount the page on a server, use `expressApiUi` or `fastifyApiUi`.
+ */
 export namespace ApiUiFactory {
   /**
    * Renders a self-contained HTML page presenting an interactive reference
@@ -14,6 +20,24 @@ export namespace ApiUiFactory {
    * eagerly, before this function ever sees the root document) is flattened
    * and embedded alongside the root document, so the document switcher in
    * the page can move between them with no further network round-trip.
+   *
+   * @param document - The API document to render.
+   * @param options - Rendering options. The page title defaults to
+   *   `document.info.title`.
+   * @returns A complete, self-contained HTML string.
+   *
+   * @example
+   * ```ts
+   * import { ApiUiFactory } from '@opra/api-ui';
+   *
+   * const html = ApiUiFactory.render(apiDocument, {
+   *   pageTitle: 'My API Reference',
+   *   theme: 'dark',
+   * });
+   *
+   * res.setHeader('Content-Type', 'text/html');
+   * res.end(html);
+   * ```
    */
   export function render(
     document: ApiDocument,

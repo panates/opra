@@ -1,10 +1,6 @@
 import type { DataType } from '../data-type/data-type.interface.js';
 import type { HttpMultipartField } from './http-multipart-field.interface.js';
 
-/**
- *
- * @interface HttpMediaType
- */
 export interface HttpMediaType {
   /**
    * A brief description.
@@ -29,7 +25,7 @@ export interface HttpMediaType {
 
   /**
    * Determines if the content is an array
-   * @deprecated
+   * @deprecated Use an `ArrayType` as the `type` instead.
    */
   isArray?: boolean;
 

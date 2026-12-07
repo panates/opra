@@ -8,9 +8,12 @@ import type { HttpParameter } from './http-parameter.js';
 import { HttpStatusRange } from './http-status-range.js';
 
 /**
- * @namespace HttpOperationResponse
+ * Types used by {@link HttpOperationResponse}.
  */
 export namespace HttpOperationResponse {
+  /**
+   * Metadata of a response, as stored by decorators.
+   */
   export interface Metadata extends Combine<
     {
       statusCode: number | string | (number | string)[];
@@ -20,10 +23,20 @@ export namespace HttpOperationResponse {
     HttpMediaType.Metadata
   > {}
 
+  /**
+   * Options a response can be declared with.
+   */
   export interface Options extends HttpMediaType.Options {
+    /**
+     * Makes every field of the response type optional. `'deep'` applies to
+     * nested objects too.
+     */
     partial?: boolean | 'deep';
   }
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       statusCode:
@@ -39,14 +52,40 @@ export namespace HttpOperationResponse {
 }
 
 /**
- * @class HttpOperationResponse
+ * One declared response of an HTTP operation: the status codes it applies
+ * to, its content (as an `HttpMediaType`) and the headers or cookies it
+ * returns. The HTTP adapter encodes the value the handler returns with the
+ * matching response.
  */
 export class HttpOperationResponse extends HttpMediaType {
+  /**
+   * The operation the response belongs to.
+   */
   declare readonly owner: HttpOperation;
+  /**
+   * The status codes the response applies to, as ranges. A single code is
+   * a range whose `start` and `end` are equal.
+   */
   statusCode: HttpStatusRange[];
+  /**
+   * The parameters (headers or cookies) the response returns.
+   */
   parameters: HttpParameter[];
+  /**
+   * Makes every field of the response type optional. `'deep'` applies to
+   * nested objects too.
+   */
   partial?: boolean | 'deep';
 
+  /**
+   * Constructs a new instance. Responses are created by
+   * `ApiDocumentFactory` while a document is built.
+   *
+   * @param owner - The operation.
+   * @param init - The init arguments. `statusCode` takes numbers, strings
+   *   (`'200'` or `'200-299'`), ranges, or an array of them.
+   * @throws `TypeError` if a status code string is not valid.
+   */
   constructor(owner: HttpOperation, init: HttpOperationResponse.InitArguments) {
     super(owner, init);
     this.parameters = [];
@@ -60,6 +99,15 @@ export class HttpOperationResponse extends HttpMediaType {
     this.partial = init.partial;
   }
 
+  /**
+   * Finds a parameter of the response. The given name is lower-cased
+   * before it is compared, so it matches string names declared in lower
+   * case; a `RegExp` name is tested against the lower-cased name.
+   *
+   * @param paramName - The parameter name.
+   * @param location - Only parameters in this location are considered.
+   * @returns The parameter, or `undefined` if not found.
+   */
   findParameter(
     paramName: string,
     location?: OpraSchema.HttpParameterLocation,
@@ -95,6 +143,12 @@ export class HttpOperationResponse extends HttpMediaType {
     return ['responses', codes.join(',') || '0'];
   }
 
+  /**
+   * Exports the response as a plain schema object. A single exact status
+   * code is written as a number; otherwise `statusCode` is an array.
+   *
+   * @param options - Export options.
+   */
   toJSON(
     options?: ApiDocument.ExportOptions,
   ): OpraSchema.HttpOperationResponse {

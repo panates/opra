@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import typeIs from '@browsery/type-is';
-import { BadRequestError, HttpMediaType } from '@opra/common';
+import { BadRequestError, HttpMediaType, OpraHttpError } from '@opra/common';
 import fsPromise from 'fs/promises';
 import * as MP from 'multipasta/node';
 import { AsyncEventEmitter } from 'node-events-async';
@@ -11,13 +11,36 @@ import type { HttpRequest } from '../interfaces/http-request.interface.js';
 import { LocalFile } from './local-file.js';
 
 /**
+ * multipasta reports a parse failure as a plain `{ _tag }` object, which would surface as a 500.
+ * A reached limit is answered `413`; any other parse failure is the client's malformed body, `400`.
+ */
+function multipartError(error: any): any {
+  if (!error || typeof error !== 'object' || typeof error._tag !== 'string')
+    return error;
+  if (error._tag === 'ReachedLimit') {
+    return new OpraHttpError(
+      {
+        message: `Multipart request exceeds the ${error.limit} limit`,
+        code: 'MULTIPART_LIMIT_REACHED',
+        details: { limit: error.limit },
+      },
+      413,
+    );
+  }
+  return new BadRequestError({
+    message: `Invalid multipart request (${error._tag})`,
+    code: 'INVALID_MULTIPART',
+  });
+}
+
+/**
  * Whatever valgen rejects while a part is being read is the *request's*
  * fault: a part that does not validate, or a required one the client left
  * out. Thrown as the raw `ValidationError` it reached
  * `HttpAdapter.handleRequest()`, whose catch block assumes a
  * `ValidationError` arriving that far out can only have come from encoding
- * the response - so a malformed upload was answered `500
- * RESPONSE_VALIDATION` and logged as a server error, for a request the
+ * the response - so a malformed upload was answered
+ * `500 RESPONSE_VALIDATION` and logged as a server error, for a request the
  * server had understood perfectly well. The reader knows which side of the
  * exchange it is validating, so it says so here, the same way the unknown-
  * field and content-type checks above already answer 400.
@@ -41,9 +64,29 @@ function requestValidationError(error: ValidationError): BadRequestError {
 }
 
 /**
- * MultipartReader is a drop-in replacement for MultipartReader that uses
- * `multipasta` instead of `busboy`. The key advantage: part-level headers
- * (e.g. `Request-Id`) are fully exposed via `item.headers`.
+ * Reads the parts of a multipart request body one by one.
+ *
+ * @remarks
+ * Each part is either a field ({@link MultipartReader.Field}), whose value is kept in memory, or
+ * a file ({@link MultipartReader.File}), which is written to a temporary file. The headers of
+ * each part are available as `item.headers`. When the reader has the `.MultipartContent()`
+ * declaration of the operation, each part is validated against it.
+ *
+ * In an operation handler, get the reader from `HttpContext.getMultipartReader()` rather than
+ * constructing one.
+ *
+ * Events: `'item'` when a part arrives from the stream, before validation; `'field'` and
+ * `'file'` inside `getNext()`, after the part is validated against the declaration (only when
+ * there is one); `'error'` when the body is malformed, a limit is reached or a required field is
+ * missing. Most code should call `getNext()` or `getAll()` instead of listening to events.
+ *
+ * @example
+ * ```ts
+ * reader.on('item', (item: MultipartReader.Item) => {
+ *   console.log(item.kind, item.field, item.headers);
+ * });
+ * reader.resume(); // start reading the body in event mode
+ * ```
  */
 export class MultipartReader extends AsyncEventEmitter {
   protected _started = false;
@@ -54,9 +97,18 @@ export class MultipartReader extends AsyncEventEmitter {
   protected _stream: MP.MultipastaStream;
   protected _items: MultipartReader.Item[] = [];
   protected _stack: MultipartReader.Item[] = [];
+  protected _error?: unknown;
   protected tempDirectory: string;
+  /** The document scope used to decode the field values. */
   scope?: string;
 
+  /**
+   * Creates a new instance. Reading starts with the first `getNext()`, `getAll()` or `resume()`.
+   *
+   * @param request - The multipart request.
+   * @param options - Reader options and limits.
+   * @param mediaType - The `.MultipartContent()` declaration to validate the parts against.
+   */
   constructor(
     protected request: HttpRequest,
     options?: MultipartReader.Options,
@@ -70,12 +122,19 @@ export class MultipartReader extends AsyncEventEmitter {
     const stream = MP.make({
       headers: request.headers as Record<string, string>,
       isFile: options?.isFile,
+      maxParts: options?.maxParts,
+      maxTotalSize: options?.maxTotalSize,
+      maxPartSize: options?.maxPartSize,
+      maxFieldSize: options?.maxFieldSize,
     });
     this._stream = stream;
 
     stream.once('error', (e: any) => {
       this._cancelled = true;
       this._finished = true;
+      e = multipartError(e);
+      // Kept, so a getNext() or getAll() that was not waiting still rejects
+      this._error = e;
       if (this.listenerCount('error') > 0) this.emit('error', e);
     });
 
@@ -145,14 +204,42 @@ export class MultipartReader extends AsyncEventEmitter {
     }
   }
 
+  /**
+   * All parts received so far. Grows as the body is read.
+   */
   get items(): MultipartReader.Item[] {
     return this._items;
   }
 
   /**
    * Retrieves the next item (field or file) from the multipart stream.
+   *
+   * @remarks
+   * Waits for the next part, then pauses the request until it is called again. A file part is
+   * returned as soon as it starts; its `buffer()` and `text()` wait until it is fully written.
+   * Use it for large uploads, to process each part before the rest of the body arrives.
+   *
+   * @returns A promise that resolves to the next item, or `undefined` when all parts are read.
+   * @throws `BadRequestError` if a part has an unknown field name, fails validation, has a content
+   *   type its field does not accept, or, after the last part, if a required field is missing.
+   * @throws `OpraHttpError` `413` with code `MULTIPART_LIMIT_REACHED` when a limit is reached, and
+   *   `BadRequestError` with code `INVALID_MULTIPART` when the body is malformed.
+   *
+   * @example
+   * ```ts
+   * let part: MultipartReader.Item | undefined;
+   * while ((part = await reader.getNext())) {
+   *   if (part.kind === 'file') {
+   *     await processFile(part.storedPath);
+   *     await part.delete(); // free disk space early
+   *   } else {
+   *     options[part.field] = part.value;
+   *   }
+   * }
+   * ```
    */
   async getNext(): Promise<MultipartReader.Item | undefined> {
+    if (this._error) throw this._error;
     let item = this._stack.shift();
     if (!item && !this._finished) {
       this.resume();
@@ -253,6 +340,22 @@ export class MultipartReader extends AsyncEventEmitter {
 
   /**
    * Retrieves all items from the multipart stream.
+   *
+   * @remarks
+   * Waits until the whole body is read. The result also holds the parts already returned by
+   * `getNext()`. Use it for small, bounded uploads or when every part is needed before
+   * processing starts. Throws the same errors as `getNext()`.
+   *
+   * @returns A promise that resolves to all items.
+   *
+   * @example
+   * ```ts
+   * const parts = await reader.getAll();
+   * for (const part of parts) {
+   *   if (part.kind === 'file') await store(part.storedPath, part.filename);
+   *   else console.log(part.field, part.value);
+   * }
+   * ```
    */
   async getAll(): Promise<MultipartReader.Item[]> {
     const items: MultipartReader.Item[] = [...this._items];
@@ -260,14 +363,23 @@ export class MultipartReader extends AsyncEventEmitter {
     while (!this._cancelled && (item = await this.getNext())) {
       items.push(item);
     }
+    if (this._error) throw this._error;
     return items;
   }
 
+  /**
+   * Cancels reading: `getAll()` stops before the next part. When reading has started, the
+   * request is resumed so the rest of the body is drained.
+   */
   cancel() {
     this._cancelled = true;
     if (this._started) this.resume();
   }
 
+  /**
+   * Resumes reading the request body. The first call starts piping the request into the parser,
+   * which is how event mode starts.
+   */
   resume() {
     if (!this._started) {
       this._started = true;
@@ -278,12 +390,32 @@ export class MultipartReader extends AsyncEventEmitter {
     this.request.resume();
   }
 
+  /**
+   * Pauses reading the request body.
+   */
   pause() {
     this.request.pause();
   }
 
   /**
    * Purges all temporary files created by the reader.
+   *
+   * @remarks
+   * File parts are also deleted when garbage-collected (`autoDelete`) and when the context
+   * finishes; call this to free disk space as soon as processing ends. Failed deletions are
+   * ignored.
+   *
+   * @returns A promise that resolves to the settled result of each deletion.
+   *
+   * @example
+   * ```ts
+   * const parts = await reader.getAll();
+   * try {
+   *   await processAll(parts);
+   * } finally {
+   *   await reader.purge();
+   * }
+   * ```
    */
   async purge() {
     const promises: Promise<any>[] = [];
@@ -296,12 +428,16 @@ export class MultipartReader extends AsyncEventEmitter {
 }
 
 /**
- *
- * @class
+ * A file part of a multipart request, stored in a temporary file. It is what
+ * {@link MultipartReader.File} names; `text()` and `buffer()` wait until the file is fully
+ * written.
  */
-class MultipartFile extends LocalFile {
+export class MultipartFile extends LocalFile {
+  /** Always `'file'`; tells a file part from a field part. */
   readonly kind = 'file';
+  /** The name of the form field the file was sent in. */
   readonly field: string;
+  /** The headers of the part. A header with several values has them joined with `, `. */
   readonly headers: Record<string, string>;
   private readonly _ready: Promise<void>;
 
@@ -331,30 +467,71 @@ class MultipartFile extends LocalFile {
 }
 
 /**
- *
- * @namespace
+ * Types of {@link MultipartReader}.
  */
 export namespace MultipartReader {
+  /**
+   * Options of a {@link MultipartReader}.
+   *
+   * @remarks
+   * The limits, inherited from `multipasta`, are:
+   *
+   * - `maxParts`: the maximum number of parts. Unlimited by default.
+   * - `maxTotalSize`: the maximum size of the whole body, in bytes. Unlimited by default.
+   * - `maxPartSize`: the maximum size of one part, in bytes. Unlimited by default.
+   * - `maxFieldSize`: the maximum size of one field value, in bytes. Defaults to 1 MiB.
+   *
+   * A reached limit fails the reader with `413` and code `MULTIPART_LIMIT_REACHED`.
+   * `HttpContext.getMultipartReader()` takes the limits from the `.MultipartContent()`
+   * declaration.
+   */
   export interface Options extends StrictOmit<
     MP.NodeConfig,
     'headers' | 'isFile'
   > {
+    /** The directory for the temporary files of file parts. Defaults to `os.tmpdir()`. */
     tempDirectory?: string;
+    /** The document scope used to decode the field values. */
     scope?: string;
+    /**
+     * Decides whether a part is a file. By default, a part with a file name or with the
+     * `application/octet-stream` content type is a file.
+     */
     isFile?: (info: MP.PartInfo) => boolean;
   }
 
+  /**
+   * A field part of a multipart body.
+   */
   export interface Field {
+    /** Always `'field'`. */
     kind: 'field';
+    /** The field name. */
     field: string;
+    /** The field value; decoded against the declared field type once returned by `getNext()`. */
     value?: any;
+    /** The content type of the part. */
     mimeType?: string;
+    /** The `charset` of the part content type. */
     encoding?: string;
+    /** The headers of the part. */
     headers?: Record<string, string>;
   }
 
+  /**
+   * A file part of a multipart body: a {@link LocalFile} written to the temporary directory.
+   *
+   * @remarks
+   * Besides the `LocalFile` members it has `kind` (always `'file'`), `field` (the field name)
+   * and `headers` (the headers of the part). `filename` is the file name the client sent, else
+   * the field name; `encoding` is the `charset` of the part, else UTF-8. `buffer()` and `text()`
+   * wait until the file is fully written. `autoDelete` is on.
+   */
   export type File = MultipartFile;
 
+  /**
+   * A part of a multipart body: a field or a file.
+   */
   export type Item = Field | File;
 }
 

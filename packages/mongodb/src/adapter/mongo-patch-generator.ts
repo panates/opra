@@ -30,10 +30,28 @@ export class MongoPatchGenerator {
   /**
    * Generates a MongoDB update patch for the given data type and document.
    *
+   * @remarks
+   * The patch follows these rules:
+   * - A `null` value removes the field with `$unset`; other values are set with `$set`.
+   * - A nested object is patched field by field, with dotted paths.
+   * - An array of nested entities with a key field updates the elements whose key value
+   *   matches, through `$[fN]` placeholders and array filters. Elements without a key
+   *   value are skipped. Other arrays are replaced as a whole.
+   * - `_$push` adds an element, or every element of an array, to an array field. Elements
+   *   of nested entities must have a key value, otherwise a `TypeError` is thrown.
+   * - `_$pull` removes elements by value; elements of nested entities are matched by their
+   *   key value. An array of values removes each of them.
+   * - Fields the data type does not have are ignored, unless it accepts additional fields.
+   *
    * @param dataType - The data type of the entity being updated.
    * @param doc - The patch DTO containing the updates.
    * @param options - Optional configuration for patch generation.
-   * @returns An object containing the MongoDB update filter, array filters, and any array fields to initialize.
+   * @returns An object with:
+   *   - `update`: the MongoDB update filter (`$set`, `$unset`, `$push`, `$pull`);
+   *   - `arrayFilters`: filters for the `$[fN]` placeholders, to pass as the `arrayFilters`
+   *     option of the update;
+   *   - `initArrayFields`: paths of nested entity arrays that must exist as arrays before
+   *     the update runs.
    */
   generatePatch<T extends object>(
     dataType: ComplexType,
@@ -296,8 +314,18 @@ export class MongoPatchGenerator {
 }
 
 export namespace MongoPatchGenerator {
+  /**
+   * Options for {@link MongoPatchGenerator.generatePatch}.
+   */
   export interface Options {
+    /**
+     * Dot-path prefix put before every generated field path, used to patch a document
+     * nested in another one, such as `'items.$[]'`.
+     */
     currentPath?: string;
+    /**
+     * API document scope that selects which fields of the data type are patched.
+     */
     scope?: string;
   }
 }

@@ -25,31 +25,31 @@ declare module '@opra/common' {
     export interface Options {
       /**
        * Language to use
-       * @default undefined
+       * @defaultValue undefined
        */
       lng?: string;
 
       /**
        * Language to use if translations in user language are not available.
-       * @default 'dev'
+       * @defaultValue 'dev'
        */
       fallbackLng?: false | FallbackLng;
 
       /**
        * Default namespace used if not passed to translation function
-       * @default 'translation'
+       * @defaultValue 'translation'
        */
       defaultNS?: string;
 
       /**
        * Resources to initialize with
-       * @default undefined
+       * @defaultValue undefined
        */
       resources?: LanguageResource;
 
       /**
        * Resource directories to initialize with (if not using loading or not appending using addResourceBundle)
-       * @default undefined
+       * @defaultValue undefined
        */
       resourceDirs?: string[];
     }

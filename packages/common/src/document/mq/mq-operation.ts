@@ -19,9 +19,12 @@ import type { MQHeader } from './mq-header.js';
 import type { MQOperationResponse } from './mq-operation-response.js';
 
 /**
- * @namespace MQOperation
+ * Types used by {@link MQOperation}.
  */
 export namespace MQOperation {
+  /**
+   * Metadata of an operation, as stored by the `MQOperation()` decorator.
+   */
   export interface Metadata extends Pick<
     OpraSchema.MQOperation,
     'description' | 'channel'
@@ -35,12 +38,22 @@ export namespace MQOperation {
     keyDesignType?: Type;
   }
 
+  /**
+   * Options of the `MQOperation()` decorator.
+   */
   export interface Options extends Partial<
     Pick<Metadata, 'description' | 'keyType'>
   > {
+    /**
+     * The channel (topic or queue) or channels the operation listens on.
+     * Defaults to the method name.
+     */
     channel?: (string | RegExp) | (string | RegExp)[];
   }
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       name: string;
@@ -53,21 +66,38 @@ export namespace MQOperation {
 }
 
 /**
- * Type definition for MQOperation
- * @class MQOperation
+ * The static side of {@link MQOperation}: its constructor and its use as a
+ * method decorator.
  */
 export interface MQOperationStatic {
   /**
-   * Class constructor of MQOperation
-   * @param controller
-   * @param args
+   * Constructs a new instance. Operations are created by
+   * `ApiDocumentFactory` while a document is built.
+   *
+   * @param controller - The controller.
+   * @param args - The init arguments.
+   * @throws `TypeError` if the name is not a valid identifier, or `type` or
+   *   `keyType` does not resolve to a type.
    */
   new (controller: MQController, args: MQOperation.InitArguments): MQOperation;
 
   /**
-   * Property decorator
-   * @param type
-   * @param options
+   * Method decorator that declares a controller method as a message queue
+   * operation.
+   *
+   * @param type - The payload type: a class, a type name, or a thunk
+   *   returning one.
+   * @param options - Operation options.
+   * @throws `TypeError` if it is applied to a symbol-keyed method.
+   *
+   * @example
+   * ```ts
+   * @MQController({ description: 'Order events' })
+   * class OrdersController {
+   *   @MQOperation(OrderCreated, { channel: 'orders.created' })
+   *   async orderCreated(context: KafkaContext) {}
+   * }
+   * ```
    */ <T extends MQOperation.Options>(
     type: ThunkAsync<Type> | string,
     options?: T,
@@ -77,13 +107,17 @@ export interface MQOperationStatic {
 }
 
 /**
- * @class MQOperation
+ * A message queue operation: it maps a channel (topic or queue) pattern to
+ * the payload and key types of its messages, and carries headers and an
+ * optional response.
+ *
+ * @remarks
+ * Declare an operation by decorating a controller method with
+ * `MQOperation()`. At run time, get it from
+ * `document.getMqApi().findOperation()`.
  */
 export interface MQOperation extends MQOperationClass {}
 
-/**
- *  MQOperation
- */
 export const MQOperation = function (this: MQOperation, ...args: any[]) {
   // Decorator
   if (!this) {
@@ -130,26 +164,65 @@ export const MQOperation = function (this: MQOperation, ...args: any[]) {
   _this.keyDesignType = initArgs.keyDesignType;
 } as MQOperationStatic;
 
-/**
- * @class MQOperation
- */
 class MQOperationClass extends DocumentElement {
   protected get docKeySegment(): string[] {
     return ['operations', this.docKey || this.name];
   }
 
+  /**
+   * The controller the operation belongs to.
+   */
   declare readonly owner: MQController;
+  /**
+   * The operation name (the method name).
+   */
   declare readonly name: string;
+  /**
+   * The channel (topic or queue) or channels the operation listens on. A
+   * `RegExp` matches every channel the pattern accepts.
+   */
   declare channel: string | RegExp | (string | RegExp)[];
+  /**
+   * A description of the operation.
+   */
   declare description?: string;
+  /**
+   * The data type of the message payload.
+   */
   declare type: DataType;
+  /**
+   * The data type of the message key, such as a Kafka partition key.
+   */
   declare keyType?: DataType;
+  /**
+   * The data types declared locally on this operation.
+   */
   declare types: DataTypeMap;
+  /**
+   * The headers of the message.
+   */
   declare headers: MQHeader[];
+  /**
+   * The response message, if the operation sends one.
+   */
   declare response: MQOperationResponse;
+  /**
+   * The TypeScript design type of the payload.
+   */
   declare designType?: Type;
+  /**
+   * The TypeScript design type of the key.
+   */
   declare keyDesignType?: Type;
 
+  /**
+   * Finds a header declared on the operation. String names are matched
+   * case-insensitively; a header with a `RegExp` name matches every name
+   * the pattern accepts. Controller headers are not searched.
+   *
+   * @param paramName - The header name.
+   * @returns The header, or `undefined` if not found.
+   */
   findHeader(paramName: string): MQHeader | undefined {
     const paramNameLower = paramName.toLowerCase();
     let prm: any;
@@ -162,6 +235,11 @@ class MQOperationClass extends DocumentElement {
     }
   }
 
+  /**
+   * Exports the operation as a plain schema object.
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.MQOperation {
     const out = applyTranslations(
       this,
@@ -189,6 +267,16 @@ class MQOperationClass extends DocumentElement {
     return out;
   }
 
+  /**
+   * Generates a valgen validator for the message payload: the codec of
+   * `type`, or one that accepts any value when there is no type.
+   *
+   * @param codec - `'decode'` for incoming messages, `'encode'` for outgoing
+   *   ones.
+   * @param options - Codec options.
+   * @param properties - Constraint properties passed to the type's codec.
+   * @returns The validator.
+   */
   generateCodec(
     codec: 'encode' | 'decode',
     options?: DataType.GenerateCodecOptions,
@@ -202,6 +290,17 @@ class MQOperationClass extends DocumentElement {
     );
   }
 
+  /**
+   * Generates a valgen validator for the message key: the codec of
+   * `keyType`. It never throws; when there is no `keyType`, the validator
+   * accepts any value.
+   *
+   * @param codec - `'decode'` for incoming messages, `'encode'` for outgoing
+   *   ones.
+   * @param options - Codec options.
+   * @param properties - Constraint properties passed to the type's codec.
+   * @returns The validator.
+   */
   generateKeyCodec(
     codec: 'encode' | 'decode',
     options?: DataType.GenerateCodecOptions,

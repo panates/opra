@@ -11,7 +11,7 @@ export class ApiExpectObject extends ApiExpectBase {
 
   /**
    * Tests if Response payload matches given object
-   * @param expected
+   * @param expected -
    */
   toMatch<T extends {}>(expected: T): this {
     try {
@@ -31,7 +31,7 @@ export class ApiExpectObject extends ApiExpectBase {
 
   /**
    * Tests if Response payload has all of provided fields.
-   * @param fields
+   * @param fields -
    */
   toContainFields(fields: string | string[]): this {
     try {
@@ -51,7 +51,7 @@ export class ApiExpectObject extends ApiExpectBase {
 
   /**
    * Tests if Response payload only contains all of provided fields.
-   * @param fields
+   * @param fields -
    */
   toContainAllFields(fields: string | string[]): this {
     try {

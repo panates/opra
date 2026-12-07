@@ -51,6 +51,19 @@ describeOrSkip('sqb:SqbCollectionService', () => {
   after(() => app?.close());
   afterEach(() => sinon.restore());
 
+  describe('sqb:options', () => {
+    it('Should keep the constructor options', async () => {
+      const onError = () => undefined;
+      const s = new SqbCollectionService<any>(TempCustomer, {
+        db: app.db,
+        scope: 'admin',
+        onError,
+      });
+      expect(s.scope).toStrictEqual('admin');
+      expect(s.onError).toStrictEqual(onError);
+    });
+  });
+
   describe('sqb:withTransaction()', () => {
     it('Should service work in transaction', async () => {
       const context = createContext(app.adapter);

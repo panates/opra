@@ -22,7 +22,11 @@ import type { StrictOmit } from 'ts-gems';
 /**
  * Angular specific implementation of {@link HttpBackend} using Angular's HttpClient.
  *
- * @class AngularBackend
+ * @remarks
+ * Requests go through Angular's `HttpClient`, so Angular interceptors,
+ * `HttpContext` and dependency injection keep working. `OpraClientModule`
+ * creates this backend for you; use it directly only when you build a client
+ * by hand.
  */
 export class AngularBackend extends HttpBackend {
   /** Default request options */
@@ -31,9 +35,9 @@ export class AngularBackend extends HttpBackend {
   /**
    * Creates a new instance of AngularBackend.
    *
-   * @param httpClient The Angular HttpClient instance.
-   * @param serviceUrl The base URL of the service.
-   * @param options Configuration options.
+   * @param httpClient - The Angular HttpClient instance.
+   * @param serviceUrl - The base URL of the service.
+   * @param options - Configuration options.
    */
   constructor(
     readonly httpClient: Angular.HttpClient,
@@ -57,7 +61,7 @@ export class AngularBackend extends HttpBackend {
   /**
    * Handles the HTTP request using Angular's HttpClient.
    *
-   * @param init The request initialization parameters.
+   * @param init - The request initialization parameters.
    * @returns An observable of {@link HttpEvent}.
    */
   handle(init: AngularBackend.RequestInit): Observable<HttpEvent> {
@@ -156,10 +160,11 @@ export class AngularBackend extends HttpBackend {
   }
 
   /**
-   * Sends the actual HTTP request.
+   * Sends the request with `httpClient.request()`. This is the lowest-level
+   * override point, for example to send through another `HttpClient`.
    *
-   * @param request The Angular HttpRequest instance.
-   * @protected
+   * @param request - The Angular HttpRequest instance.
+   * @returns An observable of Angular's HTTP events.
    */
   protected send(request: Angular.HttpRequest<any>) {
     return this.httpClient.request(request);
@@ -168,9 +173,8 @@ export class AngularBackend extends HttpBackend {
   /**
    * Prepares the request by applying defaults and handling body content.
    *
-   * @param init The initial request parameters.
+   * @param init - The initial request parameters.
    * @returns The prepared request initialization parameters.
-   * @protected
    */
   protected prepareRequest(
     init: AngularBackend.RequestInit,
@@ -178,6 +182,8 @@ export class AngularBackend extends HttpBackend {
     const headers = init.headers || new Headers();
     const requestInit: AngularBackend.RequestInit = {
       ...init,
+      reportProgress: init.reportProgress ?? this.defaults.reportProgress,
+      withCredentials: init.withCredentials ?? this.defaults.withCredentials,
       headers,
     };
     this.defaults.headers.forEach((val, key) => {
@@ -198,24 +204,20 @@ export class AngularBackend extends HttpBackend {
         typeof requestInit.body === 'number' ||
         typeof requestInit.body === 'boolean'
       ) {
-        contentType = 'text/plain; charset=UTF-8"';
+        contentType = 'text/plain; charset=UTF-8';
         body = String(requestInit.body);
-        headers.delete('Content-Size');
       } else if (isReadableStreamLike(requestInit.body)) {
         contentType = 'application/octet-stream';
         body = requestInit.body;
       } else if (Buffer.isBuffer(requestInit.body)) {
         contentType = 'application/octet-stream';
         body = requestInit.body;
-        headers.set('Content-Size', String(requestInit.body.length));
       } else if (isBlob(requestInit.body)) {
         contentType = requestInit.body.type || 'application/octet-stream';
         body = requestInit.body;
-        headers.set('Content-Size', String(requestInit.body.size));
       } else {
         contentType = 'application/json';
         body = JSON.stringify(requestInit.body);
-        headers.delete('Content-Size');
       }
       if (!headers.has('Content-Type') && contentType)
         headers.set('Content-Type', contentType);
@@ -227,9 +229,8 @@ export class AngularBackend extends HttpBackend {
   /**
    * Creates a {@link HttpResponse} instance.
    *
-   * @param init The response initiator parameters.
+   * @param init - The response initiator parameters.
    * @returns A new HttpResponse instance.
-   * @protected
    */
   protected createResponse(init: HttpResponse.Initiator): HttpResponse {
     return new HttpResponse(init);
@@ -238,9 +239,8 @@ export class AngularBackend extends HttpBackend {
   /**
    * Parses the response body based on Content-Type.
    *
-   * @param fetchResponse The response to parse.
+   * @param fetchResponse - The response to parse.
    * @returns The parsed body.
-   * @protected
    */
   protected async parseBody(fetchResponse: Response): Promise<any> {
     let body: any;
@@ -260,11 +260,6 @@ export class AngularBackend extends HttpBackend {
   }
 }
 
-/**
- * Namespace for {@link AngularBackend} related types and interfaces.
- *
- * @namespace AngularBackend
- */
 export namespace AngularBackend {
   /** Configuration options for AngularBackend */
   export interface Options extends HttpBackend.Options {

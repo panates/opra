@@ -60,7 +60,6 @@ export abstract class ServiceBase {
    * Asserts that a context is assigned to the service.
    *
    * @throws {@link Error} if no context is assigned.
-   * @protected
    */
   protected _assertContext() {
     if (!this._context)

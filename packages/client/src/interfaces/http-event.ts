@@ -1,5 +1,24 @@
 import type { HttpResponse } from '../http-response.js';
 
+/**
+ * An event emitted by a backend while it handles a request.
+ *
+ * @remarks
+ * Observing a request in `HttpObserveType.Events` mode emits these events in
+ * this order:
+ *
+ * 1. `Sent`: the request was dispatched.
+ * 2. `UploadProgress`: while the body is uploaded (only with `reportProgress: true`).
+ * 3. `ResponseHeader`: status and headers arrived.
+ * 4. `DownloadProgress`: while the body is read (only with `reportProgress: true`).
+ * 5. `Response`: the full response; always the last event.
+ *
+ * A request that is part of a bundle emits only `ResponseHeader` and
+ * `Response`. Interceptors and custom backends can add `User` events.
+ *
+ * @typeParam T - Type of the response body.
+ * @typeParam TResponseExt - Extra members of the response object.
+ */
 export type HttpEvent<T = any, TResponseExt = {}> =
   | HttpSentEvent
   | HttpProgressEvent
@@ -9,7 +28,6 @@ export type HttpEvent<T = any, TResponseExt = {}> =
 
 /**
  * Type enumeration for the different kinds of `HttpEvent`.
- * @enum HttpEventType
  */
 export enum HttpEventType {
   /**
@@ -43,73 +61,74 @@ export enum HttpEventType {
   User = 'User',
 }
 
-/**
- *
- * @interface HttpEventBase
- */
 interface HttpEventBase {
+  /** Kind of the event. */
   type: HttpEventType;
+  /**
+   * The request the event belongs to, in the form the backend uses: a DOM
+   * `Request` for `FetchBackend`, an Angular `HttpRequest` for
+   * `AngularBackend`, the request context for a bundled request.
+   */
   request: any;
 }
 
 /**
- *
- * @interface HttpSentEvent
+ * Emitted right after the request is dispatched.
  */
 export interface HttpSentEvent extends HttpEventBase {
   type: HttpEventType.Sent;
 }
 
-/**
- *
- * @interface HttpProgressEvent
- */
 interface HttpProgressEvent extends HttpEventBase {
   type: HttpEventType.DownloadProgress | HttpEventType.UploadProgress;
   /**
-   * Number of bytes uploaded
+   * Number of bytes transferred so far.
    */
   loaded: number;
   /**
-   * Total number of bytes to upload.
-   * Depending on the request, this may not be computable and thus may not be present.
+   * Total number of bytes, taken from the `Content-Length` header.
+   * Missing or 0 when it is not known.
    */
   total?: number;
 }
 
 /**
- *
- * @interface HttpDownloadProgressEvent
+ * Emitted while the response body is read. Sent only when the request has
+ * `reportProgress: true`.
  */
 export interface HttpDownloadProgressEvent extends HttpProgressEvent {
   type: HttpEventType.DownloadProgress;
 }
 
 /**
- *
- * @interface HttpUploadProgressEvent
+ * Emitted while the request body is uploaded. Sent only when the request has
+ * `reportProgress: true`.
  */
 export interface HttpUploadProgressEvent extends HttpProgressEvent {
   type: HttpEventType.UploadProgress;
 }
 
 /**
+ * Emitted when the status and headers arrive, before the body is read.
  *
- * @interface HttpResponseHeaderEvent
+ * @typeParam TResponseExt - Extra members of the response object.
  */
 export interface HttpResponseHeaderEvent<
   TResponseExt = {},
 > extends HttpEventBase {
   type: HttpEventType.ResponseHeader;
   /**
-   * Response object
+   * The response without a body.
    */
   response: HttpResponse<never> & TResponseExt;
 }
 
 /**
+ * Emitted with the full response, headers and parsed body. Always the last
+ * event of a request.
  *
- * @interface HttpResponseEvent
+ * @typeParam T - Type of the response body.
+ * @typeParam TResponseExt - Extra members of the response object.
  */
 export interface HttpResponseEvent<
   T = any,
@@ -117,14 +136,14 @@ export interface HttpResponseEvent<
 > extends HttpEventBase {
   type: HttpEventType.Response;
   /**
-   * Response object
+   * The full response.
    */
   response: HttpResponse<T> & TResponseExt;
 }
 
 /**
- *
- * @interface HttpUserEvent
+ * A custom event emitted by an interceptor or a custom backend. It can carry
+ * any extra members.
  */
 export interface HttpUserEvent extends HttpEventBase {
   type: HttpEventType.User;

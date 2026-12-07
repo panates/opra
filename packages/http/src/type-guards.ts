@@ -14,7 +14,8 @@ export function isHttpIncomingMessage(v: any): v is http.IncomingMessage {
 }
 
 /**
- * Checks if the given value is an HttpRequest instance.
+ * Checks if the given value is an HttpRequest instance: an `http.IncomingMessage` that has the
+ * `header`, `acceptsLanguages` and `readBody` methods.
  *
  * @param v - The value to check.
  * @returns True if the value is an HttpRequest instance, false otherwise.
@@ -29,7 +30,7 @@ export function isHttpRequest(v: any): v is HttpRequest {
 }
 
 /**
- * Checks if the given value is a NodeOutgoingMessage.
+ * Checks if the given value is a NodeOutgoingMessage: a stream that has a `getHeaders` method.
  *
  * @param v - The value to check.
  * @returns True if the value is a NodeOutgoingMessage, false otherwise.
@@ -39,10 +40,11 @@ export function isHttpOutgoingMessage(v: any): v is http.OutgoingMessage {
 }
 
 /**
- * Checks if the given value is an HttpOutgoing instance.
+ * Checks if the given value is an HttpResponse instance: an outgoing message (see
+ * {@link isHttpOutgoingMessage}) that has the `clearCookie` and `cookie` methods.
  *
  * @param v - The value to check.
- * @returns True if the value is an HttpOutgoing instance, false otherwise.
+ * @returns True if the value is an HttpResponse instance, false otherwise.
  */
 export function isHttpResponse(v: any): v is HttpResponse {
   return (

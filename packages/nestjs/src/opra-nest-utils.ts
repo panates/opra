@@ -12,8 +12,25 @@ export class OpraNestUtils {
    * Copies Opra-related decorator metadata from source classes to a target class.
    * Also merges NestJS guards, interceptors, and exception filters.
    *
+   * Only metadata keys that start with `'opra.'` are copied, and a key that
+   * the target already has is not overwritten. The NestJS keys `__guards__`,
+   * `__interceptors__` and `__exceptionFilters__` are merged: the source's
+   * entries are added to the target's list, without duplicates.
+   *
+   * The RPC controller factory uses it to copy the metadata of an OPRA
+   * controller class onto the NestJS controller class it generates.
+   * `@opra/nestjs-http` uses it to copy the metadata of parent controllers
+   * onto the class it generates for a child controller.
+   *
    * @param target - The target class to receive the metadata.
    * @param source - The source classes to copy metadata from.
+   *
+   * @example
+   * ```ts
+   * import { OpraNestUtils } from '@opra/nestjs';
+   *
+   * OpraNestUtils.copyDecoratorMetadata(GeneratedController, OriginalController);
+   * ```
    */
   static copyDecoratorMetadata(target: Type, ...source: Type[]) {
     for (const parent of source) {

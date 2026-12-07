@@ -4,7 +4,7 @@
  */
 import typeIs from '@browsery/type-is';
 import accepts from 'accepts';
-import fresh from 'fresh';
+import { fresh } from 'fresh';
 import type { HttpRequest } from '../interfaces/http-request.interface.js';
 import { BodyReader } from '../utils/body-reader.js';
 import { parseRange, type ParseRangeOptions } from '../utils/parse-range.js';
@@ -51,10 +51,8 @@ export class HttpRequestHost {
     const status = this.res?.statusCode;
     // 2xx or 304 as per rfc2616 14.26
     if ((status >= 200 && status < 300) || status === 304) {
-      return fresh(this.headers, {
-        etag: this.res.getHeader('ETag'),
-        'last-modified': this.res.getHeader('Last-Modified'),
-      });
+      // fresh 3 reads ETag and Last-Modified through the response's getHeader()
+      return fresh(this.headers, this.res);
     }
     return false;
   }

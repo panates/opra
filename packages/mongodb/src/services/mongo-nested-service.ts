@@ -37,11 +37,14 @@ export namespace MongoNestedService {
      */
     defaultLimit?: number;
     /**
-     * The field name of the primary key in the nested collection.
+     * The name of the key field of the array elements.
+     *
+     * @defaultValue `'_id'`
      */
     nestedKey?: string;
     /**
-     * Optional filter for nested operations.
+     * Filter that every operation applies to the array elements, or a function that
+     * returns it for each command. It is combined with the `filter` option of the call.
      */
     nestedFilter?:
       | MongoAdapter.FilterInput
@@ -59,104 +62,147 @@ export namespace MongoNestedService {
    */
   export interface CommandInfo extends MongoService.CommandInfo {}
 
-  /* Options for the `create` operation. */
+  /**
+   * Options for the `create` operation.
+   */
   export interface CreateOptions extends MongoService.CreateOptions {}
 
   /**
    * Options for the `count` operation.
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface CountOptions<T> extends MongoService.CountOptions<T> {
-    /* Filter for the parent document. */
+    /**
+     * Filter the parent document must match. It is combined with the service
+     * `documentFilter` with AND.
+     */
     documentFilter?: MongoAdapter.FilterInput;
   }
 
   /**
    * Options for the `delete` operation.
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DeleteOptions<T> extends MongoService.DeleteOptions<T> {
-    /* Filter for the parent document. */
+    /**
+     * Filter the parent document must match. It is combined with the service
+     * `documentFilter` with AND.
+     */
     documentFilter?: MongoAdapter.FilterInput;
   }
 
   /**
    * Options for the `deleteMany` operation.
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DeleteManyOptions<
     T,
   > extends MongoService.DeleteManyOptions<T> {
-    /* Filter for the parent document. */
+    /**
+     * Filter the parent document must match. It is combined with the service
+     * `documentFilter` with AND.
+     */
     documentFilter?: MongoAdapter.FilterInput;
   }
 
   /**
    * Options for the `exists` operation.
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface ExistsOptions<T> extends MongoService.ExistsOptions<T> {}
 
   /**
    * Options for the `findOne` / `findById` operations.
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface FindOneOptions<T> extends MongoService.FindOneOptions<T> {
-    /* Filter for the parent document. */
+    /**
+     * Filter the parent document must match. It is combined with the service
+     * `documentFilter` with AND.
+     */
     documentFilter?: MongoAdapter.FilterInput;
   }
 
   /**
    * Options for the `findMany` operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface FindManyOptions<T> extends MongoService.FindManyOptions<T> {
-    /* Filter for the parent document. */
+    /**
+     * Filter the parent document must match. It is combined with the service
+     * `documentFilter` with AND.
+     */
     documentFilter?: MongoAdapter.FilterInput;
-    /* Filter for the nested documents. */
+    /**
+     * Filter the array elements must match. It is combined with the service
+     * `nestedFilter` and the `filter` option with AND.
+     */
     nestedFilter?: MongoAdapter.FilterInput;
   }
 
   /**
    * Options for the `update` / `updateOnly` operations.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface UpdateOneOptions<
     T,
   > extends MongoService.UpdateOneOptions<T> {
-    /* Filter for the parent document. */
+    /**
+     * Filter the parent document must match. It is combined with the service
+     * `documentFilter` with AND.
+     */
     documentFilter?: MongoAdapter.FilterInput;
-    /* Array fields to initialize if they don't exist. */
+    /**
+     * Paths of array fields to initialize as empty arrays (`[]`) before the update.
+     * Inherited from the entity service options; `MongoNestedService` does not read it.
+     */
     initArrayFields?: string[];
   }
 
   /**
    * Options for the `updateMany` operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface UpdateManyOptions<
     T,
   > extends MongoService.UpdateManyOptions<T> {
-    /* Filter for the parent document. */
+    /**
+     * Filter the parent document must match. It is combined with the service
+     * `documentFilter` with AND.
+     */
     documentFilter?: MongoAdapter.FilterInput;
-    /* Array fields to initialize if they don't exist. */
+    /**
+     * Paths of array fields to initialize as empty arrays (`[]`) before the update.
+     * Inherited from the entity service options; `MongoNestedService` does not read it.
+     */
     initArrayFields?: string[];
   }
 
-  /* Command interface for the `create` operation. */
+  /**
+   * Command information of the `create` and `createOnly` operations.
+   *
+   * @typeParam T - The type of the array element.
+   */
   export interface CreateCommand<T> extends RequiredSome<
     CommandInfo,
     'documentId' | 'input'
   > {
     crud: 'create';
+    /**
+     * The element to add. Its key field is set before the hooks run.
+     */
     input: DTO<T>;
     options?: CreateOptions;
   }
 
-  /* Command interface for the `count` operation. */
+  /**
+   * Command information of the `count` operation.
+   *
+   * @typeParam T - The type of the array element.
+   */
   export interface CountCommand<T> extends StrictOmit<
     RequiredSome<CommandInfo, 'documentId'>,
     'nestedId' | 'input'
@@ -165,6 +211,12 @@ export namespace MongoNestedService {
     options?: CountOptions<T>;
   }
 
+  /**
+   * Command information of the `delete` and `deleteMany` operations. `byId` tells them
+   * apart.
+   *
+   * @typeParam T - The type of the array element.
+   */
   export interface DeleteCommand<T> extends StrictOmit<
     RequiredSome<CommandInfo, 'documentId'>,
     'input'
@@ -173,6 +225,11 @@ export namespace MongoNestedService {
     options?: DeleteOptions<T>;
   }
 
+  /**
+   * Command information of the `exists` and `existsOne` operations.
+   *
+   * @typeParam T - The type of the array element.
+   */
   export interface ExistsCommand<T> extends StrictOmit<
     RequiredSome<CommandInfo, 'documentId'>,
     'input'
@@ -181,6 +238,11 @@ export namespace MongoNestedService {
     options?: ExistsOptions<T>;
   }
 
+  /**
+   * Command information of the `findOne` and `findById` operations.
+   *
+   * @typeParam T - The type of the array element.
+   */
   export interface FindOneCommand<T> extends StrictOmit<
     RequiredSome<CommandInfo, 'documentId'>,
     'input'
@@ -189,6 +251,11 @@ export namespace MongoNestedService {
     options?: FindOneOptions<T>;
   }
 
+  /**
+   * Command information of the `findMany` and `findManyWithCount` operations.
+   *
+   * @typeParam T - The type of the array element.
+   */
   export interface FindManyCommand<T> extends StrictOmit<
     RequiredSome<CommandInfo, 'documentId'>,
     'input'
@@ -197,20 +264,36 @@ export namespace MongoNestedService {
     options?: FindManyOptions<T>;
   }
 
+  /**
+   * Command information of the `update` and `updateOnly` operations.
+   *
+   * @typeParam T - The type of the array element.
+   */
   export interface UpdateOneCommand<T> extends RequiredSome<
     CommandInfo,
     'documentId'
   > {
     crud: 'update';
+    /**
+     * The patch to apply to the matching elements.
+     */
     input: MongoPatchDTO<T> | mongodb.UpdateFilter<T>;
     options?: MongoNestedService.UpdateOneOptions<T>;
   }
 
+  /**
+   * Command information of the `updateMany` operation.
+   *
+   * @typeParam T - The type of the array element.
+   */
   export interface UpdateManyCommand<T> extends RequiredSome<
     CommandInfo,
     'documentId'
   > {
     crud: 'update';
+    /**
+     * The patch to apply to the matching elements.
+     */
     input: MongoPatchDTO<T> | mongodb.UpdateFilter<T>;
     options?: MongoNestedService.UpdateManyOptions<T>;
   }
@@ -218,8 +301,7 @@ export namespace MongoNestedService {
 
 /**
  * A class that provides methods to perform operations on an array field in a MongoDB collection.
- * @class MongoNestedService
- * @template T The type of the array item.
+ * @typeParam T - The type of the array item.
  */
 export class MongoNestedService<
   T extends mongodb.Document,
@@ -262,8 +344,7 @@ export class MongoNestedService<
    *   passing the element type here leaves it looking for the field on the
    *   wrong type and failing with "Field (...) does not exist".
    * @param fieldName - The name of the field in the document representing the array.
-   * @param [options] - The options for the array service.
-   * @constructor
+   * @param options - The options for the array service.
    */
   constructor(
     dataType: Type | string,
@@ -301,11 +382,11 @@ export class MongoNestedService<
    * Create a copy of this instance with given properties and context applied.
    *
    * @param context - The execution context or service base to associate with this instance.
-   * @param [overwriteProperties] - An optional object containing properties to overwrite in the current instance.
-   * @param [overwriteContext] - An optional partial context to apply and potentially overwrite parts of the provided execution context.
+   * @param overwriteProperties - An optional object containing properties to overwrite in the current instance.
+   * @param overwriteContext - An optional partial context to apply and potentially overwrite parts of the provided execution context.
    * @returns The current instance with the specified properties and context applied.
-   * @template P
-   * @template C
+   * @typeParam P - The type of the properties to overwrite.
+   * @typeParam C - The type of the execution context.
    */
   for<C extends ExecutionContext, P extends Partial<this>>(
     context: C | ServiceBase,
@@ -397,12 +478,12 @@ export class MongoNestedService<
   }
 
   /**
-   * Adds a single item into the array field.
+   * Adds a single item into the array field without reading it back.
    *
    * @param documentId - The ID of the parent document.
    * @param input - The item to be added to the array field.
-   * @param [options] - Optional options for the create operation.
-   * @returns A promise that resolves create operation result
+   * @param options - Optional options for the create operation. `projection` is not used.
+   * @returns A promise that resolves to the item as it was written, after input validation
    * @throws {@link ResourceNotAvailableError} - If the parent document is not found.
    */
   async createOnly(
@@ -458,7 +539,7 @@ export class MongoNestedService<
    * Counts the number of documents in the collection that match the specified parentId and options.
    *
    * @param documentId - The ID of the parent document.
-   * @param [options] - Optional parameters for counting.
+   * @param options - Optional parameters for counting.
    * @returns A promise that resolves to the count of documents.
    */
   async count(
@@ -475,6 +556,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -522,7 +604,7 @@ export class MongoNestedService<
    *
    * @param documentId - The ID of the parent document.
    * @param nestedId - The ID of the element to delete from the nested array.
-   * @param [options] - Additional options for the delete operation.
+   * @param options - Additional options for the delete operation.
    * @returns A Promise that resolves to the number of elements deleted (1 if successful, 0 if not).
    */
   async delete(
@@ -541,6 +623,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -583,7 +666,7 @@ export class MongoNestedService<
    * Deletes multiple items from a collection based on the parent ID and optional filter.
    *
    * @param documentId - The ID of the parent document.
-   * @param [options] - Optional options to specify a filter.
+   * @param options - Optional options to specify a filter.
    * @returns A Promise that resolves to the number of items deleted.
    */
   async deleteMany(
@@ -600,6 +683,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -646,7 +730,7 @@ export class MongoNestedService<
    *
    * @param documentId - The ID of the parent document.
    * @param nestedId - The id of the record.
-   * @param [options] - The options for the exists method.
+   * @param options - The options for the exists method.
    * @returns A promise that resolves to a boolean indicating if the record exists or not.
    */
   async exists(
@@ -680,7 +764,7 @@ export class MongoNestedService<
    * Checks if an object with the given arguments exists.
    *
    * @param documentId - The ID of the parent document.
-   * @param [options] - The options for the query (optional).
+   * @param options - The options for the query (optional).
    * @returns A Promise that resolves to a boolean indicating whether the object exists or not.
    */
   async existsOne(
@@ -695,7 +779,9 @@ export class MongoNestedService<
       options,
     };
     return this._executeCommand(command, async () => {
-      const documentFilter = await this._getDocumentFilter(command);
+      const documentFilter = MongoAdapter.prepareFilter([
+        await this._getDocumentFilter(command),
+      ]);
       const filter = MongoAdapter.prepareFilter([
         documentFilter,
         command.options?.filter,
@@ -716,7 +802,7 @@ export class MongoNestedService<
    *
    * @param documentId - The ID of the document.
    * @param nestedId - The ID of the document.
-   * @param [options] - The optional options for the operation.
+   * @param options - The optional options for the operation.
    * @returns A promise that resolves to the found document or undefined if not found.
    */
   async findById(
@@ -745,6 +831,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -783,7 +870,7 @@ export class MongoNestedService<
    * Finds the first array element that matches the given parentId.
    *
    * @param documentId - The ID of the document.
-   * @param [options] - Optional options to customize the query.
+   * @param options - Optional options to customize the query.
    * @returns A promise that resolves to the first matching document, or `undefined` if no match is found.
    */
   async findOne(
@@ -808,6 +895,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -837,8 +925,12 @@ export class MongoNestedService<
   /**
    * Finds multiple elements in an array field.
    *
+   * @remarks
+   * When the options give no `limit`, `defaultLimit` is used; with neither set, every
+   * matching element is returned.
+   *
    * @param documentId - The ID of the parent document.
-   * @param [options] - The options for finding the documents.
+   * @param options - The options for finding the documents.
    * @returns The found documents.
    */
   async findMany(
@@ -861,8 +953,14 @@ export class MongoNestedService<
       options,
     };
     return this._executeCommand(command, async () => {
-      const documentFilter = await this._getDocumentFilter(command);
-      const nestedFilter = await this._getNestedFilter(command);
+      const documentFilter = MongoAdapter.prepareFilter([
+        await this._getDocumentFilter(command),
+        command.options?.documentFilter,
+      ]);
+      const nestedFilter = MongoAdapter.prepareFilter([
+        await this._getNestedFilter(command),
+        command.options?.nestedFilter,
+      ]);
       command.options = {
         ...command.options,
         nestedFilter,
@@ -941,11 +1039,17 @@ export class MongoNestedService<
   }
 
   /**
-   * Finds multiple elements in an array field.
+   * Finds multiple elements in an array field and returns them with a count.
+   *
+   * @remarks
+   * `count` is the number of elements in the array of the matched parent document; the
+   * `filter`, `nestedFilter`, `skip` and `limit` options do not reduce it. When the
+   * options give no `limit`, `defaultLimit` is used; with neither set, every matching
+   * element is returned.
    *
    * @param documentId - The ID of the parent document.
-   * @param [options] - The options for finding the documents.
-   * @returns The found documents.
+   * @param options - The options for finding the documents.
+   * @returns An object with the found elements in `items` and the count in `count`.
    */
   async findManyWithCount(
     documentId: MongoAdapter.AnyId,
@@ -976,8 +1080,14 @@ export class MongoNestedService<
       options,
     };
     return this._executeCommand(command, async () => {
-      const documentFilter = await this._getDocumentFilter(command);
-      const nestedFilter = await this._getNestedFilter(command);
+      const documentFilter = MongoAdapter.prepareFilter([
+        await this._getDocumentFilter(command),
+        command.options?.documentFilter,
+      ]);
+      const nestedFilter = MongoAdapter.prepareFilter([
+        await this._getNestedFilter(command),
+        command.options?.nestedFilter,
+      ]);
       command.options = {
         ...command.options,
         nestedFilter,
@@ -1118,9 +1228,9 @@ export class MongoNestedService<
    * @param documentId - The ID of the document to update.
    * @param nestedId - The ID of the item to update within the document.
    * @param input - The new data to update the item with.
-   * @param [options] - Additional update options.
-   * @returns The updated item or undefined if it does not exist.
-   * @throws {@link Error} If an error occurs while updating the item.
+   * @param options - Additional update options.
+   * @returns The updated item.
+   * @throws {@link ResourceNotAvailableError} If no element matches.
    */
   async update(
     documentId: MongoAdapter.AnyId,
@@ -1152,6 +1262,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -1188,7 +1299,7 @@ export class MongoNestedService<
    * @param documentId - The ID of the parent document.
    * @param nestedId - The ID of the document to update.
    * @param input - The partial input object containing the fields to update.
-   * @param [options] - Optional update options.
+   * @param options - Optional update options.
    * @returns A promise that resolves to the number of elements updated.
    */
   async updateOnly(
@@ -1209,6 +1320,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -1247,7 +1359,7 @@ export class MongoNestedService<
    *
    * @param documentId - The ID of the document to update.
    * @param input - The updated data for the document(s).
-   * @param [options] - Additional options for the update operation.
+   * @param options - Additional options for the update operation.
    * @returns A promise that resolves to the number of documents updated.
    */
   async updateMany(
@@ -1266,6 +1378,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -1331,7 +1444,6 @@ export class MongoNestedService<
    * Retrieves the common filter used for querying array elements.
    * This method is mostly used for security issues like securing multi-tenant applications.
    *
-   * @protected
    * @returns The common filter or a Promise
    * that resolves to the common filter, or undefined if not available.
    */
@@ -1409,6 +1521,16 @@ export class MongoNestedService<
     }
   }
 
+  /**
+   * Called before a `create` or `createOnly` operation. The base implementation does nothing; override it to validate or
+   * change the command, or throw to cancel the operation.
+   *
+   * @remarks
+   * It runs inside the interceptor chain, after the interceptors and before the service
+   * document and nested filters are applied and the database command runs.
+   *
+   * @param command - The command information.
+   */
   protected async _beforeCreate(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoNestedService.CreateCommand<T>,
@@ -1416,6 +1538,16 @@ export class MongoNestedService<
     // Do nothing
   }
 
+  /**
+   * Called before an `update` or `updateOnly` operation. The base implementation does nothing; override it to validate or
+   * change the command, or throw to cancel the operation.
+   *
+   * @remarks
+   * It runs inside the interceptor chain, after the interceptors and before the service
+   * document and nested filters are applied and the database command runs.
+   *
+   * @param command - The command information.
+   */
   protected async _beforeUpdate(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoNestedService.UpdateOneCommand<T>,
@@ -1423,6 +1555,16 @@ export class MongoNestedService<
     // Do nothing
   }
 
+  /**
+   * Called before an `updateMany` operation. The base implementation does nothing; override it to validate or
+   * change the command, or throw to cancel the operation.
+   *
+   * @remarks
+   * It runs inside the interceptor chain, after the interceptors and before the service
+   * document and nested filters are applied and the database command runs.
+   *
+   * @param command - The command information.
+   */
   protected async _beforeUpdateMany(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoNestedService.UpdateManyCommand<T>,
@@ -1430,6 +1572,16 @@ export class MongoNestedService<
     // Do nothing
   }
 
+  /**
+   * Called before a `delete` operation. The base implementation does nothing; override it to validate or
+   * change the command, or throw to cancel the operation.
+   *
+   * @remarks
+   * It runs inside the interceptor chain, after the interceptors and before the service
+   * document and nested filters are applied and the database command runs.
+   *
+   * @param command - The command information.
+   */
   protected async _beforeDelete(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoNestedService.DeleteCommand<T>,
@@ -1437,6 +1589,16 @@ export class MongoNestedService<
     // Do nothing
   }
 
+  /**
+   * Called before a `deleteMany` operation. The base implementation does nothing; override it to validate or
+   * change the command, or throw to cancel the operation.
+   *
+   * @remarks
+   * It runs inside the interceptor chain, after the interceptors and before the service
+   * document and nested filters are applied and the database command runs.
+   *
+   * @param command - The command information.
+   */
   protected async _beforeDeleteMany(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoNestedService.DeleteCommand<T>,
@@ -1444,6 +1606,17 @@ export class MongoNestedService<
     // Do nothing
   }
 
+  /**
+   * Called after a `create` or `createOnly` operation succeeds. The base implementation does nothing; override it to
+   * react to the change.
+   *
+   * @remarks
+   * It runs after the interceptors have returned. It is not called when the operation
+   * throws.
+   *
+   * @param command - The command information.
+   * @param result - The created element.
+   */
   protected async _afterCreate(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoNestedService.CreateCommand<T>,
@@ -1453,6 +1626,18 @@ export class MongoNestedService<
     // Do nothing
   }
 
+  /**
+   * Called after an `update` or `updateOnly` operation succeeds. The base implementation does nothing; override it to
+   * react to the change.
+   *
+   * @remarks
+   * It runs after the interceptors have returned. It is not called when the operation
+   * throws.
+   *
+   * @param command - The command information.
+   * @param result - The updated element from `update`, or the number of matched elements
+   *   from `updateOnly`.
+   */
   protected async _afterUpdate(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoNestedService.UpdateOneCommand<T>,
@@ -1462,6 +1647,17 @@ export class MongoNestedService<
     // Do nothing
   }
 
+  /**
+   * Called after an `updateMany` operation succeeds. The base implementation does nothing; override it to
+   * react to the change.
+   *
+   * @remarks
+   * It runs after the interceptors have returned. It is not called when the operation
+   * throws.
+   *
+   * @param command - The command information.
+   * @param affected - The number of matched elements.
+   */
   protected async _afterUpdateMany(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoNestedService.UpdateManyCommand<T>,
@@ -1471,6 +1667,17 @@ export class MongoNestedService<
     // Do nothing
   }
 
+  /**
+   * Called after a `delete` operation succeeds. The base implementation does nothing; override it to
+   * react to the change.
+   *
+   * @remarks
+   * It runs after the interceptors have returned. It is not called when the operation
+   * throws.
+   *
+   * @param command - The command information.
+   * @param affected - The number of deleted elements (0 or 1).
+   */
   protected async _afterDelete(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoNestedService.DeleteCommand<T>,
@@ -1480,6 +1687,17 @@ export class MongoNestedService<
     // Do nothing
   }
 
+  /**
+   * Called after a `deleteMany` operation succeeds. The base implementation does nothing; override it to
+   * react to the change.
+   *
+   * @remarks
+   * It runs after the interceptors have returned. It is not called when the operation
+   * throws.
+   *
+   * @param command - The command information.
+   * @param affected - The number of deleted elements.
+   */
   protected async _afterDeleteMany(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     command: MongoNestedService.DeleteCommand<T>,

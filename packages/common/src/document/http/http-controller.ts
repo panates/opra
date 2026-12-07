@@ -22,9 +22,12 @@ import type { HttpOperation } from './http-operation.js';
 import { HttpParameter } from './http-parameter.js';
 
 /**
- * @namespace HttpController
+ * Types used by {@link HttpController}.
  */
 export namespace HttpController {
+  /**
+   * Metadata of a controller, as stored by the `HttpController()` decorator.
+   */
   export interface Metadata extends Pick<
     OpraSchema.HttpController,
     'description' | 'path' | 'sections'
@@ -38,15 +41,28 @@ export namespace HttpController {
     docKey?: string;
   }
 
+  /**
+   * Options of the `HttpController()` decorator.
+   */
   export interface Options extends Partial<
     Pick<OpraSchema.HttpController, 'description' | 'path' | 'sections'>
   > {
+    /**
+     * The controller name. Defaults to the class name without the
+     * `Controller` suffix.
+     */
     name?: string;
+    /**
+     * Child controllers, as classes or functions returning an instance.
+     */
     controllers?: (Type | ((parent: any) => any))[];
     /** Authoring-only; never exported. See `DocumentElement#docKey`. */
     docKey?: string;
   }
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       instance?: object;
@@ -57,14 +73,17 @@ export namespace HttpController {
 }
 
 /**
- * Type definition for HttpController
- * @class HttpController
+ * The static side of {@link HttpController}: its constructor and its use
+ * as a class decorator.
  */
 export interface HttpControllerStatic extends HttpControllerDecoratorFactory {
   /**
-   * Class constructor of HttpController
-   * @param owner
-   * @param args
+   * Constructs a new instance. Controllers are created by
+   * `ApiDocumentFactory` while a document is built.
+   *
+   * @param owner - The API or the parent controller.
+   * @param args - The init arguments.
+   * @throws `TypeError` if the name is not a valid identifier.
    */
   new (
     owner: HttpApi | HttpController,
@@ -75,14 +94,16 @@ export interface HttpControllerStatic extends HttpControllerDecoratorFactory {
 }
 
 /**
- * Type definition of HttpController prototype
- * @interface HttpController
+ * An HTTP controller: a resource that holds operations, nested controllers,
+ * parameters shared by its operations, and local data types. The path of a
+ * nested controller is appended to the path of its parent.
+ *
+ * @remarks
+ * Declare a controller by decorating a class with `HttpController()`. At
+ * run time, get it from `document.getHttpApi().findController()`.
  */
 export interface HttpController extends HttpControllerClass {}
 
-/**
- * HttpController
- */
 export const HttpController = function (
   this: HttpController | void,
   ...args: any[]
@@ -115,10 +136,6 @@ export const HttpController = function (
   (_this as any)._initialize?.(initArgs);
 } as HttpControllerStatic;
 
-/**
- *
- * @class HttpController
- */
 class HttpControllerClass extends DocumentElement {
   declare protected _controllerReverseMap: WeakMap<Type, HttpController | null>;
 
@@ -126,29 +143,78 @@ class HttpControllerClass extends DocumentElement {
     return ['controllers', this.docKey || this.name];
   }
 
+  /**
+   * Always `'HttpController'`.
+   */
   declare readonly kind: OpraSchema.HttpController.Kind;
+  /**
+   * The controller name.
+   */
   declare readonly name: string;
+  /**
+   * A description of the controller.
+   */
   declare description?: string;
-  /** What this controller's operations belong to unless they say
-   *  otherwise — see `HttpOperation#sections`, which is where the
-   *  inheritance is actually resolved. */
+  /**
+   * What this controller's operations belong to unless they say
+   * otherwise — see `HttpOperation#sections`, which is where the
+   * inheritance is actually resolved.
+   */
   declare sections?: string[];
+  /**
+   * The path of the controller, relative to its parent. Defaults to the
+   * name.
+   */
   declare path: string;
+  /**
+   * The controller instance whose methods handle the operations. It is set
+   * by the platform adapter.
+   */
   declare instance?: any;
+  /**
+   * The decorated controller class.
+   */
   declare ctor?: Type;
+  /**
+   * Parameters shared by all operations of this controller and of its
+   * nested controllers.
+   */
   declare parameters: HttpParameter[];
+  /**
+   * The operations, keyed by name (case-insensitive).
+   */
   declare operations: ResponsiveMap<HttpOperation>;
+  /**
+   * The nested controllers, keyed by name (case-insensitive).
+   */
   declare controllers: ResponsiveMap<HttpController>;
+  /**
+   * The data types declared locally on this controller.
+   */
   declare types: DataTypeMap;
 
   /**
-   * @property isRoot
+   * Whether this controller is a root controller, that is, it has no parent controller.
    */
   get isRoot(): boolean {
     return !(this.owner instanceof HttpController);
   }
 
+  /**
+   * Finds a nested controller by its class, searching all levels.
+   *
+   * @param controller - The controller class.
+   * @returns The controller, or `undefined` if not found.
+   */
   findController(controller: Type): HttpController | undefined;
+  /**
+   * Finds a nested controller by its name, or by a path of names for nested
+   * controllers (`'customers/addresses'`; a leading `/` is ignored). Names
+   * are matched case-insensitively.
+   *
+   * @param resourcePath - The name or name path.
+   * @returns The controller, or `undefined` if not found.
+   */
   findController(resourcePath: string): HttpController | undefined;
   findController(arg0: string | Type): HttpController | undefined {
     if (typeof arg0 === 'function') {
@@ -184,6 +250,16 @@ class HttpControllerClass extends DocumentElement {
     return this.controllers.get(arg0);
   }
 
+  /**
+   * Finds a parameter declared on this controller or on a parent
+   * controller. String names are matched case-insensitively; a parameter
+   * with a `RegExp` name matches every name the pattern accepts.
+   *
+   * @param paramName - The parameter name.
+   * @param location - Only parameters in this location (`'path'`,
+   *   `'query'`, `'header'` or `'cookie'`) are considered.
+   * @returns The parameter, or `undefined` if not found.
+   */
   findParameter(
     paramName: string,
     location?: OpraSchema.HttpParameterLocation,
@@ -206,6 +282,17 @@ class HttpControllerClass extends DocumentElement {
     }
   }
 
+  /**
+   * Returns the full path of the controller: the paths of its parent
+   * controllers and its own, joined from `/`. The `url` of the `HttpApi` is
+   * not included.
+   *
+   * @example
+   * ```ts
+   * // A "addresses" controller nested in "customers"
+   * addressesController.getFullUrl(); // '/customers/addresses'
+   * ```
+   */
   getFullUrl(): string {
     return nodePath.posix.join(
       this.owner instanceof HttpController ? this.owner.getFullUrl() : '/',
@@ -213,15 +300,15 @@ class HttpControllerClass extends DocumentElement {
     );
   }
 
-  /**
-   *
-   */
   toString(): string {
     return `[HttpController ${this.name}]`;
   }
 
   /**
+   * Exports the controller as a plain schema object, with its operations,
+   * nested controllers, types and parameters.
    *
+   * @param options - Export options.
    */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.HttpController {
     const out = applyTranslations(
@@ -262,9 +349,6 @@ class HttpControllerClass extends DocumentElement {
     return out;
   }
 
-  /**
-   *
-   */
   protected [nodeInspectCustom](): string {
     return `[${colorFgYellow}HttpController${colorFgMagenta + this.name + colorReset}]`;
   }

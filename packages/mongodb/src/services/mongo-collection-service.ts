@@ -26,7 +26,7 @@ export namespace MongoCollectionService {
 /**
  * Service for managing a collection of entities backed by a MongoDB data source.
  *
- * @template T - The entity type managed by this service.
+ * @typeParam T - The entity type managed by this service.
  */
 export class MongoCollectionService<
   T extends mongodb.Document,
@@ -55,11 +55,11 @@ export class MongoCollectionService<
    * Create a copy of this instance with given properties and context applied.
    *
    * @param context - The execution context or service base to associate with this instance.
-   * @param [overwriteProperties] - An optional object containing properties to overwrite in the current instance.
-   * @param [overwriteContext] - An optional partial context to apply and potentially overwrite parts of the provided execution context.
+   * @param overwriteProperties - An optional object containing properties to overwrite in the current instance.
+   * @param overwriteContext - An optional partial context to apply and potentially overwrite parts of the provided execution context.
    * @returns The current instance with the specified properties and context applied.
-   * @template P
-   * @template C
+   * @typeParam P - The type of the properties to overwrite.
+   * @typeParam C - The type of the execution context.
    */
   for<C extends ExecutionContext, P extends Partial<this>>(
     context: C | ServiceBase,
@@ -163,7 +163,7 @@ export class MongoCollectionService<
    * Deletes a document from the collection.
    *
    * @param id - The ID of the document to delete.
-   * @param [options] - Optional delete options.
+   * @param options - Optional delete options.
    * @returns A Promise that resolves to the number of documents deleted.
    */
   async delete(
@@ -221,8 +221,7 @@ export class MongoCollectionService<
   /**
    * The distinct command returns a list of distinct values for the given key across a collection.
    * @param field - The field to get distinct values for.
-   * @param [options] - The options for the distinct operation.
-   * @protected
+   * @param options - The options for the distinct operation.
    */
   async distinct(
     field: string,
@@ -252,7 +251,7 @@ export class MongoCollectionService<
    * Checks if an object with the given id exists.
    *
    * @param id - The id of the object to check.
-   * @param [options] - The options for the query (optional).
+   * @param options - The options for the query (optional).
    * @returns A Promise that resolves to a boolean indicating whether the object exists or not.
    */
   async exists(
@@ -287,7 +286,7 @@ export class MongoCollectionService<
   /**
    * Checks if an object with the given arguments exists.
    *
-   * @param [options] - The options for the query (optional).
+   * @param options - The options for the query (optional).
    * @returns A Promise that resolves to a boolean indicating whether the object exists or not.
    */
   async existsOne(
@@ -345,7 +344,7 @@ export class MongoCollectionService<
   /**
    * Finds a document in the collection that matches the specified options.
    *
-   * @param [options] - The options for the query.
+   * @param options - The options for the query.
    * @returns A promise that resolves with the found document or undefined if no document is found.
    */
   /**
@@ -391,6 +390,10 @@ export class MongoCollectionService<
   /**
    * Finds multiple documents matching the given options and returns them with the requested projection.
    *
+   * @remarks
+   * When the options give no `limit`, `defaultLimit` is used; with neither set, every
+   * matching document is returned.
+   *
    * @param options - Options including a required `projection`.
    * @returns A promise that resolves to an array of matching documents as partial DTOs.
    */
@@ -399,6 +402,10 @@ export class MongoCollectionService<
   ): Promise<PartialDTO<T>[]>;
   /**
    * Finds multiple documents matching the given options and returns them as whole DTOs.
+   *
+   * @remarks
+   * When the options give no `limit`, `defaultLimit` is used; with neither set, every
+   * matching document is returned.
    *
    * @param options - Optional query options.
    * @returns A promise that resolves to an array of matching documents as whole DTOs.
@@ -433,6 +440,11 @@ export class MongoCollectionService<
   /**
    * Finds multiple documents matching the given options and returns them with the total count.
    *
+   * @remarks
+   * `count` is the number of documents that match the filter, before `skip` and `limit`
+   * are applied; `preStages` do not affect it. When the options give no `limit`,
+   * `defaultLimit` is used; with neither set, every matching document is returned.
+   *
    * @param options - Options including a required `projection`.
    * @returns An object containing the items (as partial DTOs) and the total count.
    */
@@ -444,6 +456,11 @@ export class MongoCollectionService<
   }>;
   /**
    * Finds multiple documents matching the given options and returns them with the total count.
+   *
+   * @remarks
+   * `count` is the number of documents that match the filter, before `skip` and `limit`
+   * are applied; `preStages` do not affect it. When the options give no `limit`,
+   * `defaultLimit` is used; with neither set, every matching document is returned.
    *
    * @param options - Optional query options.
    * @returns An object containing the items (as full DTOs) and the total count.
@@ -573,7 +590,9 @@ export class MongoCollectionService<
    * Updates a document by its ID and returns it with the requested projection.
    *
    * @param id - The ID of the document to update.
-   * @param input - The fields to update.
+   * @param input - A {@link MongoPatchDTO} with the fields to change, or a MongoDB update
+   *   filter or pipeline (an array, or an object whose keys start with `$`) that is used as
+   *   is. The two forms cannot be mixed.
    * @param options - Options including a required `projection`.
    * @returns A promise that resolves to the updated document as a partial DTO, or `undefined` if not found.
    */
@@ -586,7 +605,9 @@ export class MongoCollectionService<
    * Updates a document by its ID and returns the whole updated DTO.
    *
    * @param id - The ID of the document to update.
-   * @param input - The fields to update.
+   * @param input - A {@link MongoPatchDTO} with the fields to change, or a MongoDB update
+   *   filter or pipeline (an array, or an object whose keys start with `$`) that is used as
+   *   is. The two forms cannot be mixed.
    * @param options - Optional update options.
    * @returns A promise that resolves to the updated document as a full DTO, or `undefined` if not found.
    */
@@ -628,9 +649,12 @@ export class MongoCollectionService<
    * Updates a document in the collection with the specified ID.
    *
    * @param id - The ID of the document to update.
-   * @param input - The partial input data to update the document with.
-   * @param [options] - The options for updating the document.
-   * @returns A promise that resolves to the number of documents modified.
+   * @param input - A {@link MongoPatchDTO} with the fields to change, or a MongoDB update
+   *   filter or pipeline (an array, or an object whose keys start with `$`) that is used as
+   *   is. The two forms cannot be mixed.
+   * @param options - The options for updating the document.
+   * @returns A promise that resolves to the number of matched documents (0 or 1), whether
+   *   or not they were changed.
    */
   async updateOnly(
     id: MongoAdapter.AnyId,
@@ -665,7 +689,7 @@ export class MongoCollectionService<
    * Updates multiple documents in the collection based on the specified input and options.
    *
    * @param input - The partial input to update the documents with.
-   * @param [options] - The options for updating the documents.
+   * @param options - The options for updating the documents.
    * @returns A promise that resolves to the number of documents matched and modified.
    */
   async updateMany(

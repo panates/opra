@@ -13,31 +13,71 @@ import { toReadable } from '../utils/to-readeble.js';
  * via `capacitor.createReadStream()` after the response is finished.
  */
 export interface ServerResponseHost extends http.ServerResponse {
+  /**
+   * The buffer that receives everything written to the response, as raw HTTP. Read it with
+   * `capacitor.createReadStream()`.
+   */
   readonly capacitor: Capacitor;
+  /**
+   * Set to `true` by {@link ServerResponseHost.from} when the raw input has ended.
+   */
   complete?: boolean;
 }
 
 const CRLF = Buffer.from('\r\n');
 
+/**
+ * Creates `ServerResponseHost` responses, which are not bound to a network connection.
+ */
 export namespace ServerResponseHost {
+  /**
+   * The properties of a response created with {@link ServerResponseHost.create}.
+   */
   export interface Initiator {
+    /** The HTTP major version. Not applied by `create()`. */
     httpVersionMajor?: number;
+    /** The HTTP minor version. Not applied by `create()`. */
     httpVersionMinor?: number;
+    /**
+     * The response headers, as an object, `Headers`, a `Map` or a raw `[name, value, ...]`
+     * array.
+     */
     headers?: Record<string, any> | Headers | Map<string, any> | string[];
+    /** The trailing headers. Not applied by `create()`. */
     trailers?: Record<string, any> | Headers | Map<string, any> | string[];
+    /** The status code. */
     statusCode?: number;
+    /** The status message. */
     statusMessage?: string;
+    /** Whether to use chunked transfer encoding. */
     chunkedEncoding?: boolean;
+    /** Whether to send the `Date` header. */
     sendDate?: boolean;
+    /** Whether to check that the body length matches `Content-Length`. */
     strictContentLength?: boolean;
+    /** The parsed request URL. Not applied by `create()`. */
     parsedUrl?: URL;
   }
 
   /**
-   * Creates a virtual ServerResponseHost synchronously from an Initiator.
-   * Status, headers and body are stored on the object — nothing is written
-   * to the socket yet. The caller is responsible for serializing the response
-   * (e.g. as raw HTTP or multipart form-data) and calling `res.end()` when done.
+   * Creates a response for `req`, synchronously.
+   *
+   * @remarks
+   * The status, the status message and the headers are taken from `init`. Whatever is written to
+   * the response is buffered in `capacitor` as raw HTTP; call `res.end()` when done and read it
+   * with `capacitor.createReadStream()`.
+   *
+   * @param req - The request the response answers.
+   * @param init - The response properties.
+   * @returns The response.
+   *
+   * @example
+   * ```ts
+   * const req = IncomingMessageHost.create({ url: '/api/Customers' });
+   * const res = ServerResponseHost.create(req, { statusCode: 200 });
+   * res.end('ok');
+   * const raw = res.capacitor.createReadStream();
+   * ```
    */
   export function create(
     req: http.IncomingMessage,
@@ -60,10 +100,25 @@ export namespace ServerResponseHost {
   }
 
   /**
-   * Creates a virtual ServerResponseHost from any input.
-   * - Initiator (or no init): synchronous, delegates to `create`.
-   * - Raw HTTP response bytes/stream: parsed via HTTPParser, resolves when
-   *   headers are complete (body continues streaming in the background).
+   * Creates a response from a plain object or from raw HTTP response bytes.
+   *
+   * @remarks
+   * A plain object or `undefined` is passed to {@link ServerResponseHost.create}. Any other value
+   * (a string, `Buffer`, stream, `Blob`, iterable or promise) is parsed as a raw HTTP response,
+   * whose status, headers and body are written to the new response. The promise resolves as soon
+   * as the headers are parsed, while the body keeps streaming in; set `options.waitForBody` to
+   * resolve only when the input has ended.
+   *
+   * @param req - The request the response answers.
+   * @param init - The response properties or the raw response.
+   * @param options - `waitForBody`: resolve only when the input has ended.
+   * @returns A promise that resolves to the response.
+   *
+   * @example
+   * ```ts
+   * const raw = 'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok';
+   * const res = await ServerResponseHost.from(req, raw, { waitForBody: true });
+   * ```
    */
   export async function from(
     req: http.IncomingMessage,

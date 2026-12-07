@@ -56,8 +56,10 @@ function prepareFilterAst(
       .map(x => prepareFilterAst(x))
       /* Filter nullish items */
       .filter(x => x != null);
-    const k = (ast.op === 'or' ? 'should' : 'must') + (negative ? '_not' : '');
-    return { bool: { [k]: items } };
+    const group = { bool: { [ast.op === 'or' ? 'should' : 'must']: items } };
+    // The items are built without the negation, so a negated group wraps the whole group:
+    // not (a and b) is "not both", not (a or b) is "neither"
+    return negative ? { bool: { must_not: group } } : group;
   }
 
   if (ast instanceof OpraFilter.ParenthesizedExpression) {

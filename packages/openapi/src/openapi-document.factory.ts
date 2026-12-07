@@ -5,19 +5,40 @@ import { mapDataTypeRef } from './mappers/data-type.mapper.js';
 import { mapHttpControllers } from './mappers/http-controller.mapper.js';
 import type { OpenApi } from './types/openapi.types.js';
 
+/**
+ * Generates OpenAPI 3.0 or 3.1 documents from an OPRA HTTP `ApiDocument`.
+ */
 export namespace OpenApiDocumentFactory {
+  /**
+   * Options for `generate` and `generateWithWarnings`.
+   */
   export interface Options {
-    /** Target OpenAPI version. Defaults to `'3.0'`. */
+    /** Target OpenAPI version. `'3.0'` produces `openapi: '3.0.3'` and
+     *  `'3.1'` produces `openapi: '3.1.0'`. Defaults to `'3.0'`. */
     version?: '3.0' | '3.1';
     /** Only include types/fields/parameters visible in this scope. */
     scope?: string;
   }
 
+  /**
+   * The result of `generateWithWarnings`.
+   */
   export interface GenerateResult {
+    /** The generated OpenAPI document. */
     document: OpenApi.Document;
     /** OPRA constructs with no exact OpenAPI equivalent that were mapped
-     * on a best-effort basis (or skipped) — e.g. `QUERY`/`SEARCH` methods,
-     * pattern-matched parameter names, non-comma array separators. */
+     * on a best-effort basis (or skipped). A warning is added for:
+     *
+     * - an operation whose HTTP method OpenAPI does not support, such as
+     *   `QUERY` or `SEARCH`. The operation is skipped.
+     * - two operations that resolve to the same `METHOD /path`. The later
+     *   one overwrites the earlier one.
+     * - a parameter or multipart field whose name is a pattern. It is
+     *   skipped.
+     * - an array parameter with a separator other than a comma. The comma
+     *   style is used.
+     * - the `any` and `null` simple types under OpenAPI 3.0.
+     * - an unknown `DataType` kind. It is mapped to an empty schema `{}`. */
     warnings: string[];
   }
 }
@@ -27,6 +48,20 @@ export namespace OpenApiDocumentFactory {
    * Generates an OpenAPI 3.0 or 3.1 document from an Opra `ApiDocument`.
    * The `ApiDocument`'s `api.transport` must be `'http'` — OPRA's MQ/WS
    * transports have no OpenAPI equivalent.
+   *
+   * @param document - The OPRA API document. Its API must be an HTTP API.
+   * @param options - Generation options.
+   * @returns The OpenAPI document.
+   * @throws `TypeError` if the document has no API or its transport is not
+   *   `'http'`.
+   *
+   * @example
+   * ```ts
+   * import { OpenApiDocumentFactory } from '@opra/openapi';
+   *
+   * const doc = OpenApiDocumentFactory.generate(apiDocument, { version: '3.1' });
+   * console.log(JSON.stringify(doc, null, 2));
+   * ```
    */
   export function generate(
     document: ApiDocument,
@@ -35,8 +70,24 @@ export namespace OpenApiDocumentFactory {
     return generateWithWarnings(document, options).document;
   }
 
-  /** Same as {@link generate}, but also returns the list of best-effort/
-   * skipped-construct warnings collected while generating. */
+  /**
+   * Same as {@link generate}, but also returns the list of best-effort/
+   * skipped-construct warnings collected while generating. See
+   * `GenerateResult.warnings` for what adds a warning.
+   *
+   * @param document - The OPRA API document. Its API must be an HTTP API.
+   * @param options - Generation options.
+   * @returns The OpenAPI document and the warnings.
+   * @throws `TypeError` if the document has no API or its transport is not
+   *   `'http'`.
+   *
+   * @example
+   * ```ts
+   * const { document, warnings } =
+   *   OpenApiDocumentFactory.generateWithWarnings(apiDocument);
+   * for (const w of warnings) console.warn(w);
+   * ```
+   */
   export function generateWithWarnings(
     document: ApiDocument,
     options?: OpenApiDocumentFactory.Options,

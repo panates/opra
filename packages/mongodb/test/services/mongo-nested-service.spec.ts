@@ -81,6 +81,44 @@ describeOrSkip('mongodb:MongoNestedService', () => {
     });
   });
 
+  describe('mongodb:options', () => {
+    it('Should keep the constructor options', async () => {
+      const ctx = createContext(app.adapter);
+      const session = () => undefined as any;
+      const s = new MongoNestedService<any>('Customer', 'notes', {
+        db: app.db,
+        scope: 'admin',
+        session,
+        context: ctx,
+      });
+      expect(s.scope).toStrictEqual('admin');
+      expect(s.session).toStrictEqual(session);
+      expect(s.context).toStrictEqual(ctx);
+    });
+
+    it('Should apply a documentFilter given per call', async () => {
+      const ctx = createContext(app.adapter);
+      expect(
+        await service.for(ctx).count(1, { documentFilter: '_id=2' }),
+      ).toEqual(0);
+      expect(
+        await service.for(ctx).findOne(1, { documentFilter: '_id=2' }),
+      ).toBeUndefined();
+    });
+
+    it('Should add a per-call filter to the service-level one', async () => {
+      const ctx = createContext(app.adapter);
+      const result = await service
+        .for(ctx, { nestedFilter: 'rank>5' })
+        .findMany(1, { nestedFilter: 'rank<8' });
+      expect(result!.map((x: any) => x.rank).sort()).toStrictEqual([6, 7]);
+      const none = await service
+        .for(ctx, { documentFilter: '_id=1' })
+        .findMany(1, { documentFilter: '_id=2' });
+      expect(none).toStrictEqual([]);
+    });
+  });
+
   describe('mongodb:count()', () => {
     it('Should count number of elements in array field', async () => {
       const ctx = createContext(app.adapter);

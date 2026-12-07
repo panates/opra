@@ -44,6 +44,25 @@ import { getRequestContext, setActiveContext } from './opra-request-context.js';
  * HTTP adapter used to integrate OPRA APIs with the NestJS framework.
  * This adapter converts OPRA controllers into NestJS controllers and
  * exports the OPRA documentation ($schema).
+ *
+ * You do not create it yourself: `OpraHttpModule` creates it and registers
+ * it as a provider (under the module's `token`, by default this class).
+ *
+ * For every OPRA `HttpController` it generates a NestJS controller class
+ * that extends it, so NestJS guards, interceptors and filters on the OPRA
+ * controller still apply. For a child controller it also copies the metadata
+ * of its parent controllers with `OpraNestUtils.copyDecoratorMetadata`. It
+ * also adds a root controller
+ * with these routes under `basePath`:
+ *
+ * - `POST $bundle`: batch requests, always.
+ * - `GET $schema`: the native OPRA schema, when `schema` is on (the default).
+ * - `GET $openapi`: the OpenAPI document, when `openapi` is on.
+ * - `$docs` (or the path set in `apiUi`): the reference page, when `apiUi`
+ *   is on, with the documentation studio when `enableStudio` is also on.
+ *
+ * On Fastify, set the module's `platform` option to `'fastify'`; the
+ * default is `'express'`.
  */
 export class OpraHttpNestjsAdapter extends HttpAdapter {
   /** List of controller classes to be registered with NestJS */
@@ -75,7 +94,7 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
       schemaIsPublic?: boolean;
       /** Manually added NestJS controllers */
       controllers?: Type[];
-      /** Which NestJS platform this application runs on. @default 'express' */
+      /** Which NestJS platform this application runs on. @defaultValue 'express' */
       platform?: 'express' | 'fastify';
     },
   ) {
@@ -95,7 +114,6 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
 
   /**
    * Closes the adapter.
-   * @returns {Promise<void>}
    */
   async close() {
     //
@@ -154,7 +172,6 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
    * error carried.
    *
    * @param controllerClass - The generated controller class to tag.
-   * @protected
    */
   protected _tagOwnership(controllerClass: Type): void {
     Reflect.defineMetadata(OPRA_HTTP_ADAPTER, this, controllerClass);
@@ -180,7 +197,6 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
    *   of one document, so one switch covers all three; `$bundle` is not
    *   one of them and is never marked public, since it carries requests
    *   to the API's own operations.
-   * @protected
    */
   protected _addRootController(isPublic?: boolean) {
     const _this = this;
@@ -312,7 +328,6 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
    * send a reply of its own afterwards. `serveApiUi` is written against the
    * `node:http` request and response underneath both.
    *
-   * @protected
    */
   protected _addApiUiRoutes(RootController: Type, isPublic?: boolean) {
     const _this = this;
@@ -444,7 +459,6 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
    * @param sourceClass - Source OPRA controller class.
    * @param currentPath - Current URL path.
    * @param parentTree - List of parent controller classes.
-   * @protected
    * @throws {@link NotFoundError} Thrown when no suitable endpoint is found for the operation.
    * @throws {@link TypeError} Thrown when the controller is not a class.
    */

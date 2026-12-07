@@ -4,9 +4,6 @@ import type { HttpOperationResponse } from './http-operation-response.interface.
 import type { HttpParameter } from './http-parameter.interface.js';
 import type { HttpRequestBody } from './http-request-body.interface.js';
 
-/**
- * @interface HttpOperation
- */
 export interface HttpOperation extends DataTypeContainer {
   kind: HttpOperation.Kind;
   method: HttpMethod;

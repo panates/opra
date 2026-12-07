@@ -21,8 +21,8 @@ let cached: Promise<Map<string, ClientCodegenFile>> | undefined;
  * that hand-written file, this one pulls in real npm dependencies
  * (`@opra/cli`, `@opra/common`, `fflate`) that only exist as CommonJS/
  * ESM packages, not drop-in `<script>`-ready globals — there's no
- * equivalent of vendoring a single UMD file (see `assets/vendor/
- * minisearch.js`) available here. Node-only code paths reachable from
+ * equivalent of vendoring a single UMD file (see
+ * `assets/vendor/minisearch.js`) available here. Node-only code paths reachable from
  * `browser-entry.ts` (disk-writing, fetching-by-URL — neither of which
  * that entry point ever actually uses, since it's always given an
  * already-fetched schema) are still resolved by tiny local shims (see

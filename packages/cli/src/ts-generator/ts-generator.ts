@@ -20,11 +20,6 @@ import { generateHttpController } from './generators/generate-http-controller.js
 import { generateProjectFiles } from './generators/generate-project-files.js';
 import { TsFile } from './ts-file.js';
 
-/**
- * TsGenerator
- *
- * A class responsible for generating TypeScript code from an OPRA API document.
- */
 export namespace TsGenerator {
   /**
    * Configuration options for TsGenerator.
@@ -43,15 +38,31 @@ export namespace TsGenerator {
      *  not here, so constructing a `TsGenerator` has no Node-API
      *  dependency of its own. */
     cwd?: string;
-    /** Logger instance for outputting information. */
+    /** Logger instance for outputting information. The generator's `log`,
+     *  `warn`, `error`, `debug` and `verbose` events are forwarded to the
+     *  matching logger method automatically. `console` can be passed. */
     logger?: ILogger;
     /** File writer instance. Defaults to FileWriter. */
     writer?: IFileWriter;
-    /** Optional header to add to each generated file. */
+    /**
+     * Optional header (usually a comment block) added to each generated file.
+     *
+     * @defaultValue `''`
+     */
     fileHeader?: string;
-    /** Whether to add .js extension to imports. */
+    /**
+     * Whether to add the `.js` extension to import paths. Required for ESM
+     * output.
+     *
+     * @defaultValue false
+     */
     importExt?: boolean;
-    /** Whether to export references with namespaces. */
+    /**
+     * Whether to export the types of referenced API documents under a
+     * separate namespace per reference.
+     *
+     * @defaultValue false
+     */
     referenceNamespaces?: boolean;
     /** Language the fetched documentation texts should be in (see
      *  `?lang=` on the service's own `$schema` endpoint). Only meaningful
@@ -71,9 +82,75 @@ export namespace TsGenerator {
 }
 
 /**
- * TsGenerator
+ * Generates a TypeScript client from an OPRA API document.
  *
- * Main class for managing the TypeScript code generation process.
+ * It writes model classes for the document's data types and proxy classes
+ * for its HTTP controllers. Unless a document is passed to `generate()`, it
+ * fetches the schema from the service's `$schema` endpoint at `serviceUrl`.
+ * This is the programmatic API behind the `oprimp` command.
+ *
+ * `TsGenerator` is an `EventEmitter` and emits these events:
+ *
+ * - `start`: `generate()` started. No payload.
+ * - `finish`: `generate()` ended, successfully or not. No payload.
+ * - `log`: `(message, ...args)`, a progress message.
+ * - `verbose`: `(message)`, a detail message, such as each old generated
+ *   file removed from `outDir`.
+ * - `error`: `(error)`, the error that made `generate()` fail. It is emitted
+ *   before `generate()` rejects with the same error.
+ *
+ * The `log`, `warn`, `error`, `debug` and `verbose` events are forwarded to
+ * `Options.logger` when one is given.
+ *
+ * @example
+ * ```ts
+ * import { TsGenerator } from '@opra/cli';
+ *
+ * await new TsGenerator({
+ *   serviceUrl: 'https://api.example.com',
+ *   outDir: './src/generated',
+ *   logger: console,
+ *   fileHeader: '// Auto-generated, do not edit',
+ *   importExt: true,
+ * }).generate();
+ * ```
+ *
+ * @example
+ * Generate in memory, without writing to disk:
+ * ```ts
+ * const generator = new TsGenerator({ serviceUrl: 'https://api.example.com' });
+ * const files = await generator.generateFiles();
+ * for (const file of files) console.log(file.filename);
+ * ```
+ *
+ * @example
+ * With a custom writer that collects the files instead of writing them.
+ * Old generated files in `outDir` are still removed:
+ * ```ts
+ * const files: Record<string, string> = {};
+ * await new TsGenerator({
+ *   serviceUrl: 'https://api.example.com',
+ *   outDir: './generated',
+ *   writer: {
+ *     writeFile(filename, contents) {
+ *       files[filename] = contents;
+ *     },
+ *   },
+ * }).generate();
+ * ```
+ *
+ * @example
+ * In a build script:
+ * ```ts
+ * const generator = new TsGenerator({
+ *   serviceUrl: process.env.API_URL!,
+ *   outDir: './src/api',
+ *   importExt: true,
+ *   logger: console,
+ * });
+ * generator.on('finish', () => console.log('Code generation complete'));
+ * await generator.generate();
+ * ```
  */
 export class TsGenerator extends EventEmitter {
   declare protected generateDocument: typeof generateDocument;
@@ -207,7 +284,14 @@ export class TsGenerator extends EventEmitter {
    * dynamically, rather than at this file's own top level — see there
    * for why.
    *
-   * @throws {@link Error} If generation fails.
+   * Runs once per instance: a second call on the same instance returns at
+   * once and does nothing.
+   *
+   * @param document - An already-built API document. When given, the
+   *   schema is not fetched from `serviceUrl`.
+   * @throws `Error` if generation fails, for example a `TypeError` when
+   * neither `serviceUrl` nor `document` is given. The `error` event is
+   * emitted first.
    */
   async generate(document?: ApiDocument) {
     if (this._started) return;

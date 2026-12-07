@@ -9,6 +9,27 @@ import { getActiveContext, getRequestContext } from './opra-request-context.js';
  *
  * NestJS exception filter that catches errors during OPRA HTTP requests
  * and returns responses according to OPRA standards.
+ *
+ * `OpraHttpModule` registers it automatically as an `APP_FILTER`, so you do
+ * not need to apply it yourself.
+ *
+ * When an exception is caught, the filter finds the adapter that owns the
+ * route (from the controller class, then the active context, then the module
+ * injector) and the OPRA context that adapter built for the request. If both
+ * exist, the exception is added to the context's errors and the adapter sends
+ * a standard OPRA error response. Otherwise NestJS's default handling
+ * (`BaseExceptionFilter`) is used. This works with several `OpraHttpModule`s
+ * in one application.
+ *
+ * @example
+ * Register it manually as a global filter:
+ * ```ts
+ * import { APP_FILTER } from '@nestjs/core';
+ * import { OpraExceptionFilter } from '@opra/nestjs-http';
+ *
+ * // In your module's providers:
+ * { provide: APP_FILTER, useClass: OpraExceptionFilter }
+ * ```
  */
 @Catch()
 export class OpraExceptionFilter extends BaseExceptionFilter {

@@ -213,7 +213,6 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
    * @param operation - The MQ operation being configured.
    * @param availableTopics - List of available topics (Retrieved from Kafka admin client).
    * @returns A promise that resolves to the operation configuration or undefined if not applicable.
-   * @protected
    */
   protected async _getOperationArguments(
     controller: MQController,
@@ -303,7 +302,6 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
 
   /**
    * Creates and prepares all consumers defined in the API document.
-   * @protected
    */
   protected async _createAllConsumers() {
     const admin = new Admin({
@@ -354,7 +352,6 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
    *
    * @param args - The handler arguments containing configuration and state.
    * @throws {@link Error} Throws if a self-consumer for the group ID already exists.
-   * @protected
    */
   protected async _createConsumer(args: HandlerArguments) {
     const { operationConfig } = args;
@@ -381,7 +378,6 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
    * This handler processes incoming Kafka messages, decodes them, and executes the operation.
    *
    * @param args - The handler arguments for the operation.
-   * @protected
    */
   protected _createHandler(args: HandlerArguments) {
     const { controller, instance, operation } = args;
@@ -471,7 +467,6 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
    *
    * @param error - The error that occurred.
    * @param context - The optional Kafka execution context.
-   * @protected
    */
   protected _emitError(error: any, context?: KafkaContext) {
     Promise.resolve()
@@ -499,7 +494,6 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
    *
    * @param exceptions - The array of exceptions to wrap.
    * @returns An array of wrapped exceptions.
-   * @protected
    */
   protected _wrapExceptions(exceptions: any[]): OpraException[] {
     const wrappedErrors = exceptions.map(e =>
@@ -542,23 +536,43 @@ export namespace KafkaAdapter {
    * Configuration options for the Kafka adapter.
    */
   export interface Config extends PlatformAdapter.Options {
-    /* Kafka client configuration */
+    /**
+     * Kafka client options of `@platformatic/kafka`, such as `clientId` and
+     * `bootstrapBrokers`. They are used by the admin client and by every
+     * consumer, and override the same keys in `defaults.consumer` and
+     * `consumers`.
+     */
     client: ClientOptions;
-    /* Map of consumer group IDs to their configurations */
+    /**
+     * Consumer configurations, keyed by consumer group ID. An operation
+     * selects one with `.Kafka({ consumer: '<groupId>' })`. The group ID is
+     * the key, so an entry has no `groupId` and no client options of its own.
+     *
+     * An operation that names a group missing from this map, or names none,
+     * uses the group ID of `defaults.consumer`, or `'default'` when that has
+     * none.
+     */
     consumers?: Record<
       string,
       StrictOmit<ConsumerOptions, 'groupId' | keyof ClientOptions>
     >;
-    /* Default configurations for consumers and subscriptions */
+    /**
+     * Defaults applied to every operation before its own settings.
+     * Settings are merged in this order: `defaults`, then the operation's
+     * `consumers` entry or inline options, then `client`.
+     */
     defaults?: {
+      /** Default consumer options. */
       consumer?: ConsumerOptions;
+      /** Default subscription options. */
       subscribe?: SubscribeOptions;
     };
-    /* Scope for decoding and encoding */
+    /** Validation scope used to decode and encode messages. No scope is
+     *  applied when not set. */
     scope?: string;
-    /* Interceptors to wrap the execution of operations */
+    /** Interceptors to wrap the execution of operations. */
     interceptors?: (InterceptorFunction | IKafkaInterceptor)[];
-    /* Whether to log additional information from KafkaJS */
+    /** Declared but not used: setting it has no effect. */
     logExtra?: boolean;
   }
 
@@ -599,15 +613,17 @@ export namespace KafkaAdapter {
    * Event definitions for the Kafka adapter.
    */
   export interface Events {
-    /* Emitted when an error occurs */
+    /** Declared for errors. The adapter does not emit it at present: errors
+     *  are logged and emitted on the `KafkaContext` instead. */
     error: [error: Error, context: KafkaContext | undefined];
-    /* Emitted when a message is received from Kafka */
+    /** Emitted for every message received from Kafka, before it is handled. */
     message: [message: Message];
-    /* Emitted before an operation starts execution */
+    /** Emitted after the context's `before-execute` event, before the
+     *  operation handler is called. */
     'context-before-execute': [context: KafkaContext];
-    /* Emitted after an operation starts execution */
+    /** Emitted after the operation handler returns without an error. */
     'context-after-execute': [context: KafkaContext];
-    /* Emitted when an operation finishes successfully */
+    /** Emitted when the operation ends, whether it succeeded or failed. */
     'context-finish': [context: KafkaContext];
   }
 }

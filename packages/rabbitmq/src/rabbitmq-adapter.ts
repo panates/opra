@@ -209,7 +209,6 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
    *
    * @param args - Arguments required to create the handler.
    * @returns A function that processes incoming RabbitMQ messages.
-   * @protected
    */
   protected _createHandler(args: ConfigBuilder.OperationArguments) {
     const { controller, instance, operation } = args;
@@ -307,7 +306,6 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
    *
    * @param msg - The message to parse.
    * @returns The parsed content, which may be a string, buffer, or object.
-   * @protected
    */
   protected async _parseContent(msg: rabbit.AsyncMessage) {
     if (!Buffer.isBuffer(msg.body)) return msg.body;
@@ -357,7 +355,6 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
    *
    * @param error - The error to emit.
    * @param context - The RabbitMQ context associated with the error.
-   * @protected
    */
   protected _emitError(error: any, context?: RabbitmqContext) {
     Promise.resolve()
@@ -385,7 +382,6 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
    *
    * @param exceptions - An array of exceptions to wrap.
    * @returns An array of OpraException instances.
-   * @protected
    */
   protected _wrapExceptions(exceptions: any[]): OpraException[] {
     const wrappedErrors = exceptions.map(e =>
@@ -397,9 +393,6 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
   }
 }
 
-/**
- * @namespace RabbitmqAdapter
- */
 export namespace RabbitmqAdapter {
   export type NextCallback = () => Promise<any>;
 
@@ -441,35 +434,48 @@ export namespace RabbitmqAdapter {
   > {}
 
   export interface Config extends PlatformAdapter.Options {
+    /**
+     * RabbitMQ connection: a URL, a list of URLs or connection options.
+     *
+     * @defaultValue `'amqp://guest:guest@localhost:5672'`
+     */
     connection?: string | string[] | ConnectionOptions;
+    /** Defaults applied to every operation before its own settings. */
     defaults?: {
+      /** Default consumer options. */
       consumer?: ConsumerConfig;
     };
+    /** Validation scope used to decode and encode messages. No scope is
+     *  applied when not set. */
     scope?: string;
+    /** Interceptors to wrap the execution of operations. */
     interceptors?: (InterceptorFunction | IRabbitmqInterceptor)[];
+    /** Declared but not used: setting it has no effect. */
     logExtra?: boolean;
   }
 
-  /**
-   * @type InterceptorFunction
-   */
   export type InterceptorFunction = IRabbitmqInterceptor['intercept'];
 
-  /**
-   * @interface IRabbitmqInterceptor
-   */
   export type IRabbitmqInterceptor = {
     intercept(context: RabbitmqContext, next: NextCallback): Promise<any>;
   };
 
   export interface Events {
+    /** Declared for errors. The adapter does not emit it at present: errors
+     *  are logged and emitted on the `RabbitmqContext` instead. */
     error: [error: Error, context: RabbitmqContext | undefined];
+    /** Emitted for every message received, with the queue it came from,
+     *  before it is handled. */
     message: [message: rabbit.AsyncMessage, queue: string];
-    /* Emitted before an operation starts execution */
+    /** Emitted after the context's `before-execute` event, before the
+     *  operation handler is called. */
     'context-before-execute': [context: RabbitmqContext];
-    /* Emitted after an operation starts execution */
+    /** Emitted after the operation handler returns without an error, and
+     *  before the reply is sent. Listeners are called with the handler's
+     *  result first and the context second. */
     'context-after-execute': [context: RabbitmqContext];
-    /* Emitted when an operation finishes successfully */
+    /** Emitted when the operation ends, whether it succeeded or failed.
+     *  Listeners are called with the context only. */
     'context-finish': [responseValue: any, context: RabbitmqContext];
   }
 }

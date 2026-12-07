@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 
 export namespace HttpResponse {
+  /** Values used to create an {@link HttpResponse}. */
   export interface Initiator {
     headers?: HeadersInit;
     status?: number;
@@ -11,6 +12,17 @@ export namespace HttpResponse {
   }
 }
 
+/**
+ * A completed HTTP response.
+ *
+ * @remarks
+ * Request observables emit it in `HttpObserveType.Response` mode and
+ * `getResponse()` resolves with it. In `HttpObserveType.ResponseHeader` mode it
+ * is emitted before the body is read, so `body` is not set. Each sub-response
+ * of a bundle is an `HttpResponse` too.
+ *
+ * @typeParam TBody - Type of the parsed body.
+ */
 export class HttpResponse<TBody = any> {
   /**
    *  Contains the Headers object associated with the response.
@@ -29,7 +41,9 @@ export class HttpResponse<TBody = any> {
    */
   readonly statusText: string;
   /**
-   * Contains the URL of the response
+   * The URL of the response. `FetchBackend` gives the final URL after
+   * redirects, `AngularBackend` the request URL. `null` when unknown, as for
+   * the sub-responses of a bundle.
    */
   readonly url: string | null;
   /**
@@ -45,6 +59,11 @@ export class HttpResponse<TBody = any> {
    */
   readonly hasBody: boolean = false;
 
+  /**
+   * Creates a response. `status` defaults to 200 and `statusText` to `"OK"`.
+   *
+   * @param init - Values for the response.
+   */
   constructor(init?: HttpResponse.Initiator) {
     this.headers =
       init?.headers instanceof Headers
@@ -59,6 +78,12 @@ export class HttpResponse<TBody = any> {
     this.contentType = (this.headers.get('content-type') || '').split(';')[0];
   }
 
+  /**
+   * Returns a shallow copy of this response.
+   *
+   * @param update - Values that override the copied ones.
+   * @returns A new `HttpResponse`.
+   */
   clone(update?: HttpResponse.Initiator): HttpResponse {
     return new HttpResponse({ ...this, ...update });
   }

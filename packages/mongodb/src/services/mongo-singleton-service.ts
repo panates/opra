@@ -17,6 +17,8 @@ export namespace MongoSingletonService {
   export interface Options extends MongoEntityService.Options {
     /**
      * The unique identifier for the singleton record.
+     *
+     * @defaultValue `new ObjectId('655608925cad472b75fc6485')`
      */
     _id?: MongoAdapter.AnyId;
   }
@@ -25,7 +27,7 @@ export namespace MongoSingletonService {
 /**
  * Service for managing a single entity record backed by a MongoDB data source.
  *
- * @template T - The entity type managed by this service.
+ * @typeParam T - The entity type managed by this service.
  */
 export class MongoSingletonService<
   T extends mongodb.Document,
@@ -53,11 +55,11 @@ export class MongoSingletonService<
    * Create a copy of this instance with given properties and context applied.
    *
    * @param context - The execution context or service base to associate with this instance.
-   * @param [overwriteProperties] - An optional object containing properties to overwrite in the current instance.
-   * @param [overwriteContext] - An optional partial context to apply and potentially overwrite parts of the provided execution context.
+   * @param overwriteProperties - An optional object containing properties to overwrite in the current instance.
+   * @param overwriteContext - An optional partial context to apply and potentially overwrite parts of the provided execution context.
    * @returns The current instance with the specified properties and context applied.
-   * @template P
-   * @template C
+   * @typeParam P - The type of the properties to overwrite.
+   * @typeParam C - The type of the execution context.
    */
   for<C extends ExecutionContext, P extends Partial<this>>(
     context: C | ServiceBase,
@@ -124,11 +126,13 @@ export class MongoSingletonService<
   }
 
   /**
-   * Creates the document in the database.
+   * Creates the document in the database without reading it back.
    *
-   * @param input - The partial input to create the document with.
-   * @param options - The options for creating the document.
-   * @returns A promise that resolves to the created document.
+   * @param input - The partial input to create the document with. Its `_id` is set to the
+   *   singleton id.
+   * @param options - The options for creating the document. `projection` is not used.
+   * @returns A promise that resolves to the document as it was written, after input
+   *   validation.
    * @throws {@link Error} Throws an error if an unknown error occurs while creating the document.
    */
   async createOnly(
@@ -173,7 +177,7 @@ export class MongoSingletonService<
   /**
    * Checks if the document exists in the database.
    *
-   * @param [options] - The options for finding the document.
+   * @param options - The options for finding the document.
    * @returns A promise that resolves to a boolean value indicating if the document exists.
    */
   async exists(
@@ -201,7 +205,7 @@ export class MongoSingletonService<
   /**
    * Fetches the document if it exists. Returns undefined if not found.
    *
-   * @param [options] - The options for finding the document.
+   * @param options - The options for finding the document.
    * @returns A promise that resolves to the found document or undefined if not found.
    */
   async find(
@@ -261,7 +265,7 @@ export class MongoSingletonService<
    * Updates a document in the MongoDB collection
    *
    * @param input - The partial input to update the document.
-   * @param [options] - The update options.
+   * @param options - The update options.
    *
    * @returns A promise that resolves to the updated document or undefined if not found.
    */
@@ -310,12 +314,13 @@ export class MongoSingletonService<
   }
 
   /**
-   * Updates a document in the MongoDB collection
+   * Updates the document without reading it back.
    *
-   * @param input - The partial input to update the document.
-   * @param [options] - The update options.
+   * @param input - The patch to apply to the document.
+   * @param options - The update options.
    *
-   * @returns A promise that resolves to the updated document or undefined if not found.
+   * @returns A promise that resolves to the number of matched documents (0 or 1), whether
+   *   or not they were changed.
    */
   async updateOnly(
     input: MongoPatchDTO<T> | UpdateFilter<T>,

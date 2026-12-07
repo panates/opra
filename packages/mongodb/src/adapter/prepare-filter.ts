@@ -38,23 +38,21 @@ export default function prepareFilter<T = any>(
     else if (filter instanceof OpraFilter.Expression)
       x = prepareFilterAst(filter);
     else x = filter;
-    if (Array.isArray(x)) x = { $and: out };
+    if (Array.isArray(x)) x = { $and: x };
+    // A shallow copy: the filters given, such as a service's documentFilter, are not changed
+    x = { ...x };
 
-    // Merge $and arrays
+    // Merge $and arrays. An $and of $ands is the same condition, so they can be joined.
+    // An $or must not be joined that way: it is ANDed like any other key below, or a later
+    // filter would widen an earlier one instead of narrowing it.
     if (x.$and) {
       out.$and = out.$and || [];
       out.$and.push(...x.$and);
       delete x.$and;
     }
-    // Merge $or arrays
-    if (x.$or) {
-      out.$or = out.$or || [];
-      out.$or.push(...x.$or);
-      delete x.$or;
-    }
     for (const k of Object.keys(x)) {
       // If result object has filter field we convert it to $and
-      if (out[k]) {
+      if (Object.prototype.hasOwnProperty.call(out, k)) {
         out.$and = out.$and || [];
         out.$and.push({ [k]: out[k] });
         out.$and.push({ [k]: x[k] });
@@ -101,7 +99,8 @@ function prepareFilterAst(
     const items = ast.items
       .map(x => prepareFilterAst(x, negative))
       .filter(x => x != null) as mongodb.Filter<any>[];
-    if (ast.op === 'or') return { $or: items };
+    // A negated group flips its operator (De Morgan): not (a or b) is (not a) and (not b)
+    if ((ast.op === 'or') !== !!negative) return { $or: items };
     return { $and: items };
   }
 
@@ -125,10 +124,8 @@ function prepareFilterAst(
         ast.op === '=' ? (negative ? '!=' : '=') : negative ? '=' : '!=';
       if (op === '=')
         return { $or: [{ [left]: null }, { [left]: { $exists: false } }] };
-      if (op === '!=')
-        return {
-          $and: [{ $ne: { [left]: null } }, { [left]: { $exists: true } }],
-        };
+      // `$ne: null` also excludes documents that do not have the field
+      if (op === '!=') return { [left]: { $ne: null } };
     }
 
     if (ast.prepare) {

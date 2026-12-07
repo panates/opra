@@ -100,6 +100,42 @@ describe('http:HttpIncoming', () => {
     expect(result[0]).toEqual({ start: 50, end: 55 });
   });
 
+  it('Should "fresh" compare the request validators with the response', async () => {
+    const responseHeaders: Record<string, string> = {
+      etag: '"abc"',
+      'last-modified': 'Fri, 04 Dec 2026 10:00:00 GMT',
+    };
+    const request = (method: string, headers: string[], statusCode = 200) => {
+      const msg: any = HttpRequest.create({ method, headers });
+      // getHeader() matches names without regard to case, as ServerResponse does
+      msg.res = {
+        statusCode,
+        getHeader: (name: string) => responseHeaders[name.toLowerCase()],
+      };
+      return msg;
+    };
+    expect(request('get', ['If-None-Match', '"abc"']).fresh).toStrictEqual(
+      true,
+    );
+    expect(request('get', ['If-None-Match', '"xyz"']).fresh).toStrictEqual(
+      false,
+    );
+    expect(
+      request('get', ['If-Modified-Since', 'Fri, 04 Dec 2026 11:00:00 GMT'])
+        .fresh,
+    ).toStrictEqual(true);
+    expect(
+      request('get', ['If-Modified-Since', 'Fri, 04 Dec 2026 09:00:00 GMT'])
+        .fresh,
+    ).toStrictEqual(false);
+    expect(request('post', ['If-None-Match', '"abc"']).fresh).toStrictEqual(
+      false,
+    );
+    expect(request('get', ['If-None-Match', '"abc"'], 500).fresh).toStrictEqual(
+      false,
+    );
+  });
+
   describe('range()', () => {
     const range = (header: string | undefined, size = 100, options?: any) =>
       HttpRequest.create({

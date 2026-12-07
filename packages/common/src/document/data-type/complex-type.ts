@@ -15,9 +15,12 @@ import type { MappedType } from './mapped-type.js';
 import type { MixinType } from './mixin-type.js';
 
 /**
- * @namespace ComplexType
+ * Types used by {@link ComplexType}.
  */
 export namespace ComplexType {
+  /**
+   * Metadata of a complex type, as stored by the `ComplexType()` decorator.
+   */
   export interface Metadata extends Combine<
     {
       kind: OpraSchema.ComplexType.Kind;
@@ -29,6 +32,9 @@ export namespace ComplexType {
     OpraSchema.ComplexType
   > {}
 
+  /**
+   * Options of the `ComplexType()` decorator.
+   */
   export interface Options extends Combine<
     Pick<
       Metadata,
@@ -41,6 +47,9 @@ export namespace ComplexType {
     Pick<OpraSchema.ComplexType, 'abstract'>
   > {}
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       kind: OpraSchema.ComplexType.Kind;
@@ -52,27 +61,49 @@ export namespace ComplexType {
     ComplexType.Metadata
   > {}
 
+  /**
+   * One segment of a field path parsed by `parseFieldPath()`.
+   */
   export interface ParsedFieldPath {
+    /**
+     * The field name, as declared when the field is found.
+     */
     fieldName: string;
+    /**
+     * The data type of the segment: the type of the field, or `object` for
+     * an undeclared field.
+     */
     dataType: DataType;
+    /**
+     * The field, or `undefined` for an undeclared (additional) field.
+     */
     field?: ApiField;
+    /**
+     * `true` when the segment is not a declared field but is accepted as an
+     * additional field.
+     */
     additionalField?: boolean;
+    /**
+     * The sign the segment was written with, kept as `parseFieldPath()`'s
+     * `allowSigns` option allows.
+     */
     sign?: '+' | '-';
   }
 }
 
 /**
- * Type definition for MixinType
- * @class ComplexType
+ * The static side of {@link ComplexType}: its constructor and its use as a
+ * class decorator.
  */
 export interface ComplexTypeStatic {
   /**
-   * Class constructor of ComplexType
+   * Constructs a new instance. Complex types are created by
+   * `ApiDocumentFactory` while a document is built; get them from the
+   * document instead of constructing them.
    *
-   * @param owner
-   * @param args
-   * @param context
-   * @constructor
+   * @param owner - The element that owns the type.
+   * @param args - The init arguments.
+   * @param context - The init context that collects errors.
    */
   new (
     owner: DocumentElement,
@@ -80,6 +111,26 @@ export interface ComplexTypeStatic {
     context?: DocumentInitContext,
   ): ComplexType;
 
+  /**
+   * Class decorator that declares a class as a complex type. The type is
+   * named after the class unless `options.name` is given, or is unnamed
+   * when `options.embedded` is `true`. Declare the fields with `ApiField()`.
+   *
+   * @param options - Type options.
+   * @throws `TypeError` if `options.name` is not a valid type name.
+   *
+   * @example
+   * ```ts
+   * @ComplexType({ description: 'A customer', keyField: '_id' })
+   * class Customer {
+   *   @ApiField()
+   *   declare _id: number;
+   *
+   *   @ApiField({ required: true })
+   *   declare name: string;
+   * }
+   * ```
+   */
   (options?: ComplexType.Options): ClassDecorator;
 
   prototype: ComplexType;
@@ -91,14 +142,16 @@ export interface ComplexTypeStatic {
 }
 
 /**
- * Type definition of ComplexType prototype
- * @interface ComplexType
+ * The runtime object type of a document: a set of named fields, optionally
+ * based on another complex, mapped or mixin type whose fields it inherits.
+ *
+ * @remarks
+ * Declare a complex type by decorating a class with `ComplexType()`. At run
+ * time, get the `ComplexType` instance from the document (for example
+ * `document.node.getComplexType(Customer)`) instead of constructing it.
  */
 export interface ComplexType extends ComplexTypeClass {}
 
-/**
- * ComplexType constructor
- */
 export const ComplexType = function (this: ComplexType | void, ...args: any[]) {
   // Decorator
   if (!this) return ComplexType[DECORATOR].apply(undefined, args);
@@ -151,17 +204,32 @@ export const ComplexType = function (this: ComplexType | void, ...args: any[]) {
   }
 } as Function as ComplexTypeStatic;
 
-/**
- *
- * @class ComplexType
- */
 abstract class ComplexTypeClass extends ComplexTypeBase {
   declare readonly kind: OpraSchema.ComplexType.Kind;
+  /**
+   * The type this type extends. Its fields, `keyField`, `additionalFields`
+   * and `ctor` are taken over unless this type sets its own.
+   */
   readonly base?: ComplexType | MappedType | MixinType;
   declare readonly ctor?: Type;
+  /**
+   * The field whose value tells the subtypes of a polymorphic base apart.
+   */
   declare discriminatorField?: string;
+  /**
+   * The value of `discriminatorField` that identifies this type.
+   */
   declare discriminatorValue?: string;
 
+  /**
+   * Returns whether this type is the given type or extends it, directly or
+   * through its base chain.
+   *
+   * @param baseType - A `DataType`, a type name or a class.
+   * @returns `false` if the given type is not a complex, mapped or mixin
+   *   type.
+   * @throws `TypeError` if a name or class does not resolve to a type.
+   */
   extendsFrom(baseType: DataType | string | Type | object): boolean {
     if (!(baseType instanceof DataType))
       baseType = this.node.getDataType(baseType);
@@ -170,6 +238,12 @@ abstract class ComplexTypeClass extends ComplexTypeBase {
     return !!this.base?.extendsFrom(baseType);
   }
 
+  /**
+   * Exports the type as a plain schema object. Only the fields declared on
+   * this type (not inherited ones) and available in the scope are written.
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.ComplexType {
     const superJson = super.toJSON(options);
     const baseName = this.base

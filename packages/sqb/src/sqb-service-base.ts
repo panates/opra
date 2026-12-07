@@ -12,7 +12,9 @@ export namespace SqbServiceBase {
    */
   export interface Options extends ServiceBase.Options {
     /**
-     * The SQB client or connection used by this service.
+     * The SQB client or connection used by this service. Either a static
+     * `SqbClient` or `SqbConnection`, or a function that receives the service
+     * and returns one, for example to pick a database per request.
      */
     db?: SqbServiceBase['db'];
   }
@@ -20,6 +22,10 @@ export namespace SqbServiceBase {
 
 /**
  * Base class for services using SQB (SQL Builder) for database operations.
+ *
+ * @remarks
+ * It provides the database connection and transaction support. Do not extend
+ * it directly; extend `SqbCollectionService` or `SqbSingletonService`.
  */
 export class SqbServiceBase extends ServiceBase {
   /**
@@ -43,7 +49,9 @@ export class SqbServiceBase extends ServiceBase {
    * If a transaction is already active in the current context, the callback
    * joins it rather than starting a new one.
    *
-   * @param callback - The function to execute within the transaction.
+   * @param callback - The function to execute within the transaction. It
+   * receives the connection and the service itself.
+   * @returns The value the callback returns.
    */
   async withTransaction<U = any>(
     callback: (connection: SqbConnection, _this: this) => U,

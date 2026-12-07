@@ -335,6 +335,8 @@ export class SqbCollectionService<
 
   /**
    * Finds multiple records matching the given options and returns partial DTOs.
+   * Without a `limit` it uses `defaultLimit`; when neither is set, every
+   * matching record is returned.
    *
    * @param options - Options including a required `projection`.
    * @returns An array of matching records as partial DTOs.
@@ -344,6 +346,8 @@ export class SqbCollectionService<
   ): Promise<PartialDTO<T>[]>;
   /**
    * Finds multiple records matching the given options and returns whole DTOs.
+   * Without a `limit` it uses `defaultLimit`; when neither is set, every
+   * matching record is returned.
    *
    * @param options - Optional query options.
    * @returns An array of matching records as full DTOs.

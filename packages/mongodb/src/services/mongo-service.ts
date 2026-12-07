@@ -27,19 +27,27 @@ export namespace MongoService {
      */
     db?: MongoService<any>['db'];
     /**
-     * Optional MongoDB client session for transactions.
+     * MongoDB client session, or a function that returns one, used for every operation
+     * unless the call passes its own `session` option. A session of an active transaction
+     * on the execution context or its bundle takes precedence.
      */
     session?: MongoService<any>['session'];
     /**
-     * The name of the collection.
+     * The name of the collection, or a function that returns it.
+     *
+     * @defaultValue The data type name: the string passed as `dataType`, or the name in the
+     * data type class's metadata.
      */
     collectionName?: MongoService<any>['collectionName'];
     /**
-     * The name of the resource managed by this service.
+     * The name of the resource managed by this service, used in error messages.
+     *
+     * @defaultValue The collection name.
      */
     resourceName?: MongoService<any>['resourceName'];
     /**
-     * Optional common filter applied to all read/write operations.
+     * Filter, or list of filters, that every operation applies on top of the filter of the
+     * call. See {@link MongoService.DocumentFilter}.
      */
     documentFilter?: MongoService<any>['documentFilter'];
     /**
@@ -51,7 +59,7 @@ export namespace MongoService {
      */
     idGenerator?: MongoService<any>['idGenerator'];
     /**
-     * Optional scope for the service.
+     * Comma-delimited API document scopes used to resolve the data type and its fields.
      */
     scope?: MongoService<any>['scope'];
     /**
@@ -69,24 +77,51 @@ export namespace MongoService {
    * Information about the command being executed.
    */
   export interface CommandInfo {
-    /* The CRUD operation type. */
+    /**
+     * The CRUD operation type. The entity and nested services pick the before and after
+     * hooks to call from this value and `byId`.
+     */
     crud: CrudOp;
-    /* The method name being called. */
+    /**
+     * Name of the service operation, such as `'create'`, `'findById'`, `'findMany'`,
+     * `'updateOnly'` or `'deleteMany'`.
+     */
     method: string;
-    /* Whether the operation is targeting a specific record by ID. */
+    /**
+     * `true` when the operation targets a single record by its id, such as `findById`,
+     * `update`, `replace` or `delete`; `false` for operations that work on a filter.
+     */
     byId: boolean;
-    /* The identifier of the document, if applicable. */
+    /**
+     * The id of the target document. In {@link MongoNestedService} it is the id of the
+     * parent document that holds the array.
+     */
     documentId?: MongoAdapter.AnyId;
-    /* The identifier of the nested document, if applicable. */
+    /**
+     * The id of the array element in {@link MongoNestedService} operations.
+     */
     nestedId?: MongoAdapter.AnyId;
-    /* The input data for the operation, if applicable. */
+    /**
+     * The input of a create, replace or update operation.
+     */
     input?: any;
-    /* The options for the operation, if applicable. */
+    /**
+     * The options passed to the operation. The service may replace `filter` in it with the
+     * filter merged with the document filter before it runs the database command.
+     */
     options?: any;
   }
 
   /**
-   * Type definition for a document filter.
+   * A filter that a service applies to every operation, for example to limit a
+   * multi-tenant application to the records of the current tenant.
+   *
+   * @remarks
+   * It is either a static filter (an OPRA filter string, an `OpraFilter.Expression` or a
+   * MongoDB filter object) or a function that is called for each operation with the
+   * command information and the service, and returns the filter or a promise of it. The
+   * service combines it with the `filter` option of the call through
+   * {@link MongoAdapter.prepareFilter}.
    */
   export type DocumentFilter =
     | MongoAdapter.FilterInput
@@ -102,68 +137,90 @@ export namespace MongoService {
    * Represents options for "create" operation.
    */
   export interface CreateOptions extends mongodb.InsertOneOptions {
-    /* The projection to return after creation. */
+    /**
+     * Fields of the document that `create` reads back after the insert, in the same form
+     * as {@link MongoService.FindManyOptions.projection}.
+     *
+     * @remarks
+     * `MongoCollectionService.create` always reads the document back, with the default
+     * fields when this option is omitted. The singleton and nested `create` read it back
+     * only when this option is set and otherwise return the document that was written.
+     */
     projection?: string | string[] | Document | '*';
   }
 
   /**
    * Represents options for "count" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface CountOptions<T> extends mongodb.CountOptions {
-    /* Filter criteria for the count operation. */
+    /**
+     * Filter that selects the documents to count. It is combined with the service
+     * `documentFilter`.
+     */
     filter?: MongoAdapter.FilterInput<T>;
   }
 
   /**
    * Represents options for "delete" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DeleteOptions<T> extends mongodb.DeleteOptions {
-    /* Filter criteria for the delete operation. */
+    /**
+     * Extra filter the document must match to be deleted. It is combined with the id and
+     * the service `documentFilter`.
+     */
     filter?: MongoAdapter.FilterInput<T>;
   }
 
   /**
    * Represents options for "deleteMany" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DeleteManyOptions<T> extends mongodb.DeleteOptions {
-    /* Filter criteria for the delete many operation. */
+    /**
+     * Filter that selects the documents to delete. It is combined with the service
+     * `documentFilter`. Without any filter, every document is deleted.
+     */
     filter?: MongoAdapter.FilterInput<T>;
   }
 
   /**
    * Represents options for "distinct" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface DistinctOptions<T> extends mongodb.DistinctOptions {
-    /* Filter criteria for the distinct operation. */
+    /**
+     * Filter that selects the documents whose values are collected. It is combined with the
+     * service `documentFilter`.
+     */
     filter?: MongoAdapter.FilterInput<T>;
   }
 
   /**
    * Represents options for "exists" operation.
    *
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface ExistsOptions<T> extends Omit<
     mongodb.CommandOperationOptions,
     'session'
   > {
-    /* Filter criteria for the existence check. */
+    /**
+     * Extra filter the record must match to count as existing. It is combined with the id
+     * (for `exists`) and the service document filter.
+     */
     filter?: MongoAdapter.FilterInput<T>;
   }
 
   /**
    * Represents options for "findOne" operation
    *
-   * @interface
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface FindOneOptions<T> extends StrictOmit<
     FindManyOptions<T>,
@@ -173,56 +230,111 @@ export namespace MongoService {
   /**
    * Represents options for "findMany" operation
    *
-   * @interface
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface FindManyOptions<T> extends mongodb.AggregateOptions {
+    /**
+     * Filter that selects the records. It is combined with the service document filter and
+     * becomes a `$match` stage of the aggregation pipeline, after `preStages`.
+     */
     filter?: MongoAdapter.FilterInput<T>;
+    /**
+     * Fields to return.
+     *
+     * @remarks
+     * - A string or string array is an OPRA field list, such as `'name,address.city'`.
+     *   Plain names return only those fields; names with a `+` prefix add exclusive fields
+     *   to the default fields and names with a `-` prefix leave fields out.
+     * - An object is used as a MongoDB projection as is.
+     * - `'*'` returns the stored documents without a projection stage.
+     * - When omitted, the default fields of the data type are returned; exclusive fields
+     *   are left out.
+     */
     projection?: string | string[] | Document | '*';
+    /**
+     * Sort order as a list of field names. A `-` prefix sorts a field in descending order;
+     * no prefix or a `+` prefix sorts it in ascending order.
+     *
+     * @example
+     * ```ts
+     * const items = await service.findMany({ sort: ['-createdAt', 'name'] });
+     * ```
+     */
     sort?: string[];
+    /**
+     * Maximum number of records to return. When omitted, the service `defaultLimit` is
+     * used; with neither set, every matching record is returned.
+     */
     limit?: number;
+    /**
+     * Number of matching records to skip, counted in the requested sort order.
+     */
     skip?: number;
+    /**
+     * Aggregation stages added at the start of the pipeline, before the filter stage.
+     */
     preStages?: mongodb.Document[];
+    /**
+     * Aggregation stages added after the limit stage.
+     */
     postStages?: mongodb.Document[];
   }
 
   /**
    * Represents options for "replace" operation
    *
-   * @interface
+   * @typeParam T - The type of the document.
    */
   export interface ReplaceOptions<T> extends StrictOmit<
     mongodb.FindOneAndReplaceOptions,
     'projection'
   > {
+    /**
+     * Fields of the replaced document to return, in the same form as
+     * {@link MongoService.FindManyOptions.projection}.
+     */
     projection?: string | string[] | Document | '*';
+    /**
+     * Extra filter the document must match to be replaced. It is combined with the id and
+     * the service `documentFilter`.
+     */
     filter?: MongoAdapter.FilterInput<T>;
   }
 
   /**
    * Represents options for "update" operation
    *
-   * @interface
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface UpdateOneOptions<T> extends StrictOmit<
     mongodb.FindOneAndUpdateOptions,
     'projection' | 'returnDocument' | 'includeResultMetadata'
   > {
+    /**
+     * Fields of the updated record that `update` returns, in the same form as
+     * {@link MongoService.FindManyOptions.projection}.
+     */
     projection?: string | string[] | Document | '*';
+    /**
+     * Extra filter the record must match to be updated. It is combined with the id and
+     * the service document filter.
+     */
     filter?: MongoAdapter.FilterInput<T>;
   }
 
   /**
    * Represents options for "updateMany" operation
    *
-   * @interface
-   * @template T - The type of the document.
+   * @typeParam T - The type of the document.
    */
   export interface UpdateManyOptions<T> extends StrictOmit<
     mongodb.UpdateOptions,
     'upsert'
   > {
+    /**
+     * Filter that selects the records to update. It is combined with the service document
+     * filter. Without any filter, every record is updated.
+     */
     filter?: MongoAdapter.FilterInput<T>;
   }
 }
@@ -230,7 +342,6 @@ export namespace MongoService {
 export interface MongoService {
   /**
    * Interceptor function for handling callback execution with provided arguments.
-   * @type Function
    * @param next - The callback function to be intercepted.
    * @param command - The arguments object containing the following properties:
    * @param _this - The reference to the current object.
@@ -245,8 +356,7 @@ export interface MongoService {
 
 /**
  * Class representing a MongoDB service for interacting with a collection.
- * @extends ServiceBase
- * @template T - The type of the documents in the collection.
+ * @typeParam T - The type of the documents in the collection.
  */
 export class MongoService<
   T extends mongodb.Document = mongodb.Document,
@@ -308,13 +418,14 @@ export class MongoService<
    * Constructs a new instance
    *
    * @param dataType - The data type of the returning results
-   * @param [options] - The options for the service
-   * @constructor
+   * @param options - The options for the service
    */
   constructor(dataType: Type | string, options?: MongoService.Options) {
-    super();
+    super(options);
     this._dataType_ = dataType;
     this.db = options?.db;
+    this.session = options?.session;
+    this.scope = options?.scope;
     this.documentFilter = options?.documentFilter;
     this.interceptor = options?.interceptor;
     if (options?.collectionName) this.collectionName = options?.collectionName;
@@ -351,7 +462,6 @@ export class MongoService<
   /**
    * Retrieves the collection name.
    *
-   * @protected
    * @returns The collection name.
    * @throws {@link Error} If the collection name is not defined.
    */
@@ -365,9 +475,13 @@ export class MongoService<
   }
 
   /**
-   * Retrieves the resource name.
+   * Retrieves the resource name, which the service uses in error messages such as the
+   * one of `ResourceNotAvailableError`.
    *
-   * @protected
+   * @remarks
+   * When `resourceName` is not set, it falls back to {@link MongoService.getCollectionName}.
+   * A `resourceName` function is called and its result is used without that fallback.
+   *
    * @returns The resource name.
    * @throws {@link Error} If the resource name is not defined.
    */
@@ -397,8 +511,25 @@ export class MongoService<
   /**
    * Executes the provided function within a transaction.
    *
+   * @remarks
+   * The service uses the session on the execution context, its bundle or the `session`
+   * property. Without one, it starts a session from the database client and ends it when
+   * the callback finishes. If a transaction is already active on the session, the
+   * callback joins it; otherwise a new transaction starts, is committed when the
+   * callback resolves and aborted when it throws. Operations of services bound to the
+   * same context use the session while the callback runs.
+   *
+   * @example
+   * ```ts
+   * await service.withTransaction(async () => {
+   *   await service.create({ name: 'John' });
+   *   await service.updateMany({ active: false }, { filter: { name: 'Jane' } });
+   * });
+   * ```
+   *
    * @param callback - The function to be executed within the transaction.
-   * @param [options] - Optional options for the transaction.
+   * @param options - Optional options for the transaction.
+   * @returns The value the callback returns.
    */
   async withTransaction<U = any>(
     callback: (session: ClientSession, _this: this) => U,
@@ -439,7 +570,6 @@ export class MongoService<
   /**
    * Retrieves the database connection.
    *
-   * @protected
    * @throws {@link Error} If the context or database is not set.
    */
   protected getDatabase(): mongodb.Db {
@@ -460,7 +590,6 @@ export class MongoService<
   /**
    * Retrieves the MongoClient.
    *
-   * @protected
    * @throws {@link Error} If the context or database is not set.
    */
   protected getDBClient(): MongoClient {
@@ -471,7 +600,6 @@ export class MongoService<
   /**
    * Retrieves the database session.
    *
-   * @protected
    * @throws {@link Error} If the context or database is not set.
    */
   protected getSession(): mongodb.ClientSession | undefined {
@@ -508,7 +636,6 @@ export class MongoService<
    * Retrieves a MongoDB collection from the given database.
    *
    * @param db - The MongoDB database.
-   * @protected
    */
   protected async getCollection(
     db: mongodb.Db,
@@ -519,7 +646,6 @@ export class MongoService<
   /**
    * Generates an ID.
    *
-   * @protected
    * @returns The generated ID.
    */
   protected _generateId(command: MongoService.CommandInfo): MongoAdapter.AnyId {
@@ -532,7 +658,6 @@ export class MongoService<
    * Retrieves the common filter used for querying documents.
    * This method is mostly used for security issues like securing multi-tenant applications.
    *
-   * @protected
    * @returns The common filter or a Promise
    * that resolves to the common filter, or undefined if not available.
    */

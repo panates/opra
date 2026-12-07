@@ -40,13 +40,39 @@ async function readableToBuffer(readable: Readable): Promise<Buffer> {
 }
 
 /**
+ * Several requests sent as one, returned by `bundle()` and `transaction()` of
+ * the clients.
  *
- * @class HttpBundleObservable
+ * @remarks
+ * When subscribed, or when `getResponses()` is called, the bundle sends one
+ * `POST $bundle` request with a `multipart/mixed` body. Each part is an
+ * `application/http` request with an `X-Request-Id` header holding the
+ * request's `requestId`. The server answers with a `multipart/mixed` body,
+ * and each part is matched back to its request by that ID.
+ *
+ * The bundle emits the sub-responses in the order of the input requests. The
+ * bundled requests do not send themselves: their `getBody()`, `getResponse()`
+ * and subscriptions resolve from the matching part, whether they are made
+ * before or after the bundle completes. A request whose part is missing gets
+ * a response with status 0.
+ *
+ * Interceptors run once, for the `$bundle` request, not for each part.
+ *
+ * @example
+ * ```ts
+ * const r1 = client.get<Customer>('customers@1');
+ * const r2 = client.get<Order[]>('orders');
+ *
+ * client
+ *   .bundle([r1, r2])
+ *   .subscribe(([res1, res2]) => console.log(res1.status, res2.status));
+ * ```
+ *
+ * @typeParam TRequestOptions - Options accepted by `options()`; depend on the backend.
  */
-export class HttpBundleObservable<
-  /* Determines type of http request options */
-  TRequestOptions = {},
-> extends Observable<HttpResponse[]> {
+export class HttpBundleObservable<TRequestOptions = {}> extends Observable<
+  HttpResponse[]
+> {
   declare [kBackend]: HttpBackend;
   declare [kContext]: {
     requests: HttpRequestObservable<any>[];
@@ -241,13 +267,21 @@ export class HttpBundleObservable<
       value: {
         ...init,
         method: 'POST',
-        url: '$bundle',
+        // A URL, like a single request's, so `param()` can set search params
+        url: new URL('$bundle', backend.serviceUrl),
         requests,
         headers: new Headers(init?.headers),
       },
     });
   }
 
+  /**
+   * Sets backend-specific options for the `$bundle` request. `requests` and
+   * `headers` are ignored.
+   *
+   * @param options - The options to set.
+   * @returns This observable.
+   */
   options(options: TRequestOptions): HttpBundleObservable<TRequestOptions> {
     Object.assign(
       this[kContext],
@@ -256,7 +290,22 @@ export class HttpBundleObservable<
     return this;
   }
 
+  /**
+   * Sets several headers of the `$bundle` request. Each header replaces the
+   * value of the same name; `Set-Cookie` values are appended.
+   *
+   * @param headers - The headers to set.
+   * @returns This observable.
+   */
   header(headers: HeadersInit): this;
+  /**
+   * Adds a header to the `$bundle` request. The value is appended; `null`,
+   * `undefined` or an empty string removes the header.
+   *
+   * @param name - Header name.
+   * @param value - Header value.
+   * @returns This observable.
+   */
   header(name: string, value?: string | number | boolean | null): this;
   header(
     arg0: string | HeadersInit,
@@ -277,10 +326,34 @@ export class HttpBundleObservable<
     return this;
   }
 
+  /**
+   * Sets several query parameters of the `$bundle` request. Each value is
+   * converted with `String()`.
+   *
+   * @remarks
+   * `transaction()` uses it to add `transaction=true`.
+   *
+   * @param params - The parameters to set.
+   * @returns This observable.
+   */
   param(
     params:
       URLSearchParamsInit | Record<string, string | number | boolean | Date>,
   ): this;
+  /**
+   * Sets a query parameter of the `$bundle` request. Object and array values
+   * are serialized as JSON; `null` or `undefined` removes the parameter.
+   *
+   * @example
+   * ```ts
+   * // The same as client.transaction([r1, r2])
+   * await client.bundle([r1, r2]).param('transaction', true).getResponses();
+   * ```
+   *
+   * @param name - Parameter name.
+   * @param value - Parameter value.
+   * @returns This observable.
+   */
   param(name: string, value: any): this;
   param(arg0: string | URLSearchParamsInit, value?: any): this {
     if (value && typeof value === 'object') {
@@ -302,6 +375,24 @@ export class HttpBundleObservable<
     return this;
   }
 
+  /**
+   * Sends the bundle and resolves with the sub-responses, in the order of the
+   * input requests.
+   *
+   * @remarks
+   * A sub-request that failed has its error response in its slot; that does
+   * not reject. The promise rejects with a {@link ClientError} only when the
+   * `$bundle` request itself fails (4xx or 5xx status, or a response that is
+   * not `multipart/mixed`), or with the backend's error on a network failure.
+   *
+   * @example
+   * ```ts
+   * const [res1, res2] = await client.bundle([r1, r2]).getResponses();
+   * if (!res1.ok) console.error('r1 failed:', res1.status);
+   * ```
+   *
+   * @returns The sub-responses.
+   */
   getResponses(): Promise<HttpResponse[]> {
     return lastValueFrom(this);
   }

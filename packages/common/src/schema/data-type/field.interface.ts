@@ -6,6 +6,11 @@ import type { DataType } from './data-type.interface.js';
  * The `Field` type allows describing the characteristics, constraints, and metadata of a field within an entity or data type.
  */
 export interface Field {
+  /**
+   * Data type of the field: the name of a data type, or an embedded data type
+   * definition. When it is omitted, the field is of type `any`. An array field
+   * (`isArray`) must give its item type.
+   */
   type?: DataType.Name | DataType;
 
   /**
@@ -34,12 +39,16 @@ export interface Field {
   required?: boolean;
 
   /**
-   * Indicates if the field is readonly
+   * Indicates if the field is readonly. The server reads no value for it from
+   * incoming data: codecs generated with `ignoreReadonlyFields`, as for request
+   * bodies, drop the field.
    */
   readonly?: boolean;
 
   /**
-   * Indicates if the field is writeonly
+   * Indicates if the field is writeonly. The server sends no value for it in
+   * outgoing data: codecs generated with `ignoreWriteonlyFields`, as for
+   * responses, drop the field.
    */
   writeonly?: boolean;
 
@@ -54,7 +63,7 @@ export interface Field {
    * If true, the value is recognized as an array.
    * If false, the value is not an array.
    * This property is optional and may be undefined.
-   * @deprecated
+   * @deprecated Use an `ArrayType` as the `type` instead.
    */
   isArray?: boolean;
 
@@ -82,7 +91,9 @@ export interface Field {
   examples?: any[] | Record<string, any>;
 
   /**
-   * Indicates if the field is deprecated and can be removed in the next
+   * Marks the field as deprecated: it may be removed in a later version. A
+   * string marks it deprecated and gives the deprecation message, such as the
+   * field to use instead.
    */
   deprecated?: boolean | string;
 }

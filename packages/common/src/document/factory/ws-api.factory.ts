@@ -16,14 +16,11 @@ export namespace WSApiFactory {
   }
 }
 
-/**
- * @class WSApiFactory
- */
 export class WSApiFactory {
   /**
    * Generates MQApi
-   * @param context
-   * @param init
+   * @param context -
+   * @param init -
    */
   static async createApi(
     context: DocumentInitContext,
@@ -147,10 +144,9 @@ export class WSApiFactory {
 
   /**
    * Initializes WSOperation
-   * @param context
-   * @param operation
-   * @param metadata
-   * @protected
+   * @param context -
+   * @param operation -
+   * @param metadata -
    */
   protected static async _initWSOperation(
     context: DocumentInitContext,

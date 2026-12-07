@@ -12,18 +12,16 @@ import { ElasticAdapter } from './elastic-adapter.js';
 import { ElasticEntityService } from './elastic-entity-service.js';
 import { ElasticService } from './elastic-service.js';
 
-/**
- *
- * @namespace ElasticCollectionService
- */
 export namespace ElasticCollectionService {
   /**
    * The constructor options of ElasticCollectionService.
    *
-   * @interface Options
-   * @extends ElasticService.Options
    */
   export interface Options extends ElasticEntityService.Options {
+    /**
+     * Filter, or list of filters, applied to the documents of every
+     * operation together with the filter of the call. See `DocumentFilter`.
+     */
     documentFilter?: ElasticCollectionService['documentFilter'];
     /**
      * Maximum number of documents `findMany` and `findManyWithCount` return when the call gives
@@ -33,6 +31,23 @@ export namespace ElasticCollectionService {
     defaultLimit?: number;
   }
 
+  /**
+   * A filter the service applies to every operation, together with the filter
+   * of the call. It is either a static `ElasticAdapter.FilterInput` or a
+   * function that receives the `CommandInfo` and the service and returns one
+   * (or a promise of one) for each call. Returning `undefined` adds no filter.
+   * Use it for multi-tenant isolation, soft delete and similar rules.
+   *
+   * @example
+   * ```ts
+   * const service = new ElasticCollectionService(Customer, {
+   *   documentFilter: [
+   *     { term: { deleted: false } },
+   *     command => (command.crud === 'read' ? undefined : 'locked=false'),
+   *   ],
+   * });
+   * ```
+   */
   export type DocumentFilter =
     | ElasticAdapter.FilterInput
     | ((
@@ -43,9 +58,20 @@ export namespace ElasticCollectionService {
         | Promise<ElasticAdapter.FilterInput>
         | undefined);
 
+  /**
+   * The result of `findManyWithCount`.
+   *
+   * @typeParam X - The type of the returned documents.
+   */
   export interface FindManyWithCountResult<X> {
+    /** The documents of the requested page. */
     items: X[];
+    /** The total number of matching documents, regardless of paging. */
     count: number;
+    /**
+     * How `count` relates to the real total: `'eq'` if it is exact, `'gte'`
+     * if it is a lower bound.
+     */
     relation: estypes.SearchTotalHitsRelation;
   }
 }
@@ -53,13 +79,14 @@ export namespace ElasticCollectionService {
 /**
  * Class representing an Elasticsearch collection service for interacting with an Elasticsearch index.
  *
- * @template T - The type of the documents in the collection.
+ * @typeParam T - The type of the documents in the collection.
  */
 export class ElasticCollectionService<
   T extends object = any,
 > extends ElasticEntityService<T> {
   /**
-   * Represents a common filter for the service.
+   * Filter, or list of filters, applied to the documents of every
+   * operation together with the filter of the call. See `DocumentFilter`.
    */
   documentFilter?:
     | ElasticCollectionService.DocumentFilter
@@ -122,7 +149,9 @@ export class ElasticCollectionService<
   }
 
   /**
-   * Adds a document to the specified index.
+   * Adds a document to the specified index. The id is taken from the input's
+   * `_id`. If the input has none, `idGenerator` is called; without an
+   * `idGenerator` the call fails.
    *
    * @param input - The input data for creating the document.
    * @param options - The options for creating the document.
@@ -406,7 +435,9 @@ export class ElasticCollectionService<
   }
 
   /**
-   * Finds multiple documents in the Elasticsearch collection.
+   * Finds multiple documents in the Elasticsearch collection. Without a
+   * `limit` it uses `defaultLimit`; when neither is set, every matching
+   * document is returned, paged through with a point in time.
    *
    * @param options - The options for the find operation.
    * @returns A promise that resolves to an array of partial documents.
@@ -415,14 +446,18 @@ export class ElasticCollectionService<
     options: RequiredSome<ElasticEntityService.FindManyOptions, 'projection'>,
   ): Promise<PartialDTO<T>[]>;
   /**
-   * Finds multiple documents in the Elasticsearch collection.
+   * Finds multiple documents in the Elasticsearch collection. Without a
+   * `limit` it uses `defaultLimit`; when neither is set, every matching
+   * document is returned, paged through with a point in time.
    *
    * @param options - The options for the find operation.
    * @returns A promise that resolves to an array of documents.
    */
   async findMany(options?: ElasticEntityService.FindManyOptions): Promise<T[]>;
   /**
-   * Finds multiple documents in the Elasticsearch collection.
+   * Finds multiple documents in the Elasticsearch collection. Without a
+   * `limit` it uses `defaultLimit`; when neither is set, every matching
+   * document is returned, paged through with a point in time.
    *
    * @param options - The options for the find operation.
    * @returns A promise that resolves to an array of documents.
@@ -450,6 +485,16 @@ export class ElasticCollectionService<
     });
   }
 
+  /**
+   * Runs an Elasticsearch search request as given, with full control of the
+   * query DSL, such as aggregations and highlighting. The index is set by the
+   * service. The hits are decoded through the data type. `documentFilter` is
+   * not applied.
+   *
+   * @param request - The Elasticsearch search request.
+   * @param options - Transport options for the call.
+   * @returns The Elasticsearch search response.
+   */
   async searchRaw(
     request: estypes.SearchRequest,
     options?: ElasticEntityService.SearchOptions,
@@ -466,6 +511,9 @@ export class ElasticCollectionService<
 
   /**
    * Finds multiple documents and returns both records and total count.
+   * Without a `limit` it uses `defaultLimit`; when neither is set, every
+   * matching document is returned. The result's `relation` tells whether
+   * `count` is exact (`'eq'`) or a lower bound (`'gte'`).
    *
    * @param options - The options for the find operation.
    * @returns A promise that resolves to an object containing items and count.
@@ -475,6 +523,9 @@ export class ElasticCollectionService<
   ): Promise<ElasticCollectionService.FindManyWithCountResult<PartialDTO<T>>>;
   /**
    * Finds multiple documents and returns both records and total count.
+   * Without a `limit` it uses `defaultLimit`; when neither is set, every
+   * matching document is returned. The result's `relation` tells whether
+   * `count` is exact (`'eq'`) or a lower bound (`'gte'`).
    *
    * @param options - The options for the find operation.
    * @returns A promise that resolves to an object containing items and count.
@@ -484,6 +535,9 @@ export class ElasticCollectionService<
   ): Promise<ElasticCollectionService.FindManyWithCountResult<T>>;
   /**
    * Finds multiple documents and returns both records and total count.
+   * Without a `limit` it uses `defaultLimit`; when neither is set, every
+   * matching document is returned. The result's `relation` tells whether
+   * `count` is exact (`'eq'`) or a lower bound (`'gte'`).
    *
    * @param options - The options for the find operation.
    * @returns A promise that resolves to an object containing items and count.
@@ -633,7 +687,6 @@ export class ElasticCollectionService<
    * Retrieves the common filter used for querying documents.
    *
    * @param command - The command information.
-   * @protected
    * @returns The common filter or a promise that resolves to the common filter.
    */
   protected _getDocumentFilter(

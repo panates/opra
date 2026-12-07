@@ -19,42 +19,142 @@ import { WSApiFactory } from './ws-api.factory.js';
 
 const OPRA_SPEC_URL = 'https://oprajs.com/spec/v' + OpraSchema.SpecVersion;
 
+/**
+ * Types used by {@link ApiDocumentFactory}.
+ */
 export namespace ApiDocumentFactory {
+  /**
+   * The init object {@link ApiDocumentFactory.createDocument} builds a
+   * document from.
+   *
+   * @remarks
+   * `spec` is optional and defaults to the current OPRA spec version. `url`
+   * is set automatically when the document is loaded from a URL. `info`
+   * holds the title, version, description, contact and license of the API.
+   */
   export interface InitArguments extends PartialSome<
     StrictOmit<OpraSchema.ApiDocument, 'id' | 'references' | 'types' | 'api'>,
     'spec'
   > {
+    /**
+     * Other documents this document refers to, keyed by namespace. Types of
+     * a referenced document are reached as `namespace:TypeName`. The key
+     * must be a valid identifier (it starts with a letter), otherwise an
+     * error is reported.
+     */
     references?: Record<string, ReferenceThunk>;
+    /**
+     * The data types of this document. Either an array of sources (decorated
+     * classes, enum objects or arrays from `EnumType()`, or async thunks
+     * returning one of them), or a record of `OpraSchema.DataType` objects
+     * keyed by type name.
+     */
     types?: DataTypeInitSources;
-    /** Documentation texts per language, either inline or through a store
-     *  that loads them (a directory of JSON files, a remote source). Every
-     *  language the store lists is materialized here, while this document
-     *  is being built, so that `export()` can stay synchronous. */
+    /**
+     * Documentation texts per language, either inline or through a store
+     * that loads them (a directory of JSON files, a remote source). Every
+     * language the store lists is materialized here, while this document
+     * is being built, so that `export()` can stay synchronous.
+     */
     translations?: Record<string, TranslationBundle>;
+    /**
+     * A store that loads translation bundles. Every language it lists is
+     * loaded while the document is built, and the store is kept on the
+     * document.
+     */
     translationStore?: TranslationStore;
-    /** The language `export()` falls back to. Defaults to `'en'`. */
+    /**
+     * The language `export()` falls back to.
+     *
+     * @defaultValue `'en'`
+     */
     defaultLanguage?: string;
+    /**
+     * The API of the document. Its `transport` (`'http'`, `'mq'` or `'ws'`)
+     * selects which kind of API is created: `HttpApi`, `MQApi` or `WSApi`.
+     */
     api?:
       | StrictOmit<HttpApiFactory.InitArguments, 'owner'>
       | StrictOmit<MQApiFactory.InitArguments, 'owner'>
       | StrictOmit<WSApiFactory.InitArguments, 'owner'>;
   }
 
+  /**
+   * A value a reference can be built from: a URL string (the schema is
+   * fetched with `GET`), a plain `OpraSchema.ApiDocument` object, an
+   * {@link ApiDocumentFactory.InitArguments} object or an existing
+   * {@link ApiDocument}.
+   */
   export type ReferenceSource =
     string | OpraSchema.ApiDocument | InitArguments | ApiDocument;
+  /**
+   * A {@link ApiDocumentFactory.ReferenceSource}, or a function (sync or
+   * async) that returns one. A function lets a reference be loaded lazily.
+   *
+   * @example
+   * ```ts
+   * const document = await ApiDocumentFactory.createDocument({
+   *   references: {
+   *     cm: () => ApiDocumentFactory.createDocument(commonDocumentInit),
+   *     remote: 'https://example.com/api/$schema',
+   *   },
+   *   types: [Customer],
+   * });
+   * // Types of a reference are reached through its namespace
+   * const address = document.node.getComplexType('cm:Address');
+   * ```
+   */
   export type ReferenceThunk = ThunkAsync<ReferenceSource>;
 
+  /**
+   * The sources the `types` of a document can be given as.
+   */
   export type DataTypeInitSources = DataTypeFactory.DataTypeSources;
 }
 
 /**
- * @class ApiDocumentFactory
+ * Builds {@link ApiDocument} instances. This is the only supported way to
+ * create an `ApiDocument`; do not call `new ApiDocument()` directly.
  */
 export class ApiDocumentFactory {
   private _allDocuments: Record<string, ApiDocument> = {};
 
   /**
-   * Creates ApiDocument instance from given schema object
+   * Creates an {@link ApiDocument} from an init object, a URL or a plain
+   * schema object.
+   *
+   * @remarks
+   * Every document gets the built-in data types (`string`, `integer`,
+   * `date`, `uuid` and the others) automatically, through a reference to the
+   * built-in document. All issues found while the document is built are
+   * collected; if there is at least one, the promise rejects with an
+   * `OpraDocumentError` whose `details` array lists each issue with its
+   * `message` and `path`. The error message lists the issues too, unless
+   * `showErrorDetails` of a `DocumentInitContext` passed as `options` is
+   * `false`.
+   *
+   * @param schemaOrUrl - One of: an {@link ApiDocumentFactory.InitArguments}
+   *   object; a URL string, whose schema is fetched with `GET` (the `url`
+   *   of the document is set to it); or a plain `OpraSchema.ApiDocument`
+   *   object, for example the output of {@link ApiDocument.export}.
+   * @param options - Either `{ maxErrors }`, or a `DocumentInitContext`
+   *   instance. `maxErrors` is the number of issues after which collection
+   *   stops; the default (`0`) stops at the first issue.
+   * @returns The created document.
+   * @throws `OpraDocumentError` when the schema has errors.
+   *
+   * @example
+   * ```ts
+   * const document = await ApiDocumentFactory.createDocument({
+   *   info: { title: 'Customer API', version: '1.0' },
+   *   types: [Customer, Address],
+   *   api: {
+   *     name: 'CustomerApi',
+   *     transport: 'http',
+   *     controllers: [CustomersController],
+   *   },
+   * });
+   * ```
    */
   static async createDocument(
     schemaOrUrl:
@@ -100,7 +200,12 @@ export class ApiDocumentFactory {
   }
 
   /**
-   * Downloads schema from the given URL and creates the document instance   * @param url
+   * Fills the document from the given init object, or from the schema
+   * downloaded from the given URL.
+   *
+   * @param document - The document to fill.
+   * @param context - The init context that collects errors.
+   * @param schemaOrUrl - The init object or a URL to fetch it from.
    */
   protected async initDocument(
     document: ApiDocument,
@@ -223,9 +328,9 @@ export class ApiDocumentFactory {
   }
 
   /**
+   * Creates the document that holds the built-in data types.
    *
-   * @param context
-   * @protected
+   * @param context - The init context that collects errors.
    */
   protected async createBuiltinDocument(
     context: DocumentInitContext,

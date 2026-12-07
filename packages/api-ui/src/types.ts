@@ -19,6 +19,23 @@ export interface ApiUiLogo {
 
 /**
  * Options controlling how the API reference HTML page is rendered.
+ *
+ * @example
+ * ```ts
+ * import { expressApiUi } from '@opra/api-ui';
+ *
+ * app.use(
+ *   '/docs',
+ *   expressApiUi(apiDocument, {
+ *     pageTitle: 'Acme API',
+ *     theme: 'light',
+ *     logo: { src: '/img/logo.svg', label: 'Acme', href: 'https://acme.com' },
+ *     scopes: ['public', 'internal'],
+ *     // The studio is a write endpoint: protect it behind authentication.
+ *     studio: true,
+ *   }),
+ * );
+ * ```
  */
 export interface ApiUiOptions {
   /** `<title>` of the rendered page. Defaults to the ApiDocument's info.title. */
@@ -72,7 +89,7 @@ export interface ApiUiOptions {
    * it here throws immediately when that is not the case, at startup,
    * rather than failing at the first click.
    *
-   * @default false
+   * @defaultValue false
    */
   studio?: boolean;
   /**
@@ -90,13 +107,17 @@ export interface ApiUiOptions {
    * **Not a security boundary.** The absence of a button hides nothing; the
    * server's own check on the request is what decides whether a studio is
    * served.
+   *
+   * `expressApiUi` and `fastifyApiUi` always set it to `'edit'` when
+   * `studio` is on.
    */
   studioParam?: string;
   /** Turns the page into a documentation *writing* surface: every block of
    *  prose becomes editable in place, with the page itself as the preview.
    *
    *  Set by `oprimp docs:studio` and by `expressApiUi` when `studio` is
-   *  enabled and the request asks for it. */
+   *  enabled and the request asks for it. This is a low-level option:
+   *  prefer `studio: true` over setting it directly. */
   authoring?: {
     /** Where the client POSTs `{ key, field, value }`. */
     saveUrl: string;

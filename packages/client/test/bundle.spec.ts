@@ -1,6 +1,11 @@
 import { expect } from 'expect';
 import { FilesController } from '../../http/test/_support/test-api/index.js';
-import { ClientError, HttpResponse, OpraHttpClient } from '../src/index.js';
+import {
+  ClientError,
+  HttpResponse,
+  OpraHttpClient,
+  urlPath,
+} from '../src/index.js';
 import type { MockServer } from './_support/create-mock-server.js';
 import { createMockServer } from './_support/create-mock-server.js';
 
@@ -146,5 +151,81 @@ describe('client:OpraClient:bundle', () => {
   it('Should return an empty array when bundling zero requests', async () => {
     const responses = await client.bundle([]).getResponses();
     expect(responses).toEqual([]);
+  });
+
+  it('Should send a transaction as a bundle with transaction=true', async () => {
+    const seen: { transaction?: boolean; query: any }[] = [];
+    const listener = (bundle: any) =>
+      seen.push({ transaction: bundle.transaction, query: bundle.queryParams });
+    app.adapter.on('bundle-before-execute', listener);
+    try {
+      const responses = await client
+        .transaction([client.get('Customers@1')])
+        .getResponses();
+      expect(responses.length).toBe(1);
+      expect(responses[0].status).toBe(200);
+      expect(seen.length).toBe(1);
+      expect(seen[0].transaction).toBe(true);
+    } finally {
+      app.adapter.removeListener('bundle-before-execute', listener);
+    }
+  });
+
+  it('Should send the params given to bundle().param()', async () => {
+    let query: any;
+    const listener = (bundle: any) => (query = bundle.queryParams);
+    app.adapter.on('bundle-before-execute', listener);
+    try {
+      await client
+        .bundle([client.get('Customers@1')])
+        .param({ tag: 'abc' })
+        .getResponses();
+      expect(query?.tag).toStrictEqual('abc');
+    } finally {
+      app.adapter.removeListener('bundle-before-execute', listener);
+    }
+  });
+
+  it('Should emit each bundle lifecycle event once', async () => {
+    const events: string[] = [];
+    const names = [
+      'bundle-before-execute',
+      'bundle-after-execute',
+      'bundle-finish',
+    ] as const;
+    const listeners = names.map(name => {
+      const fn = (bundle: any) => {
+        events.push(name);
+        if (name === 'bundle-before-execute') {
+          for (const e of ['before-execute', 'after-execute', 'finish'])
+            bundle.on(e, () => events.push(`bundle:${e}`));
+        }
+      };
+      app.adapter.on(name, fn);
+      return fn;
+    });
+    try {
+      await client.bundle([client.get('Customers@1')]).getResponses();
+      expect(events).toStrictEqual([
+        'bundle-before-execute',
+        'bundle:after-execute',
+        'bundle-after-execute',
+        'bundle:finish',
+        'bundle-finish',
+      ]);
+    } finally {
+      names.forEach((name, i) =>
+        app.adapter.removeListener(name, listeners[i]),
+      );
+    }
+  });
+});
+
+describe('client:urlPath', () => {
+  it('Should join the template parts and encode each value', () => {
+    expect(urlPath`Customers@${'a/b'}/addresses@${5}`).toStrictEqual(
+      'Customers@a%2Fb/addresses@5',
+    );
+    expect(urlPath`Customers`).toStrictEqual('Customers');
   });
 });

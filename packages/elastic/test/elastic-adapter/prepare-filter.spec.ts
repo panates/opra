@@ -219,10 +219,13 @@ describe('elastic:ElasticAdapter.prepareFilter', () => {
     });
 
     it('Should convert LogicalExpression (not and)', async () => {
+      // "not both": the group itself is negated. `must_not: [a, b]` meant "neither a nor b".
       const out = ElasticAdapter.prepareFilter('not (rate=1 and rate=2)');
       expect(out).toStrictEqual({
         bool: {
-          must_not: [{ match: { rate: 1 } }, { match: { rate: 2 } }],
+          must_not: {
+            bool: { must: [{ match: { rate: 1 } }, { match: { rate: 2 } }] },
+          },
         },
       });
     });
@@ -237,10 +240,13 @@ describe('elastic:ElasticAdapter.prepareFilter', () => {
     });
 
     it('Should convert LogicalExpression (not or)', async () => {
+      // "neither": `should_not` is not an Elasticsearch key, so the old query failed
       const out = ElasticAdapter.prepareFilter('not (rate=1 or rate=2)');
       expect(out).toStrictEqual({
         bool: {
-          should_not: [{ match: { rate: 1 } }, { match: { rate: 2 } }],
+          must_not: {
+            bool: { should: [{ match: { rate: 1 } }, { match: { rate: 2 } }] },
+          },
         },
       });
     });

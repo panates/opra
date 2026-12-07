@@ -9,14 +9,11 @@ interface DocumentElementConstructor {
 }
 
 /**
- * @class DocumentElement
+ * The base of every element of an `ApiDocument` (the document itself, data
+ * types, APIs, controllers, operations, parameters and others).
  */
 export interface DocumentElement extends DocumentElementClass {}
 
-/**
- *
- * @constructor DocumentElement
- */
 export const DocumentElement = function (
   this: DocumentElement,
   owner?: DocumentElement,
@@ -39,12 +36,19 @@ export const DocumentElement = function (
   }
 } as Function as DocumentElementConstructor;
 
-/**
- * @class DocumentElement
- */
 abstract class DocumentElementClass {
+  /**
+   * A random id, unique to this element instance.
+   */
   declare readonly id: string;
+  /**
+   * The element that owns this one, or `undefined` for the document.
+   */
   declare readonly owner?: DocumentElement;
+  /**
+   * The `DocumentNode` of this element, used to look up data types from
+   * this element's position in the document tree.
+   */
   declare readonly node: DocumentNode;
 
   /**
@@ -68,11 +72,13 @@ abstract class DocumentElementClass {
     return undefined;
   }
 
-  /** Whether this element's own key segment had to be derived from
-   *  something that isn't a stable identifier — a RegExp-named parameter,
-   *  a content type that was never declared. `extractTranslations()`
-   *  reports these so a `docKey` can be added before the key silently
-   *  changes under someone. */
+  /**
+   * Whether this element's own key segment had to be derived from
+   * something that isn't a stable identifier — a RegExp-named parameter,
+   * a content type that was never declared. `extractTranslations()`
+   * reports these so a `docKey` can be added before the key silently
+   * changes under someone.
+   */
   get docKeyUnstable(): boolean {
     return false;
   }

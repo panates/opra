@@ -17,9 +17,12 @@ import type { SimpleType } from './simple-type.js';
 import type { UnionType } from './union-type.js';
 
 /**
- * @namespace ArrayType
+ * Types used by {@link ArrayType}.
  */
 export namespace ArrayType {
+  /**
+   * Metadata of an array type, as stored by the `ArrayType()` factory.
+   */
   export interface Metadata extends Combine<
     {
       kind: OpraSchema.ArrayType.Kind;
@@ -30,6 +33,9 @@ export namespace ArrayType {
     OpraSchema.ArrayType
   > {}
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       kind: OpraSchema.ArrayType.Kind;
@@ -47,6 +53,11 @@ export namespace ArrayType {
     ArrayType.Metadata
   > {}
 
+  /**
+   * Options of the `ArrayType()` factory: `minOccurs` and `maxOccurs` (the
+   * minimum and maximum number of items), plus the common data type options
+   * such as `name` and `description`.
+   */
   export interface Options extends Combine<
     Pick<OpraSchema.ArrayType, 'minOccurs' | 'maxOccurs'>,
     DataType.Options
@@ -54,21 +65,35 @@ export namespace ArrayType {
 }
 
 /**
- * Type definition for ArrayType
- * @class ArrayType
+ * The static side of {@link ArrayType}: its constructor and its factory
+ * call signature.
  */
 export interface ArrayTypeStatic {
   /**
-   * Class constructor of ArrayType
+   * Constructs a new instance. Array types are created by
+   * `ApiDocumentFactory` while a document is built; get them from the
+   * document instead of constructing them.
    *
-   * @param owner
-   * @param args
-   * @constructor
+   * @param owner - The element that owns the type.
+   * @param args - The init arguments.
    */
   new (owner: DocumentElement, args: ArrayType.InitArguments): ArrayType;
 
   /**
-   * Create a new mixin type from the given data type
+   * Creates a class that declares an array of the given element type. Use
+   * the result as a field, parameter, body or response type; it becomes an
+   * `ArrayType` instance when the document is built.
+   *
+   * @param type - The element type: a type name, a decorated class, an enum
+   *   object or another data type source.
+   * @param options - `minOccurs`, `maxOccurs` and common type options.
+   * @returns A class carrying the array type metadata.
+   *
+   * @example
+   * ```ts
+   * @ApiField({ type: ArrayType(Address, { minOccurs: 1, maxOccurs: 5 }) })
+   * declare addresses: Address[];
+   * ```
    */
   (
     type: string | Type | EnumType.EnumObject | object,
@@ -79,14 +104,15 @@ export interface ArrayTypeStatic {
 }
 
 /**
- * Type definition of ArrayType prototype
- * @interface
+ * A data type that wraps one element type and describes an array of it.
+ *
+ * @remarks
+ * `ArrayType()` called as a function returns a class carrying the array
+ * metadata; the `ArrayType` instance is created when the document is
+ * built.
  */
 export interface ArrayType extends ArrayTypeClass {}
 
-/**
- * @class ArrayType
- */
 export const ArrayType = function (this: ArrayType, ...args: any[]) {
   // ArrayType factory
   if (!this) {
@@ -106,12 +132,11 @@ export const ArrayType = function (this: ArrayType, ...args: any[]) {
   _this.maxOccurs = initArgs.maxOccurs;
 } as ArrayTypeStatic;
 
-/**
- *
- * @class ArrayType
- */
 class ArrayTypeClass extends DataType {
   declare readonly kind: OpraSchema.ArrayType.Kind;
+  /**
+   * The element type.
+   */
   declare readonly type:
     | ComplexType
     | MixinType
@@ -120,9 +145,20 @@ class ArrayTypeClass extends DataType {
     | UnionType
     | EnumType
     | ArrayType;
+  /**
+   * The minimum number of items.
+   */
   declare readonly minOccurs?: number;
+  /**
+   * The maximum number of items.
+   */
   declare readonly maxOccurs?: number;
 
+  /**
+   * Exports the type as a plain schema object.
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.ArrayType {
     const superJson = super.toJSON(options);
     const typeName = this.node.getDataTypeNameWithNs(this.type);
@@ -135,6 +171,16 @@ class ArrayTypeClass extends DataType {
     });
   }
 
+  /**
+   * Generates a valgen validator for arrays: the element codec wrapped in
+   * an array validator, followed by the `minOccurs` and `maxOccurs` length
+   * checks.
+   *
+   * @param codec - `'decode'` for input, `'encode'` for output.
+   * @param options - Codec options, passed to the element codec.
+   * @param properties - Constraint properties passed to the element codec.
+   * @returns The validator.
+   */
   generateCodec(
     codec: 'encode' | 'decode',
     options?: DataType.GenerateCodecOptions,
@@ -149,6 +195,9 @@ class ArrayTypeClass extends DataType {
     return fn;
   }
 
+  /**
+   * Always returns `false`; array types do not take part in inheritance.
+   */
   extendsFrom(): boolean {
     return false;
   }
@@ -161,9 +210,6 @@ class ArrayTypeClass extends DataType {
 ArrayType.prototype = ArrayTypeClass.prototype;
 ArrayType[DECORATOR] = ArrayTypeFactory;
 
-/**
- *
- */
 function ArrayTypeFactory(clasRefs: Type, options?: ArrayType.Options): Type {
   class ArrayClass {}
 

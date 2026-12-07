@@ -9,9 +9,12 @@ import type { MQHeader } from './mq-header.js';
 import type { MQOperation } from './mq-operation.js';
 
 /**
- * @namespace MQOperationResponse
+ * Types used by {@link MQOperationResponse}.
  */
 export namespace MQOperationResponse {
+  /**
+   * Metadata of a response, as stored by decorators.
+   */
   export interface Metadata extends Combine<
     {
       type?: TypeThunkAsync | string;
@@ -20,10 +23,19 @@ export namespace MQOperationResponse {
     },
     OpraSchema.MQOperationResponse
   > {
+    /**
+     * The TypeScript design type of the payload.
+     */
     designType?: Type;
+    /**
+     * The TypeScript design type of the key.
+     */
     keyDesignType?: Type;
   }
 
+  /**
+   * Options a response can be declared with.
+   */
   export interface Options extends Combine<
     {
       keyType?: Type | string;
@@ -31,6 +43,9 @@ export namespace MQOperationResponse {
     Pick<Metadata, 'channel' | 'description'>
   > {}
 
+  /**
+   * Arguments the constructor takes.
+   */
   export interface InitArguments extends Combine<
     {
       type?: DataType | string | Type;
@@ -41,22 +56,57 @@ export namespace MQOperationResponse {
 }
 
 /**
- * @class MQOperationResponse
+ * The response message of a message queue operation: the message the
+ * operation sends back, with its channel, payload type, key type and
+ * headers.
  */
 export class MQOperationResponse extends DocumentElement {
   protected get docKeySegment(): string {
     return 'response';
   }
 
+  /**
+   * The operation the response belongs to.
+   */
   declare readonly owner: MQOperation;
+  /**
+   * The channel or channels the response is sent to. When `undefined`, the
+   * response goes to the same channel as the request.
+   */
   channel?: string | RegExp | (string | RegExp)[];
+  /**
+   * A description of the response.
+   */
   description?: string;
+  /**
+   * The data type of the payload. Defaults to `any`.
+   */
   type: DataType;
+  /**
+   * The data type of the message key.
+   */
   keyType?: DataType;
+  /**
+   * The headers of the response message.
+   */
   headers: MQHeader[] = [];
+  /**
+   * The TypeScript design type of the payload.
+   */
   designType?: Type;
+  /**
+   * The TypeScript design type of the key.
+   */
   keyDesignType?: Type;
 
+  /**
+   * Constructs a new instance. Responses are created by
+   * `ApiDocumentFactory` while a document is built.
+   *
+   * @param owner - The operation.
+   * @param initArgs - The init arguments.
+   * @throws `TypeError` if `type` or `keyType` does not resolve to a type.
+   */
   constructor(
     owner: MQOperation,
     initArgs?: MQOperationResponse.InitArguments,
@@ -80,6 +130,14 @@ export class MQOperationResponse extends DocumentElement {
     this.keyDesignType = initArgs?.keyDesignType;
   }
 
+  /**
+   * Finds a header of the response. String names are matched
+   * case-insensitively; a header with a `RegExp` name matches every name
+   * the pattern accepts.
+   *
+   * @param paramName - The header name.
+   * @returns The header, or `undefined` if not found.
+   */
   findHeader(paramName: string): MQHeader | undefined {
     const paramNameLower = paramName.toLowerCase();
     let prm: any;
@@ -92,6 +150,11 @@ export class MQOperationResponse extends DocumentElement {
     }
   }
 
+  /**
+   * Exports the response as a plain schema object.
+   *
+   * @param options - Export options.
+   */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.MQOperationResponse {
     const out = applyTranslations(
       this,

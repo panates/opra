@@ -12,6 +12,43 @@ import type { ApiUiOptions } from '../types.js';
  * here is one fact: a handler mounted with `.use(path, …)` is given a `url`
  * with the mount prefix already stripped and the prefix itself on
  * `req.baseUrl`, which is exactly the pair the handler asks for.
+ *
+ * @param document - The API document to serve.
+ * @param options - Rendering and serving options.
+ * @returns An Express request handler. Mount it with `app.use(path, handler)`.
+ *
+ * @example
+ * ```ts
+ * import express from 'express';
+ * import { expressApiUi } from '@opra/api-ui';
+ *
+ * const app = express();
+ * app.use('/reference', expressApiUi(apiDocument, { pageTitle: 'My API' }));
+ * ```
+ *
+ * @example
+ * With a scope selector, every scope gets its own URL:
+ * ```ts
+ * app.use(
+ *   '/reference',
+ *   expressApiUi(apiDocument, { scopes: ['public', 'internal'] }),
+ * );
+ * // GET /reference/public/   -> public scope
+ * // GET /reference/internal/ -> internal scope
+ * // GET /reference/          -> redirects to the default scope
+ * ```
+ *
+ * @example
+ * The studio is a write endpoint. Put it behind authentication:
+ * ```ts
+ * app.use(
+ *   '/reference',
+ *   requireAdmin,
+ *   expressApiUi(apiDocument, { studio: true }),
+ * );
+ * // GET /reference/        -> reference page
+ * // GET /reference/?edit=1 -> studio (writing mode)
+ * ```
  */
 export function expressApiUi(
   document: ApiDocument,

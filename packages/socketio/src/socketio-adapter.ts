@@ -24,7 +24,6 @@ type TServerInstance =
  * SocketioAdapter is a platform adapter for Socket.io.
  * It integrates Socket.io with the Opra framework to handle WebSocket operations.
  *
- * @extends PlatformAdapter
  */
 export class SocketioAdapter extends PlatformAdapter<SocketioAdapter.Events> {
   static readonly PlatformName = 'socketio';
@@ -159,7 +158,6 @@ export class SocketioAdapter extends PlatformAdapter<SocketioAdapter.Events> {
    * Initializes a socket connection, setting up event listeners.
    *
    * @param socket - The Socket.io socket instance.
-   * @protected
    */
   protected _initSocket(socket: socketio.Socket) {
     socket.on('close', () => {
@@ -301,7 +299,9 @@ export namespace SocketioAdapter {
    * Event definitions for the SocketioAdapter.
    */
   export interface Events {
-    /** Emitted when an error occurs. */
+    /** Emitted when the Socket.io server or a socket reports an error. The
+     *  socket is `undefined` for a server error. Errors of an operation are
+     *  not emitted here; they are sent back to the client's callback. */
     error: [
       error: Error,
       socket: socketio.Socket | undefined,
@@ -311,12 +311,15 @@ export namespace SocketioAdapter {
     connection: [socket: socketio.Socket, _this: SocketioAdapter];
     /** Emitted when a socket connection is closed. */
     close: [socket: socketio.Socket, _this: SocketioAdapter];
-    /** Emitted when an operation is executed. */
-    /* Emitted before an operation starts execution */
+    /** Emitted after the context's `before-execute` event, before the
+     *  operation handler is called. */
     'context-before-execute': [context: SocketioContext];
-    /* Emitted after an operation starts execution */
+    /** Emitted after the operation handler returns without an error, and
+     *  before the client's callback is called. Listeners are called with the
+     *  handler's result first and the context second. */
     'context-after-execute': [context: SocketioContext];
-    /* Emitted when an operation finishes successfully */
+    /** Emitted when the operation ends, whether it succeeded or failed.
+     *  Listeners are called with the context only. */
     'context-finish': [responseValue: any, context: SocketioContext];
   }
 }

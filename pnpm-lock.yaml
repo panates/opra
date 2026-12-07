@@ -247,9 +247,6 @@ importers:
       rimraf:
         specifier: ^6.1.4
         version: 6.1.4
-      rman:
-        specifier: ^2.47.5
-        version: 2.47.5
       tslib:
         specifier: ^2.9.1
         version: 2.9.1

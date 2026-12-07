@@ -1,6 +1,6 @@
 {
   "name": "@opra/nestjs-socketio",
-  "version": "1.36.3",
+  "version": "1.36.4",
   "private": true,
   "description": "Opra NestJS Socket.io Module",
   "author": "Panates",

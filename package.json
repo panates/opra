@@ -37,7 +37,7 @@
     "@panates/tsconfig": "^2.1.10",
     "@platformatic/kafka": "^2.20.0",
     "@swc-node/register": "^1.12.1",
-    "@swc/core": "^1.16.22",
+    "@swc/core": "^1.16.30",
     "@swc/helpers": "^0.5.24",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",

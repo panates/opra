@@ -3,11 +3,19 @@ import { Buffer } from 'buffer';
 
 const CRLF = '\r\n';
 
-export function urlPath(strings: string[], ...values: any[]) {
-  let str = '';
-  let i: number;
-  for (i = 0; i < strings.length; i++) {
-    str += strings[0] + encodeURIComponent(values[i]);
+/**
+ * A template tag that builds a URL path, encoding each interpolated value with
+ * `encodeURIComponent`.
+ *
+ * @example
+ * ```ts
+ * urlPath`customers@${id}/addresses`; // 'customers@a%2Fb/addresses' for id 'a/b'
+ * ```
+ */
+export function urlPath(strings: readonly string[], ...values: any[]) {
+  let str = strings[0];
+  for (let i = 0; i < values.length; i++) {
+    str += encodeURIComponent(values[i]) + strings[i + 1];
   }
   return str;
 }

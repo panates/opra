@@ -237,7 +237,8 @@ export class HttpBundleObservable<
       value: {
         ...init,
         method: 'POST',
-        url: '$bundle',
+        // A URL, like a single request's, so `param()` can set search params
+        url: new URL('$bundle', backend.serviceUrl),
         requests,
         headers: new Headers(init?.headers),
       },

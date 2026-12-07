@@ -179,8 +179,8 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1(prettier@3.9.10)
       '@panates/rman-preset':
-        specifier: ^2.2.4
-        version: 2.2.4(dpdm@4.3.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(prettier@3.9.10)(rman@2.47.5)
+        specifier: ^2.3.1
+        version: 2.3.1(dpdm@4.3.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(prettier@3.9.10)(rman@2.47.5)
       '@panates/tsconfig':
         specifier: ^2.1.10
         version: 2.1.10
@@ -293,14 +293,14 @@ importers:
         specifier: workspace:^
         version: link:../../../packages/sqb
       '@sqb/builder':
-        specifier: ^6.8.0
-        version: 6.8.0(supports-color@8.1.1)
+        specifier: ^6.8.2
+        version: 6.8.2(supports-color@8.1.1)
       '@sqb/connect':
-        specifier: ^6.8.0
-        version: 6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
+        specifier: ^6.8.2
+        version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres':
-        specifier: ^6.8.0
-        version: 6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(@sqb/connect@6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1)))(postgrejs@3.17.1)
+        specifier: ^6.8.2
+        version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1)))(postgrejs@3.17.1)
       postgrejs:
         specifier: ^3.17.1
         version: 3.17.1
@@ -386,11 +386,11 @@ importers:
         specifier: workspace:^
         version: link:../../packages/sqb
       '@sqb/connect':
-        specifier: ^6.8.0
-        version: 6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
+        specifier: ^6.8.2
+        version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres':
-        specifier: ^6.8.0
-        version: 6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(@sqb/connect@6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1)))(postgrejs@3.17.1)
+        specifier: ^6.8.2
+        version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1)))(postgrejs@3.17.1)
       example-customer-sqb:
         specifier: workspace:^
         version: link:../_lib/customer-sqb
@@ -1515,14 +1515,14 @@ importers:
         specifier: ^10.6.0
         version: 10.6.0
       '@sqb/builder':
-        specifier: ^6.8.0
-        version: 6.8.0(supports-color@8.1.1)
+        specifier: ^6.8.2
+        version: 6.8.2(supports-color@8.1.1)
       '@sqb/connect':
-        specifier: ^6.8.0
-        version: 6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
+        specifier: ^6.8.2
+        version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres':
-        specifier: ^6.8.0
-        version: 6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(@sqb/connect@6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1)))(postgrejs@3.17.1)
+        specifier: ^6.8.2
+        version: 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1)))(postgrejs@3.17.1)
       expect:
         specifier: ^30.5.2
         version: 30.5.2
@@ -3829,8 +3829,8 @@ packages:
     peerDependencies:
       prettier: '>=3'
 
-  '@panates/rman-preset@2.2.4':
-    resolution: {integrity: sha512-ZhJoQvJ5a9cno1pv+vlQVlPJIYS0emJxrML5JnUq3E2A78yd3Dj7jAdJvBq6yayNhxzgMun/kHGxZM9tDB2fvQ==}
+  '@panates/rman-preset@2.3.1':
+    resolution: {integrity: sha512-R2nENUjO2rMM96BiTUpGnNFhQZoNyGHXzOPZ6fZjfWvtZsta0Ws8CBCnwyzyQp2VHzoNWBRr50K9E2fv3v+Zng==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       dpdm: '>=4'
@@ -4217,30 +4217,30 @@ packages:
   '@socket.io/component-emitter@3.1.2':
     resolution: {integrity: sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA==}
 
-  '@sqb/builder@6.8.0':
-    resolution: {integrity: sha512-ub0YwXjzahDl+qf6Z/9lYAkaapsMBa7pE1t/nTUx8Z0/P9EJvdcFqXrr0QWLAgj+W6TFthOpXRAUliJAPsFaIg==}
+  '@sqb/builder@6.8.2':
+    resolution: {integrity: sha512-h6qME8jRLNU278vA7OxXbGbm1PPAAEHvK5CWFqhBo83WQoIQF26frgVahWznXCKHp+DLlPe+TEuslRTNOXhurQ==}
     engines: {node: '>=22'}
 
-  '@sqb/connect@6.8.0':
-    resolution: {integrity: sha512-RpUxCeFXMxXZO8SaGRCNCbB+yhq2F4ijZCQw4WE0j4iIvYreHHxkL4+uyINa3JNvFsnvSLACyT0sAHsS/rxicw==}
+  '@sqb/connect@6.8.2':
+    resolution: {integrity: sha512-dZNxyjrUOsWk9+jTj7oeNXjohRXzRuhweqlSYHZpmDHSFIGVJTugeVopU2hmcNdoKOuPPjfebkRlxaQ25gqAEA==}
     engines: {node: '>=22'}
     peerDependencies:
-      '@sqb/builder': ^6.8.0
+      '@sqb/builder': ^6.8.2
       reflect-metadata: ^0.2.2
 
-  '@sqb/postgres-dialect@6.8.0':
-    resolution: {integrity: sha512-PWcV+JIFYoVxNLdtVu61qMQXR2DFjRzg5YyV1jiehNZPfTnCDGY12c7bPcxnMzXDk8wqGWE13b+7ibbpNDbH4w==}
+  '@sqb/postgres-dialect@6.8.2':
+    resolution: {integrity: sha512-E4OLVugCTkw1S7RYe/doKNOytUyclT0HQof+LMFLoyt9UpJVwApLH8QHN7MlwPFmlDOJoue4/84q0pd9iuPE/A==}
     engines: {node: '>=22'}
     peerDependencies:
-      '@sqb/builder': ^6.8.0
+      '@sqb/builder': ^6.8.2
 
-  '@sqb/postgres@6.8.0':
-    resolution: {integrity: sha512-2kzhSA/Wfa1IkU5RIF52PXmirl2iJn4Rp4GnW7vTmLxWLpeZehakSfkUhHGcki+PIvhAOXXo8Qt2VWpKOdMM8w==}
+  '@sqb/postgres@6.8.2':
+    resolution: {integrity: sha512-ITm+bNCOsRLgwCDEiJ2yiFGrbGqid5zXaHFJnkN4RHIOdVv88QZvfP6O8i9xqhXaMITLYdfY37q4D3/6D3uKnA==}
     engines: {node: '>=22'}
     peerDependencies:
-      '@sqb/builder': ^6.8.0
-      '@sqb/connect': ^6.8.0
-      '@sqb/postgres-dialect': ^6.8.0
+      '@sqb/builder': ^6.8.2
+      '@sqb/connect': ^6.8.2
+      '@sqb/postgres-dialect': ^6.8.2
       postgrejs: '>=3.8.0 <4'
 
   '@standard-schema/spec@1.1.0':
@@ -10469,7 +10469,7 @@ snapshots:
     dependencies:
       prettier: 3.9.10
 
-  '@panates/rman-preset@2.2.4(dpdm@4.3.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(prettier@3.9.10)(rman@2.47.5)':
+  '@panates/rman-preset@2.3.1(dpdm@4.3.0)(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(prettier@3.9.10)(rman@2.47.5)':
     dependencies:
       '@npmcli/package-json': 8.0.0
       dpdm: 4.3.0
@@ -10796,7 +10796,7 @@ snapshots:
 
   '@socket.io/component-emitter@3.1.2': {}
 
-  '@sqb/builder@6.8.0(supports-color@8.1.1)':
+  '@sqb/builder@6.8.2(supports-color@8.1.1)':
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
       fast-tokenizer: 1.10.3
@@ -10808,10 +10808,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@sqb/connect@6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)':
+  '@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)':
     dependencies:
       '@jsopen/objects': 2.3.4
-      '@sqb/builder': 6.8.0(supports-color@8.1.1)
+      '@sqb/builder': 6.8.2(supports-color@8.1.1)
       debug: 4.4.3(supports-color@8.1.1)
       doublylinked: 2.5.6
       fast-tokenizer: 1.10.3
@@ -10829,16 +10829,16 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@sqb/postgres-dialect@6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))':
+  '@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))':
     dependencies:
-      '@sqb/builder': 6.8.0(supports-color@8.1.1)
+      '@sqb/builder': 6.8.2(supports-color@8.1.1)
       tslib: 2.9.1
 
-  '@sqb/postgres@6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(@sqb/connect@6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1)))(postgrejs@3.17.1)':
+  '@sqb/postgres@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(@sqb/connect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1)))(postgrejs@3.17.1)':
     dependencies:
-      '@sqb/builder': 6.8.0(supports-color@8.1.1)
-      '@sqb/connect': 6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
-      '@sqb/postgres-dialect': 6.8.0(@sqb/builder@6.8.0(supports-color@8.1.1))
+      '@sqb/builder': 6.8.2(supports-color@8.1.1)
+      '@sqb/connect': 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
+      '@sqb/postgres-dialect': 6.8.2(@sqb/builder@6.8.2(supports-color@8.1.1))
       fast-tokenizer: 1.10.3
       postgrejs: 3.17.1
       putil-promisify: 1.10.1

@@ -1,6 +1,46 @@
 # Changelog
 
-<!-- rman:documented-up-to 8d5a83c4cfb91c659d523a3efa6d31a9d4eb1bc7 -->
+<!-- rman:documented-up-to 6f06ecab59a0361061bdbde5110c6c42b0852950 -->
+
+## v1.36.0 (2026-12-07)
+
+### ✨ Features
+
+- Export types and classes the API reference documents (6eb006a)
+
+### 🐛 Bug Fixes
+
+- **common:** compare datetimetz minValue and maxValue as instants (e9d22ce)
+- **http:** run bundle transactions and enforce multipart limits (7370d21)
+- **client:** send bundle params and fix urlPath (9e77f80)
+- **mongodb:** keep service options and merge per-call nested filters (27368b5)
+- **sqb:** keep scope and onError options (2fcff94)
+- **elastic:** keep scope and context options (3659775)
+- **angular:** call createOptions() and apply request defaults (4629791)
+- **mongodb:** Combine filters with AND so one cannot widen another (bcfafe4)
+- **mongodb:** Generate valid queries for "!= null" and negated groups (de1b591)
+- **elastic:** Negate a filter group as a whole (e4bfd61)
+
+### 📚 Documentation
+
+- write the doc comments as TSDoc (7a07f46)
+- Document the public API in TSDoc for the generated reference (be81a86)
+- **common,http:** Document the symbols newly exported for the reference (7750164)
+
+### 🤖 Continuous Integration
+
+- use version tags for every action in the test workflow (decbe0b)
+
+### 🧹 Chores
+
+- take the prettier options from @panates/prettier-config (51a398e)
+- **deps:** upgrade dependencies (ff2c82b)
+- **deps:** upgrade @panates/rman-preset to 2.2.4 (eda7348)
+- **deps:** pin rman to 2.47.5 and install rabbitmq-client 5.2.0 (825c34d)
+- drop rman from devDependencies (8685148)
+- **deps:** Update @panates/rman-preset to 2.3.1 and @sqb to 6.8.2 (9c26bb9)
+
+---
 
 ## v1.35.4 (2026-11-30)
 

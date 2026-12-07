@@ -98,4 +98,44 @@ describeOrSkip('rabbitmq:RabbitmqAdapter:e2e', () => {
       smsChannel: 0,
     });
   }).slow(800);
+
+  it('Should run interceptors and let them stop a message', async () => {
+    // The adapter used to store its interceptors but never run them
+    const send = (key: string) =>
+      publisher.send(
+        {
+          routingKey: 'email-channel',
+          messageId: key,
+          contentType: 'application/json',
+        },
+        {
+          from: faker.internet.email(),
+          to: faker.internet.email(),
+          message: faker.string.alpha(5),
+        },
+      );
+    const seen: string[] = [];
+    const stopKey = faker.string.alpha(6);
+    const passKey = faker.string.alpha(6);
+    const interceptor = async (ctx: any, next: () => Promise<any>) => {
+      seen.push(ctx.message.messageId);
+      if (ctx.message.messageId !== stopKey) await next();
+    };
+    adapter.interceptors.push(interceptor);
+    try {
+      await Promise.all([
+        waitForMessage(adapter, 'mailChannel', passKey),
+        send(passKey),
+      ]);
+      expect(TestController.counters.mailChannel).toStrictEqual(1);
+      await Promise.all([
+        waitForMessage(adapter, 'mailChannel', stopKey),
+        send(stopKey),
+      ]);
+      expect(TestController.counters.mailChannel).toStrictEqual(1);
+    } finally {
+      adapter.interceptors.splice(adapter.interceptors.indexOf(interceptor), 1);
+    }
+    expect(seen).toEqual([passKey, stopKey]);
+  }).slow(800);
 });

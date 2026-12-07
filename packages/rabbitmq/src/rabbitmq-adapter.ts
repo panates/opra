@@ -8,7 +8,7 @@ import {
   OpraException,
   OpraSchema,
 } from '@opra/common';
-import { kAssetCache, PlatformAdapter } from '@opra/core';
+import { kAssetCache, PlatformAdapter, runInterceptors } from '@opra/core';
 import { parse as parseContentType } from 'content-type';
 import iconv from 'iconv-lite';
 import * as rabbit from 'rabbitmq-client';
@@ -285,13 +285,16 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
       await this.emitAsync('create-context', context);
 
       try {
-        await context.emitAsync('before-execute', context);
-        await this.emitAsync('context-before-execute', context);
-        /* Call operation handler */
-        const result = await operationHandler.call(instance, context);
-        await context.emitAsyncSafe('after-execute', result, context);
-        await this.emitAsyncSafe('context-after-execute', result, context);
-        if (result !== undefined) await reply(result);
+        /* The interceptors wrap the execution; they used to be stored but never run */
+        await runInterceptors(this.interceptors, context, async () => {
+          await context.emitAsync('before-execute', context);
+          await this.emitAsync('context-before-execute', context);
+          /* Call operation handler */
+          const result = await operationHandler.call(instance, context);
+          await context.emitAsyncSafe('after-execute', result, context);
+          await this.emitAsyncSafe('context-after-execute', result, context);
+          if (result !== undefined) await reply(result);
+        });
       } catch (e: any) {
         this._emitError(e, context);
       } finally {
@@ -448,7 +451,9 @@ export namespace RabbitmqAdapter {
     /** Validation scope used to decode and encode messages. No scope is
      *  applied when not set. */
     scope?: string;
-    /** Interceptors to wrap the execution of operations. */
+    /** Interceptors to wrap the execution of operations, in array order. Each
+     *  calls `next()` to continue; the operation handler runs after the last
+     *  one, and does not run when an interceptor skips `next()`. */
     interceptors?: (InterceptorFunction | IRabbitmqInterceptor)[];
     /**
      * Not used: setting it has no effect.
@@ -465,8 +470,8 @@ export namespace RabbitmqAdapter {
   };
 
   export interface Events {
-    /** Declared for errors. The adapter does not emit it at present: errors
-     *  are logged and emitted on the `RabbitmqContext` instead. */
+    /** Emitted for errors, after they are logged and emitted on the
+     *  `RabbitmqContext`. */
     error: [error: Error, context: RabbitmqContext | undefined];
     /** Emitted for every message received, with the queue it came from,
      *  before it is handled. */

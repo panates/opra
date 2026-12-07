@@ -7,4 +7,5 @@ export * from './execution-bundle.js';
 export * from './execution-context.js';
 export * from './interfaces/logger.interface.js';
 export * from './platform-adapter.js';
+export * from './run-interceptors.js';
 export * from './service-base.js';

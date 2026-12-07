@@ -7,7 +7,7 @@ import {
   OpraException,
   OpraSchema,
 } from '@opra/common';
-import { kAssetCache, PlatformAdapter } from '@opra/core';
+import { kAssetCache, PlatformAdapter, runInterceptors } from '@opra/core';
 import {
   Admin,
   type BaseOptions,
@@ -447,12 +447,15 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
       await this.emitAsync('create-context', context);
 
       try {
-        await context.emitAsync('before-execute', context);
-        await this.emitAsync('context-before-execute', context);
-        /* Call operation handler */
-        await operationHandler.call(instance, context);
-        await context.emitAsyncSafe('after-execute', context);
-        await this.emitAsyncSafe('context-after-execute', context);
+        /* The interceptors wrap the execution; they used to be stored but never run */
+        await runInterceptors(this.interceptors, context, async () => {
+          await context.emitAsync('before-execute', context);
+          await this.emitAsync('context-before-execute', context);
+          /* Call operation handler */
+          await operationHandler.call(instance, context);
+          await context.emitAsyncSafe('after-execute', context);
+          await this.emitAsyncSafe('context-after-execute', context);
+        });
       } catch (e: any) {
         this._emitError(e, context);
       } finally {
@@ -570,7 +573,9 @@ export namespace KafkaAdapter {
     /** Validation scope used to decode and encode messages. No scope is
      *  applied when not set. */
     scope?: string;
-    /** Interceptors to wrap the execution of operations. */
+    /** Interceptors to wrap the execution of operations, in array order. Each
+     *  calls `next()` to continue; the operation handler runs after the last
+     *  one, and does not run when an interceptor skips `next()`. */
     interceptors?: (InterceptorFunction | IKafkaInterceptor)[];
     /**
      * Not used: setting it has no effect.
@@ -617,8 +622,8 @@ export namespace KafkaAdapter {
    * Event definitions for the Kafka adapter.
    */
   export interface Events {
-    /** Declared for errors. The adapter does not emit it at present: errors
-     *  are logged and emitted on the `KafkaContext` instead. */
+    /** Emitted for errors, after they are logged and emitted on the
+     *  `KafkaContext`. */
     error: [error: Error, context: KafkaContext | undefined];
     /** Emitted for every message received from Kafka, before it is handled. */
     message: [message: Message];

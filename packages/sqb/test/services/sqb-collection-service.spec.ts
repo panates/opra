@@ -97,6 +97,23 @@ describeOrSkip('sqb:SqbCollectionService', () => {
       const c3 = await service1.for(context).count();
       expect(c3).toEqual(c1);
     });
+
+    it('Should keep the outer transaction after a nested call returns', async () => {
+      // The nested call used to remove the connection from the context, so
+      // the outer callback's later writes ran outside the transaction
+      const context = createContext(app.adapter);
+      const svc = service1.for(context);
+      const c1 = await svc.count();
+      const doc = tempRecords[1];
+      await expect(
+        svc.withTransaction(async () => {
+          await svc.withTransaction(async () => svc.count());
+          await svc.delete(doc._id);
+          throw new Error('rollback');
+        }),
+      ).rejects.toThrow('rollback');
+      expect(await service1.for(context).count()).toEqual(c1);
+    });
   });
 
   describe('sqb:assert()', () => {

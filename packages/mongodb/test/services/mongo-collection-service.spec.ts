@@ -88,6 +88,23 @@ describeOrSkip('mongodb:MongoCollectionService', () => {
       const c3 = await service1.for(ctx).count();
       expect(c3).toEqual(c1);
     });
+
+    it('Should keep the outer transaction after a nested call returns', async () => {
+      // The nested call used to remove the session from the context, so the
+      // outer callback's later writes ran outside the transaction
+      const ctx = createContext(app.adapter);
+      const svc = service1.for(ctx);
+      const c1 = await svc.count();
+      const doc = tempRecords[1];
+      await expect(
+        svc.withTransaction(async () => {
+          await svc.withTransaction(async () => svc.count());
+          await svc.delete(doc._id);
+          throw new Error('rollback');
+        }),
+      ).rejects.toThrow('rollback');
+      expect(await service1.for(ctx).count()).toEqual(c1);
+    });
   });
 
   describe('mongodb:assert()', () => {
@@ -409,6 +426,65 @@ describeOrSkip('mongodb:MongoCollectionService', () => {
         .findMany();
       expect(result.length).toEqual(1);
       expect(result[0]._id).toEqual(2);
+    });
+
+    it('Should run "like" and "ilike" filters', async () => {
+      // They used to generate a field-level $text, which MongoDB rejects
+      const ctx = createContext(app.adapter);
+      const svc = service1.for(ctx);
+      const all: any[] = await svc.findMany({ sort: ['_id'] });
+      const name: string = all[0].givenName;
+      const prefix = name.substring(0, 2);
+      const ids = (rows: any[]) => rows.map(x => x._id);
+      const startsWith = all.filter(x => x.givenName.startsWith(prefix));
+      expect(
+        ids(
+          await svc.findMany({
+            filter: `givenName like "${prefix}%"`,
+            sort: ['_id'],
+          }),
+        ),
+      ).toEqual(ids(startsWith));
+      expect(
+        ids(
+          await svc.findMany({
+            filter: `givenName ilike "${prefix.toUpperCase()}%"`,
+            sort: ['_id'],
+          }),
+        ),
+      ).toEqual(
+        ids(
+          all.filter(x =>
+            x.givenName.toUpperCase().startsWith(prefix.toUpperCase()),
+          ),
+        ),
+      );
+      const notStarts = all.filter(x => !x.givenName.startsWith(prefix));
+      expect(
+        ids(
+          await svc.findMany({
+            filter: `givenName !like "${prefix}%"`,
+            sort: ['_id'],
+          }),
+        ),
+      ).toEqual(ids(notStarts));
+      expect(
+        ids(
+          await svc.findMany({
+            filter: `not givenName !like "${prefix}%"`,
+            sort: ['_id'],
+          }),
+        ),
+      ).toEqual(ids(startsWith));
+      // Regular expression characters in the pattern are literal
+      expect(
+        await svc.findMany({
+          filter: `givenName like "${name.substring(0, 1)}.*"`,
+        }),
+      ).toEqual([]);
+      expect(
+        ids(await svc.findMany({ filter: `givenName like "${name}"` })),
+      ).toContain(all[0]._id);
     });
 
     it('Should run a "!= null" filter', async () => {

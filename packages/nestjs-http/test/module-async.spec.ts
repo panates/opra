@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import { APP_GUARD, ModuleRef } from '@nestjs/core';
 import { APP_INTERCEPTOR } from '@nestjs/core/constants.js';
 import { Test } from '@nestjs/testing';
@@ -20,6 +20,7 @@ import {
 } from './_support/test-app/index.js';
 
 describe('nestjs-http:OpraModule - async', () => {
+  const factoryLogger = new Logger('factory-logger');
   let nestApplication: INestApplication;
   let moduleRef: ModuleRef;
   let server: Server;
@@ -47,6 +48,7 @@ describe('nestjs-http:OpraModule - async', () => {
           useFactory: () => ({
             name: 'test',
             types: [Cat, Dog],
+            logger: factoryLogger,
           }),
         }),
       ],
@@ -82,6 +84,11 @@ describe('nestjs-http:OpraModule - async', () => {
     expect(
       Array.from(adapter.document.getHttpApi().controllers.keys()),
     ).toEqual(['Cats', 'Dogs']);
+  });
+
+  it('Should use the logger returned by useFactory', async () => {
+    const adapter = moduleRef.get(OpraHttpNestjsAdapter, { strict: false });
+    expect(adapter.logger).toBe(factoryLogger);
   });
 
   it('Should call DEFAULT scoped api', async () => {

@@ -121,7 +121,7 @@ function prepareFilterAst(
           case '!like':
           case 'like': {
             out = {
-              wildcard: { [left]: { value: String(right).replace(/%/g, '*') } },
+              wildcard: { [left]: { value: likeToWildcard(String(right)) } },
             };
             break;
           }
@@ -130,7 +130,7 @@ function prepareFilterAst(
             out = {
               wildcard: {
                 [left]: {
-                  value: String(right).replace(/%/g, '*'),
+                  value: likeToWildcard(String(right)),
                   case_insensitive: true,
                 },
               },
@@ -155,4 +155,20 @@ function prepareFilterAst(
   }
 
   throw new Error(`${ast.kind} is not implemented yet`);
+}
+
+/**
+ * Converts a LIKE pattern to an Elasticsearch wildcard pattern: % is any run
+ * of characters and _ is a single character, as in SQL. The wildcard
+ * characters of Elasticsearch in the pattern are matched literally.
+ */
+function likeToWildcard(pattern: string): string {
+  let out = '';
+  for (const c of pattern) {
+    if (c === '%') out += '*';
+    else if (c === '_') out += '?';
+    else if (c === '*' || c === '?' || c === '\\') out += '\\' + c;
+    else out += c;
+  }
+  return out;
 }

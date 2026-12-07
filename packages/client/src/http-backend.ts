@@ -2,7 +2,10 @@ import type { ApiDocument } from '@opra/common';
 import { Observable } from 'rxjs';
 import type { HttpEvent } from './interfaces/http-event.js';
 import type { HttpHandler } from './interfaces/http-handler.js';
-import type { HttpInterceptor } from './interfaces/http-interceptor.js';
+import type {
+  HttpInterceptor,
+  HttpInterceptorFn,
+} from './interfaces/http-interceptor.js';
 
 /**
  * Base class for HTTP backends, the transport layer of a client.
@@ -73,9 +76,10 @@ export abstract class HttpBackend implements HttpHandler {
   readonly serviceUrl: string;
   /**
    * Interceptors that every request passes through, in order, before it
-   * reaches the transport.
+   * reaches the transport. An interceptor is an object with an `intercept()`
+   * method or a function of the same form.
    */
-  interceptors?: HttpInterceptor<any>[];
+  interceptors?: (HttpInterceptor<any> | HttpInterceptorFn<any>)[];
 
   /**
    * Creates a new instance of HttpBackend.

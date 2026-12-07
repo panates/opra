@@ -66,8 +66,13 @@ export class OpraSocketioCoreModule
           provide: OPRA_SOCKETIO_MODULE_OPTIONS,
           inject: moduleOptions.inject,
           useFactory: async (...args: any[]) => {
-            const result = await moduleOptions.useFactory!(...args);
+            const result: OpraSocketioModule.ModuleOptions =
+              await moduleOptions.useFactory!(...args);
             result.logger = result.logger || new Logger(result.name);
+            // port and serverOptions may be given beside useFactory
+            result.port = result.port ?? moduleOptions.port;
+            result.serverOptions =
+              result.serverOptions ?? moduleOptions.serverOptions;
             return result;
           },
         },

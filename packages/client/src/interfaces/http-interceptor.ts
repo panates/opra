@@ -4,12 +4,9 @@ import type { HttpEvent } from './http-event.js';
 import type { HttpHandler, HttpHandlerFn } from './http-handler.js';
 
 /**
- * Functional form of {@link HttpInterceptor}, with the same arguments.
- *
- * @remarks
- * The clients do not accept this form yet: `FetchBackend.Options.interceptors`
- * takes only objects with an `intercept()` method. Wrap a function in such an
- * object to register it.
+ * Functional form of {@link HttpInterceptor}. It gets the request and a
+ * function that passes it on, and can be registered in
+ * `FetchBackend.Options.interceptors` beside interceptor objects.
  *
  * @typeParam TRequest - Type of the request.
  */

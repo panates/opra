@@ -134,9 +134,14 @@ describe('elastic:ElasticAdapter.prepareFilter', () => {
     });
 
     it('Should convert ComparisonExpression (like)', async () => {
-      const out = ElasticAdapter.prepareFilter('givenName like "Demons%"');
+      let out = ElasticAdapter.prepareFilter('givenName like "Demons%"');
       expect(out).toStrictEqual({
         wildcard: { givenName: { value: 'Demons*' } },
+      });
+      // _ is one character; * and ? in the pattern are literal
+      out = ElasticAdapter.prepareFilter('givenName like "D_m*?%"');
+      expect(out).toStrictEqual({
+        wildcard: { givenName: { value: 'D?m\\*\\?*' } },
       });
     });
 

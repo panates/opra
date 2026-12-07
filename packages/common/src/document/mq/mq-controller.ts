@@ -170,12 +170,15 @@ class MQControllerClass extends DocumentElement {
    * with a `RegExp` name matches every name the pattern accepts.
    *
    * @param paramName - The header name.
-   * @param location - Not used as a filter.
+   * @param _location - Not used. Message headers have no location; the
+   *   parameter is kept so existing calls still compile, and will be removed
+   *   in the next major version.
    * @returns The header, or `undefined` if not found.
    */
   findHeader(
     paramName: string,
-    location?: OpraSchema.HttpParameterLocation,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    _location?: unknown,
   ): MQHeader | undefined {
     const paramNameLower = paramName.toLowerCase();
     let prm: any;
@@ -187,7 +190,7 @@ class MQControllerClass extends DocumentElement {
       if (prm.name instanceof RegExp && prm.name.test(paramName)) return prm;
     }
     if (this.node.parent && this.node.parent.element instanceof MQController) {
-      return this.node.parent.element.findHeader(paramName, location);
+      return this.node.parent.element.findHeader(paramName);
     }
   }
 

@@ -55,7 +55,11 @@ export namespace OpraRabbitmqModule {
     /** RabbitMQ connection: a URL, a list of URLs or connection options.
      *  Defaults to `amqp://guest:guest@localhost:5672`. */
     connection?: RabbitmqAdapter.Config['connection'];
-    /** Declared but not used: setting it has no effect. */
+    /**
+     * Not used: setting it has no effect.
+     *
+     * @deprecated Will be removed in the next major version.
+     */
     logExtra?: RabbitmqAdapter.Config['logExtra'];
     /** Default consumer settings, applied to every operation before its own
      *  settings. */

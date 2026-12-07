@@ -43,12 +43,13 @@ export interface OpraModuleOptionsFactory {
    * Returns the client options.
    *
    * @remarks
-   * Return the options synchronously: the module passes the returned value
-   * to the client as it is and does not wait for a `Promise`.
+   * Angular's dependency injection is synchronous, so the options are
+   * returned directly; a returned `Promise` makes the module throw a
+   * `TypeError`.
    *
    * @returns The client options, without `token`.
    */
-  createOptions(): Promise<_OpraClientModuleOptions> | _OpraClientModuleOptions;
+  createOptions(): _OpraClientModuleOptions;
 }
 
 /**
@@ -57,8 +58,8 @@ export interface OpraModuleOptionsFactory {
  * `useExisting`; the module throws an `Error` when none is given.
  *
  * @remarks
- * `imports` and `providers` are accepted by the type but not used: provide
- * the dependencies of the factory elsewhere.
+ * `providers` and the providers of the `imports` modules are added beside the
+ * client, so the factory's dependencies can be given here.
  */
 export interface OpraClientModuleAsyncOptions extends Pick<
   NgModule,
@@ -82,11 +83,11 @@ export interface OpraClientModuleAsyncOptions extends Pick<
   useClass?: Type<any>;
   /**
    * A factory function that returns the options. Its arguments are injected
-   * from `deps`. Return the options synchronously; a `Promise` is not awaited.
+   * from `deps`. Angular's dependency injection is synchronous: return the
+   * options directly; a returned `Promise` makes the module throw a
+   * `TypeError`.
    */
-  useFactory?: (
-    ...args: any[]
-  ) => Promise<_OpraClientModuleOptions> | _OpraClientModuleOptions;
+  useFactory?: (...args: any[]) => _OpraClientModuleOptions;
   /** DI tokens injected as the arguments of `useFactory`. */
   deps?: any[];
 }

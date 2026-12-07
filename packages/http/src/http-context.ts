@@ -172,6 +172,8 @@ export class HttpContext extends ExecutionContext {
         maxPartSize: mediaType?.maxPartSize,
         maxFieldSize: mediaType?.maxFieldSize,
         maxTotalSize: mediaType?.maxTotalSize,
+        // Field values are decoded in the adapter's scope, as the body is
+        scope: this.__adapter.scope,
       },
       mediaType,
     );

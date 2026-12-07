@@ -8,7 +8,12 @@ import type {
   HttpEventType,
   HttpHandler,
 } from '../src/index.js';
-import { HttpObserveType, HttpResponse, OpraHttpClient } from '../src/index.js';
+import {
+  FetchBackend as FetchBackendClass,
+  HttpObserveType,
+  HttpResponse,
+  OpraHttpClient,
+} from '../src/index.js';
 import type { MockServer } from './_support/create-mock-server.js';
 import { createMockServer } from './_support/create-mock-server.js';
 
@@ -105,6 +110,32 @@ describe('client:OpraClient', () => {
     expect(callStack).toEqual(['a1', 'b1', 'b2', 'a2']);
   });
 
+  it('Should run functional interceptors', async () => {
+    const callStack: string[] = [];
+    const client2 = new OpraHttpClient(app.baseUrl, {
+      document: app.api,
+      interceptors: [
+        (request, next) => {
+          callStack.push('f1');
+          return next(request).pipe(finalize(() => callStack.push('f2')));
+        },
+        {
+          intercept(
+            request: FetchBackend.RequestInit,
+            next: HttpHandler,
+          ): Observable<HttpEvent> {
+            callStack.push('o1');
+            return next
+              .handle(request)
+              .pipe(finalize(() => callStack.push('o2')));
+          },
+        },
+      ],
+    });
+    await client2.request('Customers@1').getResponse();
+    expect(callStack).toEqual(['f1', 'o1', 'o2', 'f2']);
+  });
+
   it('Should subscribe events', done => {
     const expectedEvents = ['Sent', 'ResponseHeader', 'Response'];
     const receivedEvents: HttpEventType[] = [];
@@ -118,6 +149,53 @@ describe('client:OpraClient', () => {
         complete: () => {
           try {
             expect(expectedEvents).toStrictEqual(receivedEvents);
+          } catch (e) {
+            return done(e);
+          }
+          done();
+        },
+        error: done,
+      });
+  });
+
+  it('Should let request values win over the defaults', async () => {
+    const backend = new FetchBackendClass(app.baseUrl, {
+      defaults: {
+        credentials: 'include',
+        cache: 'no-store',
+        headers: new Headers(),
+        params: new URLSearchParams(),
+      },
+    });
+    const request: Request = (backend as any).prepareRequest({
+      url: 'auth/login',
+      method: 'GET',
+      credentials: 'omit',
+    });
+    expect(request.credentials).toStrictEqual('omit');
+    expect(request.cache).toStrictEqual('no-store');
+  });
+
+  it('Should apply defaults.reportProgress', done => {
+    const client2 = new OpraHttpClient(app.baseUrl, {
+      document: app.api,
+      defaults: {
+        reportProgress: true,
+        headers: new Headers(),
+        params: new URLSearchParams(),
+      },
+    } as any);
+    const receivedEvents: HttpEventType[] = [];
+    client2
+      .request('auth/login', { params: { user: 'john' } })
+      .observe(HttpObserveType.Events)
+      .subscribe({
+        next: event => {
+          receivedEvents.push(event.type);
+        },
+        complete: () => {
+          try {
+            expect(receivedEvents).toContain('DownloadProgress');
           } catch (e) {
             return done(e);
           }

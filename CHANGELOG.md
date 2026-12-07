@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 6f06ecab59a0361061bdbde5110c6c42b0852950 -->
+<!-- rman:documented-up-to c3e9ac20898a8a09fe469a35c4f82bad2d6e4840 -->
+
+## v1.36.1 (2026-12-07)
+
+### 🐛 Bug Fixes
+
+- Fix bugs reported from the API reference work (94e26e9)
+
+---
 
 ## v1.36.0 (2026-12-07)
 

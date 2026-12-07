@@ -311,13 +311,16 @@ export abstract class HttpAdapter<
       if (this.interceptors) {
         const interceptors = this.interceptors;
         let i = 0;
+        // Only the end of the chain runs the handler: an interceptor that
+        // does not call next() stops the request
         const next = async () => {
+          if (i >= interceptors.length) return execute();
           const interceptor = interceptors[i++];
           if (typeof interceptor === 'function')
             await interceptor(context, next);
           else if (typeof interceptor?.intercept === 'function')
             await interceptor.intercept(context, next);
-          await execute();
+          else await next();
         };
         await next();
       } else await execute();

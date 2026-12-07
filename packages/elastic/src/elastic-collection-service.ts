@@ -310,7 +310,11 @@ export class ElasticCollectionService<
         terminate_after: 1,
         size: 0,
       };
-      command.options = { ...options, request };
+      const filter = ElasticAdapter.prepareFilter([
+        await this._getDocumentFilter(command),
+        command.options?.filter,
+      ]);
+      command.options = { ...options, request, filter };
       const r = await this._findMany(command);
       return !!(typeof r.hits.total === 'number'
         ? r.hits.total

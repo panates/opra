@@ -93,6 +93,24 @@ describeOrSkip('elastic:ElasticCollectionService', () => {
     });
   });
 
+  describe('elastic:existsOne()', () => {
+    it('Should return true if a document exists', async () => {
+      const ctx = createContext(app.adapter);
+      expect(await service.for(ctx).existsOne()).toStrictEqual(true);
+    });
+
+    it('Should apply filter returned by documentFilter', async () => {
+      // existsOne() used to ignore the documentFilter, so it saw documents
+      // outside it, such as another tenant's
+      const ctx = createContext(app.adapter);
+      expect(
+        await service
+          .for(ctx, { documentFilter: () => 'countryCode="XYZ"' })
+          .existsOne(),
+      ).toStrictEqual(false);
+    });
+  });
+
   describe('elastic:count()', () => {
     it('Should count number of documents', async () => {
       const ctx = createContext(app.adapter);

@@ -372,7 +372,7 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
             context.errors.forEach(err => logger.error(err));
           }
         } else logger?.error(error);
-        if (this.listenerCount('error')) this._emitError(error, context);
+        if (this.listenerCount('error')) this.emit('error', error, context);
       })
       .catch(noOp);
   }

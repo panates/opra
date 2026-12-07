@@ -484,7 +484,7 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
             context.errors.forEach(err => logger.error(err));
           }
         } else logger?.error(error);
-        if (this.listenerCount('error')) this._emitError(error);
+        if (this.listenerCount('error')) this.emit('error', error, context);
       })
       .catch(noOp);
   }

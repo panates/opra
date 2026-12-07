@@ -1,6 +1,6 @@
 {
   "name": "@opra/core",
-  "version": "1.36.2",
+  "version": "1.36.3",
   "private": true,
   "description": "Opra schema package",
   "author": "Panates",

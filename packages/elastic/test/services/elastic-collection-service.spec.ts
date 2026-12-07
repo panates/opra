@@ -56,6 +56,20 @@ describeOrSkip('elastic:ElasticCollectionService', () => {
   after(async () => app?.close());
   afterEach(() => sinon.restore());
 
+  describe('elastic:options', () => {
+    it('Should keep the constructor options', async () => {
+      const ctx = createContext(app.adapter);
+      const s = new ElasticCollectionService<any>(Customer, {
+        client: app.dbClient,
+        indexName,
+        scope: 'admin',
+        context: ctx,
+      });
+      expect(s.scope).toStrictEqual('admin');
+      expect(s.context).toStrictEqual(ctx);
+    });
+  });
+
   describe('elastic:assert()', () => {
     it('Should not throw if document exists', async () => {
       const ctx = createContext(app.adapter);

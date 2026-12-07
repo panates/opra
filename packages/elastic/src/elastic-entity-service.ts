@@ -247,6 +247,7 @@ export class ElasticEntityService<
     }
     this.resourceName = options?.resourceName;
     this.idGenerator = options?.idGenerator;
+    this.scope = options?.scope;
   }
 
   /**

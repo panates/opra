@@ -42,7 +42,7 @@ export class ElasticService extends ServiceBase {
    * @param options - The options for the service.
    */
   constructor(options?: ElasticService.Options) {
-    super();
+    super(options);
     this.interceptor = options?.interceptor;
     this.client = options?.client;
     this.onError = options?.onError;

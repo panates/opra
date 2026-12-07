@@ -38,23 +38,21 @@ export default function prepareFilter<T = any>(
     else if (filter instanceof OpraFilter.Expression)
       x = prepareFilterAst(filter);
     else x = filter;
-    if (Array.isArray(x)) x = { $and: out };
+    if (Array.isArray(x)) x = { $and: x };
+    // A shallow copy: the filters given, such as a service's documentFilter, are not changed
+    x = { ...x };
 
-    // Merge $and arrays
+    // Merge $and arrays. An $and of $ands is the same condition, so they can be joined.
+    // An $or must not be joined that way: it is ANDed like any other key below, or a later
+    // filter would widen an earlier one instead of narrowing it.
     if (x.$and) {
       out.$and = out.$and || [];
       out.$and.push(...x.$and);
       delete x.$and;
     }
-    // Merge $or arrays
-    if (x.$or) {
-      out.$or = out.$or || [];
-      out.$or.push(...x.$or);
-      delete x.$or;
-    }
     for (const k of Object.keys(x)) {
       // If result object has filter field we convert it to $and
-      if (out[k]) {
+      if (Object.prototype.hasOwnProperty.call(out, k)) {
         out.$and = out.$and || [];
         out.$and.push({ [k]: out[k] });
         out.$and.push({ [k]: x[k] });

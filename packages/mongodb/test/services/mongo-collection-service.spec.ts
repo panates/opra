@@ -411,6 +411,24 @@ describeOrSkip('mongodb:MongoCollectionService', () => {
       expect(result[0]._id).toEqual(2);
     });
 
+    it('Should not let an "or" filter widen an $or documentFilter', async () => {
+      // The documentFilter allows rate <= 3 or rate >= 18. A user filter "rate=2 or rate=10"
+      // must narrow that to rate 2; joining the two $or arrays returned rate 10 and every
+      // record the documentFilter allows.
+      const ctx = createContext(app.adapter);
+      const svc = service1.for(ctx, {
+        documentFilter: {
+          $or: [{ rate: { $lte: 3 } }, { rate: { $gte: 18 } }],
+        },
+      });
+      for (let i = 0; i < 2; i++) {
+        const result: any[] = await svc.findMany({
+          filter: 'rate=2 or rate=10',
+        });
+        expect(result.map(x => x.rate)).toEqual([2]);
+      }
+    });
+
     it('Should include exclusive fields', async () => {
       const ctx = createContext(app.adapter);
       const result: any = await service1.for(ctx).findMany({

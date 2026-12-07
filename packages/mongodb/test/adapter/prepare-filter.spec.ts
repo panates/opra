@@ -197,12 +197,56 @@ describe('mongodb:MongoAdapter.prepareFilter', () => {
       expect(out).toStrictEqual({ $and: [{ $eq: 1 }, { $eq: 2 }] });
     });
 
-    it('Should merge $or queries', async () => {
+    it('Should AND two $or queries, not join them into one', async () => {
+      // (a=1 or a=2) and (b=1 or b=2). Joining the two $or arrays gave a=1 or a=2 or b=1 or
+      // b=2, so a user filter could widen a service filter instead of narrowing it.
       const out = MongoAdapter.prepareFilter([
-        { $or: [{ $eq: 1 }] },
-        { $or: [{ $eq: 2 }] },
+        { $or: [{ a: 1 }, { a: 2 }] },
+        { $or: [{ b: 1 }, { b: 2 }] },
       ]);
-      expect(out).toStrictEqual({ $or: [{ $eq: 1 }, { $eq: 2 }] });
+      expect(out).toStrictEqual({
+        $and: [{ $or: [{ a: 1 }, { a: 2 }] }, { $or: [{ b: 1 }, { b: 2 }] }],
+      });
+    });
+
+    it('Should AND an $or filter with a parsed "or" filter', async () => {
+      const out = MongoAdapter.prepareFilter([
+        { $or: [{ tenant: 't1' }, { shared: true }] },
+        'rate=1 or rate=2',
+      ]);
+      expect(out).toStrictEqual({
+        $and: [
+          { $or: [{ tenant: 't1' }, { shared: true }] },
+          { $or: [{ rate: 1 }, { rate: 2 }] },
+        ],
+      });
+    });
+
+    it('Should AND the same field when the first value is falsy', async () => {
+      const out = MongoAdapter.prepareFilter([
+        { deleted: false },
+        { deleted: true },
+      ]);
+      expect(out).toStrictEqual({
+        $and: [{ deleted: false }, { deleted: true }],
+      });
+    });
+
+    it('Should not change the filters it is given', async () => {
+      const serviceFilter = {
+        $or: [{ tenant: 't1' }, { shared: true }],
+        $and: [{ active: true }],
+      };
+      const copy = JSON.parse(JSON.stringify(serviceFilter));
+      const out1 = MongoAdapter.prepareFilter([serviceFilter, 'rate=1']);
+      const out2 = MongoAdapter.prepareFilter([serviceFilter, 'rate=1']);
+      expect(serviceFilter).toStrictEqual(copy);
+      expect(out2).toStrictEqual(out1);
+      expect(out1).toStrictEqual({
+        $and: [{ active: true }],
+        $or: [{ tenant: 't1' }, { shared: true }],
+        rate: 1,
+      });
     });
 
     it('Should same fields into $and - 1', async () => {

@@ -290,6 +290,8 @@ export class SqbEntityService<
     this.resourceName = options?.resourceName;
     this.commonFilter = options?.commonFilter;
     this.interceptor = options?.interceptor;
+    this.scope = options?.scope;
+    this.onError = options?.onError;
   }
 
   /**

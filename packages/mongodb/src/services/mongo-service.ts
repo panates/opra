@@ -304,9 +304,11 @@ export class MongoService<
    * @param options - The options for the service
    */
   constructor(dataType: Type | string, options?: MongoService.Options) {
-    super();
+    super(options);
     this._dataType_ = dataType;
     this.db = options?.db;
+    this.session = options?.session;
+    this.scope = options?.scope;
     this.documentFilter = options?.documentFilter;
     this.interceptor = options?.interceptor;
     if (options?.collectionName) this.collectionName = options?.collectionName;

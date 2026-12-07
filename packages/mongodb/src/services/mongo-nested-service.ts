@@ -473,6 +473,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -539,6 +540,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -598,6 +600,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -693,7 +696,9 @@ export class MongoNestedService<
       options,
     };
     return this._executeCommand(command, async () => {
-      const documentFilter = await this._getDocumentFilter(command);
+      const documentFilter = MongoAdapter.prepareFilter([
+        await this._getDocumentFilter(command),
+      ]);
       const filter = MongoAdapter.prepareFilter([
         documentFilter,
         command.options?.filter,
@@ -743,6 +748,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -806,6 +812,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -859,8 +866,14 @@ export class MongoNestedService<
       options,
     };
     return this._executeCommand(command, async () => {
-      const documentFilter = await this._getDocumentFilter(command);
-      const nestedFilter = await this._getNestedFilter(command);
+      const documentFilter = MongoAdapter.prepareFilter([
+        await this._getDocumentFilter(command),
+        command.options?.documentFilter,
+      ]);
+      const nestedFilter = MongoAdapter.prepareFilter([
+        await this._getNestedFilter(command),
+        command.options?.nestedFilter,
+      ]);
       command.options = {
         ...command.options,
         nestedFilter,
@@ -974,8 +987,14 @@ export class MongoNestedService<
       options,
     };
     return this._executeCommand(command, async () => {
-      const documentFilter = await this._getDocumentFilter(command);
-      const nestedFilter = await this._getNestedFilter(command);
+      const documentFilter = MongoAdapter.prepareFilter([
+        await this._getDocumentFilter(command),
+        command.options?.documentFilter,
+      ]);
+      const nestedFilter = MongoAdapter.prepareFilter([
+        await this._getNestedFilter(command),
+        command.options?.nestedFilter,
+      ]);
       command.options = {
         ...command.options,
         nestedFilter,
@@ -1150,6 +1169,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -1207,6 +1227,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
@@ -1264,6 +1285,7 @@ export class MongoNestedService<
     return this._executeCommand(command, async () => {
       const documentFilter = MongoAdapter.prepareFilter([
         await this._getDocumentFilter(command),
+        command.options?.documentFilter,
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),

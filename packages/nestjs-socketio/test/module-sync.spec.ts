@@ -105,6 +105,8 @@ describe('nestjs-socketio:OpraSocketioModule - sync', () => {
         name: 'blocked',
       });
       expect(rejected.errors?.length).toStrictEqual(1);
+      // The message used to be dropped from the acknowledgement
+      expect(rejected.errors[0].message).toStrictEqual('blocked');
       expect(rejected.payload).toBeUndefined();
     } finally {
       adapter.interceptors.splice(adapter.interceptors.indexOf(interceptor), 1);

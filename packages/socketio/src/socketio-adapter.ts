@@ -237,8 +237,16 @@ export class SocketioAdapter extends PlatformAdapter<SocketioAdapter.Events> {
           if (callback) {
             const error =
               err instanceof OpraException ? err : new OpraException(err);
+            // An Error's message is not an enumerable property, so the
+            // encoder dropped it; send the plain issue object, as HTTP does
+            const issue = error.toJSON();
+            if (!(
+              process.env.NODE_ENV === 'dev' ||
+              process.env.NODE_ENV === 'development'
+            ))
+              delete issue.stack;
             const out = this._operationResultEncoder({
-              errors: [error],
+              errors: [issue],
             });
             callback(out);
           }

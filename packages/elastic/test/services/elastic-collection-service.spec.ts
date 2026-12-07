@@ -368,6 +368,36 @@ describeOrSkip('elastic:ElasticCollectionService', () => {
       expect(original).toEqual(sorted);
     });
 
+    it('Should negate an "and" group as "not both"', async () => {
+      const ctx = createContext(app.adapter);
+      const svc = service.for(ctx);
+      const all: any[] = await svc.findMany({ limit: 1000 });
+      const expected = all
+        .filter(x => !(x.rate <= 10 && x.active === true))
+        .map(x => x.id)
+        .sort((a, b) => a - b);
+      const result: any[] = await svc.findMany({
+        filter: 'not (rate<=10 and active=true)',
+        limit: 1000,
+      });
+      expect(result.map(x => x.id).sort((a, b) => a - b)).toEqual(expected);
+    });
+
+    it('Should negate an "or" group as "neither"', async () => {
+      const ctx = createContext(app.adapter);
+      const svc = service.for(ctx);
+      const all: any[] = await svc.findMany({ limit: 1000 });
+      const expected = all
+        .filter(x => !(x.rate <= 3 || x.rate >= 18))
+        .map(x => x.id)
+        .sort((a, b) => a - b);
+      const result: any[] = await svc.findMany({
+        filter: 'not (rate<=3 or rate>=18)',
+        limit: 1000,
+      });
+      expect(result.map(x => x.id).sort((a, b) => a - b)).toEqual(expected);
+    });
+
     it('Should limit retuning items', async () => {
       const ctx = createContext(app.adapter);
       const result: any = await service.for(ctx).findMany({

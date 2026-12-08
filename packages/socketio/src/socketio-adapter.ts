@@ -330,16 +330,18 @@ export namespace SocketioAdapter {
     connection: [socket: socketio.Socket, _this: SocketioAdapter];
     /** Emitted when a socket connection is closed. */
     close: [socket: socketio.Socket, _this: SocketioAdapter];
+    /** Emitted when a new `SocketioContext` is created, before interceptors run. */
+    'create-context': [context: SocketioContext];
     /** Emitted after the context's `before-execute` event, before the
      *  operation handler is called. */
     'context-before-execute': [context: SocketioContext];
     /** Emitted after the operation handler returns without an error, and
      *  before the client's callback is called. Listeners are called with the
      *  handler's result first and the context second. */
-    'context-after-execute': [context: SocketioContext];
+    'context-after-execute': [responseValue: any, context: SocketioContext];
     /** Emitted when the operation ends, whether it succeeded or failed.
      *  Listeners are called with the context only. */
-    'context-finish': [responseValue: any, context: SocketioContext];
+    'context-finish': [context: SocketioContext];
   }
 }
 

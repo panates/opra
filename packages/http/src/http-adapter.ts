@@ -69,8 +69,8 @@ import { wrapException } from './utils/wrap-exception.js';
  * @typeParam T - The event map of the adapter.
  */
 export abstract class HttpAdapter<
-  T extends HttpAdapter.Events = HttpAdapter.Events,
-> extends PlatformAdapter<EventMap<T>> {
+  T extends HttpAdapter.Events & EventMap<T> = HttpAdapter.Events,
+> extends PlatformAdapter<T> {
   // readonly handler: HttpHandler;
   readonly transform: OpraSchema.Transport = 'http';
   /**

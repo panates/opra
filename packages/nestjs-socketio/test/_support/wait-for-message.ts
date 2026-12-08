@@ -14,7 +14,7 @@ export async function waitForMessage(
       if (_ctx.__oprDef?.name === oprname) {
         if (_ctx.message.messageId === key) {
           adapter.removeListener('error', onError);
-          adapter.removeListener('finish', onMessage);
+          adapter.removeListener('context-finish', onMessage);
           waitList.delete(waitKey);
           resolve(_ctx);
         } else {
@@ -34,10 +34,10 @@ export async function waitForMessage(
     };
     const onError = (e: any) => {
       waitList.delete(waitKey);
-      adapter.removeListener('finish', onMessage);
+      adapter.removeListener('context-finish', onMessage);
       reject(e);
     };
-    adapter.on('finish', onMessage);
+    adapter.on('context-finish', onMessage);
     adapter.once('error', onError);
   });
 }

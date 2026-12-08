@@ -476,15 +476,17 @@ export namespace RabbitmqAdapter {
     /** Emitted for every message received, with the queue it came from,
      *  before it is handled. */
     message: [message: rabbit.AsyncMessage, queue: string];
+    /** Emitted when a new `RabbitmqContext` is created, before interceptors run. */
+    'create-context': [context: RabbitmqContext];
     /** Emitted after the context's `before-execute` event, before the
      *  operation handler is called. */
     'context-before-execute': [context: RabbitmqContext];
     /** Emitted after the operation handler returns without an error, and
      *  before the reply is sent. Listeners are called with the handler's
      *  result first and the context second. */
-    'context-after-execute': [context: RabbitmqContext];
+    'context-after-execute': [responseValue: any, context: RabbitmqContext];
     /** Emitted when the operation ends, whether it succeeded or failed.
      *  Listeners are called with the context only. */
-    'context-finish': [responseValue: any, context: RabbitmqContext];
+    'context-finish': [context: RabbitmqContext];
   }
 }

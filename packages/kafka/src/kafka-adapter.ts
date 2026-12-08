@@ -627,6 +627,8 @@ export namespace KafkaAdapter {
     error: [error: Error, context: KafkaContext | undefined];
     /** Emitted for every message received from Kafka, before it is handled. */
     message: [message: Message];
+    /** Emitted when a new `KafkaContext` is created, before interceptors run. */
+    'create-context': [context: KafkaContext];
     /** Emitted after the context's `before-execute` event, before the
      *  operation handler is called. */
     'context-before-execute': [context: KafkaContext];

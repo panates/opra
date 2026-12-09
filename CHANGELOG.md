@@ -1,6 +1,20 @@
 # Changelog
 
-<!-- rman:documented-up-to 5c1487489632465e63d1d0295a3cffaac235e393 -->
+<!-- rman:documented-up-to f5d285f6f943558eb5a56407e93d601c46429d38 -->
+
+## v1.36.6 (2026-12-09)
+
+### 🐛 Bug Fixes
+
+- **socketio:** emit 'close' when a socket disconnects (9542979)
+
+### 🧹 Chores
+
+- **deps:** Update vulnerable transitive dependencies in the lockfile (fe065bf)
+- **deps:** Update node-events-async to 2.0.1 (2a9a4bb)
+- **deps:** Update @sqb/* to 6.9.1 (e928363)
+
+---
 
 ## v1.36.5 (2026-12-09)
 

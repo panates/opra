@@ -1,6 +1,6 @@
 {
   "name": "@opra/elastic",
-  "version": "1.36.5",
+  "version": "1.36.6",
   "private": true,
   "description": "Opra Elastic Search adapter package",
   "author": "Panates",

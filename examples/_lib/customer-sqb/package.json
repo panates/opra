@@ -7,9 +7,9 @@
   "dependencies": {
     "@opra/common": "workspace:^",
     "@opra/sqb": "workspace:^",
-    "@sqb/builder": "^6.9.0",
-    "@sqb/connect": "^6.9.0",
-    "@sqb/postgres": "^6.9.0",
+    "@sqb/builder": "^6.9.1",
+    "@sqb/connect": "^6.9.1",
+    "@sqb/postgres": "^6.9.1",
     "postgrejs": "^3.18.1",
     "ts-gems": "^4.0.6"
   },

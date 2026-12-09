@@ -1,6 +1,6 @@
 {
   "name": "@opra/nestjs-rabbitmq",
-  "version": "1.36.4",
+  "version": "1.36.5",
   "private": true,
   "description": "Opra NestJS RabbitMQ Module",
   "author": "Panates",

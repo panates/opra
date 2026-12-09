@@ -160,7 +160,8 @@ export class SocketioAdapter extends PlatformAdapter<SocketioAdapter.Events> {
    * @param socket - The Socket.io socket instance.
    */
   protected _initSocket(socket: socketio.Socket) {
-    socket.on('close', () => {
+    /* A server socket emits 'disconnect', never 'close' */
+    socket.on('disconnect', () => {
       this.emit('close', socket, this);
     });
     socket.on('error', error => {
@@ -328,7 +329,7 @@ export namespace SocketioAdapter {
     ];
     /** Emitted when a new socket connection is established. */
     connection: [socket: socketio.Socket, _this: SocketioAdapter];
-    /** Emitted when a socket connection is closed. */
+    /** Emitted when a socket disconnects (its `disconnect` event). */
     close: [socket: socketio.Socket, _this: SocketioAdapter];
     /** Emitted when a new `SocketioContext` is created, before interceptors run. */
     'create-context': [context: SocketioContext];

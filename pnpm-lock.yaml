@@ -293,14 +293,14 @@ importers:
         specifier: workspace:^
         version: link:../../../packages/sqb
       '@sqb/builder':
-        specifier: ^6.9.0
-        version: 6.9.0(supports-color@8.1.1)
+        specifier: ^6.9.1
+        version: 6.9.1(supports-color@8.1.1)
       '@sqb/connect':
-        specifier: ^6.9.0
-        version: 6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
+        specifier: ^6.9.1
+        version: 6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres':
-        specifier: ^6.9.0
-        version: 6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(@sqb/connect@6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1)))(postgrejs@3.18.1)
+        specifier: ^6.9.1
+        version: 6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(@sqb/connect@6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1)))(postgrejs@3.18.1)
       postgrejs:
         specifier: ^3.18.1
         version: 3.18.1
@@ -386,11 +386,11 @@ importers:
         specifier: workspace:^
         version: link:../../packages/sqb
       '@sqb/connect':
-        specifier: ^6.9.0
-        version: 6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
+        specifier: ^6.9.1
+        version: 6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres':
-        specifier: ^6.9.0
-        version: 6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(@sqb/connect@6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1)))(postgrejs@3.18.1)
+        specifier: ^6.9.1
+        version: 6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(@sqb/connect@6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1)))(postgrejs@3.18.1)
       example-customer-sqb:
         specifier: workspace:^
         version: link:../_lib/customer-sqb
@@ -777,8 +777,8 @@ importers:
         specifier: workspace:^
         version: link:../common
       node-events-async:
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.0.1
+        version: 2.0.1
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -896,8 +896,8 @@ importers:
         specifier: ^0.2.9
         version: 0.2.9
       node-events-async:
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.0.1
+        version: 2.0.1
       power-tasks:
         specifier: ^1.14.2
         version: 1.14.2
@@ -1009,8 +1009,8 @@ importers:
         specifier: '>= 1.34.0 <3'
         version: 2.21.0(supports-color@8.1.1)
       node-events-async:
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.0.1
+        version: 2.0.1
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1416,8 +1416,8 @@ importers:
         specifier: ^0.7.3
         version: 0.7.3
       node-events-async:
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.0.1
+        version: 2.0.1
       rabbitmq-client:
         specifier: '>=5.0.0 <6'
         version: 5.2.0
@@ -1462,8 +1462,8 @@ importers:
         specifier: ^0.7.3
         version: 0.7.3
       node-events-async:
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.0.1
+        version: 2.0.1
       socket.io:
         specifier: '>=4.0.0'
         version: 4.8.4(supports-color@8.1.1)
@@ -1515,14 +1515,14 @@ importers:
         specifier: ^10.6.0
         version: 10.6.0
       '@sqb/builder':
-        specifier: ^6.9.0
-        version: 6.9.0(supports-color@8.1.1)
+        specifier: ^6.9.1
+        version: 6.9.1(supports-color@8.1.1)
       '@sqb/connect':
-        specifier: ^6.9.0
-        version: 6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
+        specifier: ^6.9.1
+        version: 6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres':
-        specifier: ^6.9.0
-        version: 6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(@sqb/connect@6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1)))(postgrejs@3.18.1)
+        specifier: ^6.9.1
+        version: 6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(@sqb/connect@6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1)))(postgrejs@3.18.1)
       expect:
         specifier: ^30.5.2
         version: 30.5.2
@@ -2814,8 +2814,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@isaacs/nonrecursive-glob-match@1.0.3':
-    resolution: {integrity: sha512-SI7kyKHq4XXDRozw+r9GlRZkia1ZkFrpLW98r2IC2Bpr8YkFGE3fvjzmxCG0x78A++69HmDNrDvSMYBZmHGpKA==}
+  '@isaacs/nonrecursive-glob-match@1.1.0':
+    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
   '@istanbuljs/schema@0.1.6':
     resolution: {integrity: sha512-+Sg6GCR/wy1oSmQDFq4LQDAhm3ETKnorxN+y5nbLULOR3P0c14f2Wurzj3/xqPXtasLFfHd5iRFQ7AJt4KH2cw==}
@@ -4207,30 +4207,30 @@ packages:
   '@socket.io/component-emitter@3.1.2':
     resolution: {integrity: sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA==}
 
-  '@sqb/builder@6.9.0':
-    resolution: {integrity: sha512-QPYRQzn8F/Pt3LkezNNcAMexdJ8IM+KPPGtQG6mCLha39CUEg2G64p63yiaMzZ+N4xlGCB8VlQYoBD2y//MpbQ==}
+  '@sqb/builder@6.9.1':
+    resolution: {integrity: sha512-BocnkEZTU/xp9igbdxbGT1cbTKwVCU6+xKew+zpJdQkdSJswE/+ifCT+PdQDPCbm3aF6XV1G3pO2YEX7XcgKrQ==}
     engines: {node: '>=22'}
 
-  '@sqb/connect@6.9.0':
-    resolution: {integrity: sha512-yAvFSdChoJlWKpItoB1nefdzIuM/oStpgJqm6rQhv0/utFcCfan890l1CRU20/gr8zQnGcMW18ody8YvQm3qsg==}
+  '@sqb/connect@6.9.1':
+    resolution: {integrity: sha512-mINc9m29zzycUl8Qrq8RmniIUOjOe08okyiB9vtedm+NxBmF2x1+pBZJkvAp5yyvkiEiPh4oVfXqf83tKeLdUA==}
     engines: {node: '>=22'}
     peerDependencies:
-      '@sqb/builder': ^6.9.0
+      '@sqb/builder': ^6.9.1
       reflect-metadata: ^0.2.2
 
-  '@sqb/postgres-dialect@6.9.0':
-    resolution: {integrity: sha512-Sxo/VVDzVv2T4fiJycxHWU0GtYXt1Qub6Nokb1tLI/m5t+VuqFPGUlMb6czaWTTxG8lEtse+yVGzFqbQl3iooQ==}
+  '@sqb/postgres-dialect@6.9.1':
+    resolution: {integrity: sha512-+oxoBKU/3Mmj/YAkHa9cDAd0abQaIaZnCyCSgOz8buO2xxyMgTDMJIU/2y7RwkTe7hNoGrmmm0D/RvePcy1g+A==}
     engines: {node: '>=22'}
     peerDependencies:
-      '@sqb/builder': ^6.9.0
+      '@sqb/builder': ^6.9.1
 
-  '@sqb/postgres@6.9.0':
-    resolution: {integrity: sha512-7S2hZJSZ31ecEvz6Ek68qyU0FjjqMhzyBa5TSe17zvHpO0Vz/ruIv4mrGMkErlCh7C6KXmuXcBiXlPmiVDIboQ==}
+  '@sqb/postgres@6.9.1':
+    resolution: {integrity: sha512-CTF5cBcE8sGgni+2r69TsSNvMCANPV1erSF5qxIT701Zdc+BGgfqmeAJtaWpEuUSdpYGYEiZpDXaPfWHHL9aWw==}
     engines: {node: '>=22'}
     peerDependencies:
-      '@sqb/builder': ^6.9.0
-      '@sqb/connect': ^6.9.0
-      '@sqb/postgres-dialect': ^6.9.0
+      '@sqb/builder': ^6.9.1
+      '@sqb/connect': ^6.9.1
+      '@sqb/postgres-dialect': ^6.9.1
       postgrejs: '>=3.8.0 <4'
 
   '@standard-schema/spec@1.1.0':
@@ -5308,8 +5308,8 @@ packages:
   cross-fetch@4.1.0:
     resolution: {integrity: sha512-uKm5PU+MHTootlWEY+mZ4vvXoCn4fLQxT9dSc1sXVMSFkINTJVN8cAQROpwcKm8bJ/c7rgZVIBWzH5T78sNZZw==}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   crypto-browserify@3.12.1:
@@ -5504,15 +5504,15 @@ packages:
     resolution: {integrity: sha512-Q0sf/OO/QjJIpnVmCAbVrXPVtRIvswiUKn3tIix+o1ZoRNQUUaXozxW+0T6SPWNAU2w2eDSHAEhrZbMeobzg7A==}
     engines: {node: '>=22'}
 
-  engine.io-client@6.6.7:
-    resolution: {integrity: sha512-GyAvmPA7gnRCpDQbYACAy79Lg4ewevrmaPzySZz0OVvgyZc3gEfLLqPTYk8wVBScjOEpM9ZO4KryyFpVItjGEA==}
+  engine.io-client@6.6.8:
+    resolution: {integrity: sha512-DPN6+2uNi3A2cbSR3gqJepLVOnSQmbaJT4USgU+TgGPczEqLQT0i6t05jHrf4TT6rcxABrGp/1As0FyqwIZlGg==}
 
   engine.io-parser@5.2.3:
     resolution: {integrity: sha512-HqD3yTBfnBxIrbnM1DoD6Pcq8NECnh8d4As1Qgh0z5Gg3jRRIqijury0CL3ghu/edArpUYiYqQiDUQBIs4np3Q==}
     engines: {node: '>=10.0.0'}
 
-  engine.io@6.6.11:
-    resolution: {integrity: sha512-z34mGpLoY/82ZbkX1LqGMIaf3wjVMPL6gVC681QDqnmzJ26synI8qAE32P+a7UazmpJZ8UGrFIeAavgRfXzYrg==}
+  engine.io@6.6.13:
+    resolution: {integrity: sha512-KoGsH77uceU1N1dyTEYgHTsEk9aEpwraBlzGtgph/OiCX5v3S27h/uwqKi8K2QLxWNoHDKWE/jW0bWbQrwwSmQ==}
     engines: {node: '>=10.2.0'}
 
   enhanced-resolve@5.26.1:
@@ -5912,13 +5912,13 @@ packages:
     peerDependencies:
       tslib: '2'
 
-  glob@13.0.6:
-    resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
+  glob@13.0.7:
+    resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
     deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-  glob@14.0.3:
-    resolution: {integrity: sha512-A1vjIwC3qpdCso45Iw127gnp7sPhqgY8lUQhDrArIs+GbmfaaVPFuoyy7WyLT9EPZCRZ7j7aLdwUhQmHWesEow==}
+  glob@14.0.9:
+    resolution: {integrity: sha512-b/6Wnp44YaDWEjgsUduPeOq2X/1/ZvhRpSOwKI5+QpCtLKGpCydMXuQDcmiqFOVosTOoI+g7vXwZrmpz9bU9Lw==}
     engines: {node: 18 || 20 || >=22}
 
   globals@17.15.0:
@@ -6574,8 +6574,8 @@ packages:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
 
-  minimatch@11.0.4:
-    resolution: {integrity: sha512-/UJ1dEoVQTjPNDh6SGlUo+ueLMmoHTas4q+8yaAR/5t6nLAIiBDJtoYUh20IYleix7ehiQkgczb84PE3uzHkxg==}
+  minimatch@11.0.12:
+    resolution: {integrity: sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg==}
     engines: {node: 20 || >=22}
 
   minimatch@3.1.5:
@@ -6771,8 +6771,8 @@ packages:
     resolution: {integrity: sha512-z/RTVL3/FIaNqptlkiLx+49vEuoO3lkLeYEWDmWSkDMOo52XVnr7jyd4Zq/bizdkPiqBOOp7/1BrK6MTEYx2nw==}
     engines: {node: '>=20.0'}
 
-  node-events-async@2.0.0:
-    resolution: {integrity: sha512-xg7553WRCZQzZOtUEZ7YUSXX/XNhRzdc0er5MOag9DlpYnw5PQBbuaZGqoNA9povwF6lqM1SB9Fp9CrddLCJwQ==}
+  node-events-async@2.0.1:
+    resolution: {integrity: sha512-dGtAV3FUarae4CWTJpujWV7H3bz1JNTcNlltA7oYTwEZlANvevMA986EzMTxNXSB+kcZoGWB3LUsg8TDwZpSKw==}
     engines: {node: '>=22'}
 
   node-fetch@2.7.0:
@@ -7649,8 +7649,8 @@ packages:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
 
-  socket.io-adapter@2.5.8:
-    resolution: {integrity: sha512-6Oy52pbg+kvdCVvjcN+FnY7BvxZ7cIHNScbvztT/It5d0vbwoJoVZmF2gjJmnV0/4WlXRfG15zc45ySk9Ah8bw==}
+  socket.io-adapter@2.5.9:
+    resolution: {integrity: sha512-SEuWaysGaqPiGApa6nvwVI5u/7k0U6em6XF4A4RbR8GY1kZUbNDAzw6v9HK/cZ0UQFcdayjLjBYxKjaB1/yPQw==}
 
   socket.io-client@4.8.4:
     resolution: {integrity: sha512-7wjKAvVXYOJsbmUgkWbnhPD4bFpkqrUR0++XOjpGFmqDqsqV1CI93VTraeExLxpjxEqrWgFoSRZu1ihjLWfkAA==}
@@ -8174,8 +8174,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.22.1:
-    resolution: {integrity: sha512-oyL6OPYme/CmiFvNuGzeoxCJ4nOrZE2O1FwM9MWM1AsGri6nLXB2pg+lNA8aLeXMSav0J6eIVS1j6vUPzUtK9g==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -9666,7 +9666,7 @@ snapshots:
     optionalDependencies:
       '@types/node': 26.6.11
 
-  '@isaacs/nonrecursive-glob-match@1.0.3': {}
+  '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
   '@istanbuljs/schema@0.1.6': {}
 
@@ -10269,7 +10269,7 @@ snapshots:
   '@npmcli/package-json@8.0.1':
     dependencies:
       '@npmcli/git': 8.0.0
-      glob: 14.0.3
+      glob: 14.0.9
       hosted-git-info: 10.1.1
       json-parse-even-better-errors: 6.0.0
       proc-log: 7.0.0
@@ -10772,7 +10772,7 @@ snapshots:
 
   '@socket.io/component-emitter@3.1.2': {}
 
-  '@sqb/builder@6.9.0(supports-color@8.1.1)':
+  '@sqb/builder@6.9.1(supports-color@8.1.1)':
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
       fast-tokenizer: 1.10.3
@@ -10784,16 +10784,16 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@sqb/connect@6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)':
+  '@sqb/connect@6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)':
     dependencies:
       '@jsopen/objects': 2.3.4
-      '@sqb/builder': 6.9.0(supports-color@8.1.1)
+      '@sqb/builder': 6.9.1(supports-color@8.1.1)
       debug: 4.4.3(supports-color@8.1.1)
       doublylinked: 2.5.6
       fast-tokenizer: 1.10.3
       lightning-pool: 4.15.1
       lodash: 4.18.1
-      node-events-async: 2.0.0
+      node-events-async: 2.0.1
       power-tasks: 1.14.2
       putil-isplainobject: 1.1.5
       putil-merge: 3.13.0
@@ -10805,16 +10805,16 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@sqb/postgres-dialect@6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))':
+  '@sqb/postgres-dialect@6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))':
     dependencies:
-      '@sqb/builder': 6.9.0(supports-color@8.1.1)
+      '@sqb/builder': 6.9.1(supports-color@8.1.1)
       tslib: 2.9.1
 
-  '@sqb/postgres@6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(@sqb/connect@6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1)))(postgrejs@3.18.1)':
+  '@sqb/postgres@6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(@sqb/connect@6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1))(@sqb/postgres-dialect@6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1)))(postgrejs@3.18.1)':
     dependencies:
-      '@sqb/builder': 6.9.0(supports-color@8.1.1)
-      '@sqb/connect': 6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
-      '@sqb/postgres-dialect': 6.9.0(@sqb/builder@6.9.0(supports-color@8.1.1))
+      '@sqb/builder': 6.9.1(supports-color@8.1.1)
+      '@sqb/connect': 6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
+      '@sqb/postgres-dialect': 6.9.1(@sqb/builder@6.9.1(supports-color@8.1.1))
       fast-tokenizer: 1.10.3
       postgrejs: 3.18.1
       putil-promisify: 1.10.1
@@ -11893,7 +11893,7 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -12042,7 +12042,7 @@ snapshots:
     dependencies:
       chalk: 5.6.2
       fs-extra: 11.4.1
-      glob: 13.0.6
+      glob: 13.0.7
       ora: 9.4.1
       tslib: 2.9.1
       typescript: 5.9.3
@@ -12088,7 +12088,7 @@ snapshots:
 
   encodeurl@3.0.1: {}
 
-  engine.io-client@6.6.7(supports-color@8.1.1):
+  engine.io-client@6.6.8(supports-color@8.1.1):
     dependencies:
       '@socket.io/component-emitter': 3.1.2
       debug: 4.4.3(supports-color@8.1.1)
@@ -12102,7 +12102,7 @@ snapshots:
 
   engine.io-parser@5.2.3: {}
 
-  engine.io@6.6.11(supports-color@8.1.1):
+  engine.io@6.6.13(supports-color@8.1.1):
     dependencies:
       '@types/cors': 2.8.19
       '@types/node': 26.6.11
@@ -12112,7 +12112,7 @@ snapshots:
       cors: 2.8.6
       debug: 4.4.3(supports-color@8.1.1)
       engine.io-parser: 5.2.3
-      ws: 8.21.3
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -12267,7 +12267,7 @@ snapshots:
       '@humanwhocodes/retry': 0.4.3
       '@types/estree': 1.0.10
       ajv: 6.15.0
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       debug: 4.4.3(supports-color@8.1.1)
       escape-string-regexp: 4.0.0
       eslint-scope: 9.1.2
@@ -12512,7 +12512,7 @@ snapshots:
 
   foreground-child@3.3.1:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       signal-exit: 4.1.0
 
   form-data@4.0.6:
@@ -12594,15 +12594,15 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  glob@13.0.6:
+  glob@13.0.7:
     dependencies:
       minimatch: 10.2.6
       minipass: 7.1.3
       path-scurry: 2.0.2
 
-  glob@14.0.3:
+  glob@14.0.9:
     dependencies:
-      minimatch: 11.0.4
+      minimatch: 11.0.12
       minipass: 7.1.3
       path-scurry: 3.0.0
 
@@ -13224,9 +13224,9 @@ snapshots:
     dependencies:
       brace-expansion: 5.0.12
 
-  minimatch@11.0.4:
+  minimatch@11.0.12:
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.0.3
+      '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.12
 
   minimatch@3.1.5:
@@ -13260,7 +13260,7 @@ snapshots:
       debug: 4.4.3(supports-color@8.1.1)
       diff: 9.0.0
       find-up-simple: 1.0.1
-      glob: 13.0.6
+      glob: 13.0.7
       is-path-inside: 4.0.0
       is-unicode-supported: 0.1.0
       js-yaml: 5.5.0
@@ -13396,7 +13396,7 @@ snapshots:
       putil-promisify: 1.10.1
       tslib: 2.9.1
 
-  node-events-async@2.0.0:
+  node-events-async@2.0.1:
     dependencies:
       tslib: 2.9.1
 
@@ -13945,7 +13945,7 @@ snapshots:
 
   rimraf@6.1.4:
     dependencies:
-      glob: 14.0.3
+      glob: 14.0.9
       package-json-from-dist: 1.0.1
 
   ripemd160@2.0.3:
@@ -14331,10 +14331,10 @@ snapshots:
 
   smol-toml@1.9.1: {}
 
-  socket.io-adapter@2.5.8(supports-color@8.1.1):
+  socket.io-adapter@2.5.9(supports-color@8.1.1):
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
-      ws: 8.21.3
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -14344,7 +14344,7 @@ snapshots:
     dependencies:
       '@socket.io/component-emitter': 3.1.2
       debug: 4.4.3(supports-color@8.1.1)
-      engine.io-client: 6.6.7(supports-color@8.1.1)
+      engine.io-client: 6.6.8(supports-color@8.1.1)
       socket.io-parser: 4.2.7(supports-color@8.1.1)
     transitivePeerDependencies:
       - bufferutil
@@ -14363,8 +14363,8 @@ snapshots:
       accepts: 1.3.9
       cors: 2.8.6
       debug: 4.4.3(supports-color@8.1.1)
-      engine.io: 6.6.11(supports-color@8.1.1)
-      socket.io-adapter: 2.5.8(supports-color@8.1.1)
+      engine.io: 6.6.13(supports-color@8.1.1)
+      socket.io-adapter: 2.5.9(supports-color@8.1.1)
       socket.io-parser: 4.2.7(supports-color@8.1.1)
     transitivePeerDependencies:
       - bufferutil
@@ -14511,7 +14511,7 @@ snapshots:
   test-exclude@8.0.0:
     dependencies:
       '@istanbuljs/schema': 0.1.6
-      glob: 13.0.6
+      glob: 13.0.7
       minimatch: 10.2.6
 
   thingies@2.6.1(tslib@2.9.1):
@@ -14751,7 +14751,7 @@ snapshots:
       schema-utils: 4.8.2(webpack@5.112.2(@swc/core@1.16.30(@swc/helpers@0.5.24))(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32))
     optionalDependencies:
       webpack: 5.112.2(@swc/core@1.16.30(@swc/helpers@0.5.24))(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)
-      ws: 8.22.1
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -14781,7 +14781,7 @@ snapshots:
       serve-index: 1.9.2(supports-color@8.1.1)
       tinyglobby: 0.2.17
       webpack-dev-middleware: 8.6.0(webpack@5.112.2(@swc/core@1.16.30(@swc/helpers@0.5.24))(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32))
-      ws: 8.22.1
+      ws: 8.23.1
     optionalDependencies:
       webpack: 5.112.2(@swc/core@1.16.30(@swc/helpers@0.5.24))(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)
     transitivePeerDependencies:
@@ -14888,7 +14888,7 @@ snapshots:
 
   ws@8.21.3: {}
 
-  ws@8.22.1: {}
+  ws@8.23.1: {}
 
   wsl-utils@1.0.1:
     dependencies:

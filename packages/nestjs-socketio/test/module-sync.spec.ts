@@ -115,6 +115,26 @@ describe('nestjs-socketio:OpraSocketioModule - sync', () => {
     expect(Game1Service.counters.addPlayer).toStrictEqual(1);
   });
 
+  it('Should emit "close" when a socket disconnects', async () => {
+    // A server socket never emits 'close', only 'disconnecting' and
+    // 'disconnect', so the adapter's 'close' event used to never fire
+    const port = (nestApplication.getHttpServer().address() as any).port;
+    const other = socketiocl.io('ws://localhost:' + port);
+    await new Promise<void>(resolve => other.once('connect', () => resolve()));
+    const closed = new Promise<string | undefined>(resolve => {
+      adapter.once('close', socket => resolve(socket.id));
+    });
+    const id = other.id;
+    other.close();
+    const result = await Promise.race([
+      closed,
+      new Promise<string>(resolve =>
+        setTimeout(() => resolve('timeout'), 1000),
+      ),
+    ]);
+    expect(result).toStrictEqual(id);
+  });
+
   it('Should call DEFAULT scoped api', async () => {
     const payload: Player = {
       id: faker.number.int(),

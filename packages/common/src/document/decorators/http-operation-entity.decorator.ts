@@ -13,9 +13,6 @@ import { type HttpOperationDecorator } from './http-operation.decorator.js';
 
 /* Augmentation **/
 declare module '../http/http-operation.js' {
-  /**
-   * HttpOperationStatic
-   */
   interface HttpOperationStatic {
     Entity: HttpOperationEntity;
   }

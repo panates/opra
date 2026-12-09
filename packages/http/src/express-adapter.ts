@@ -246,7 +246,7 @@ export class ExpressAdapter extends HttpAdapter {
                 .then(() => {
                   if (!_res.headersSent) _next();
                 })
-                .catch((e: unknown) => this.emit('error', e));
+                .catch((e: unknown) => this.emit('error', e as Error));
             },
           );
         }

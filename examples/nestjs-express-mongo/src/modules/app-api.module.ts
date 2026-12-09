@@ -75,8 +75,8 @@ export class AppApiModule {
         );
       }
     });
-    opraAdapter.on('error', context => {
-      if (process.env.NODE_ENV !== 'test') {
+    opraAdapter.on('error', (_error, context) => {
+      if (context && process.env.NODE_ENV !== 'test') {
         const { request, response, errors } = context;
         errors.forEach(error =>
           this.logger.error(`${response.statusCode}|${request.ip}|${error}`),

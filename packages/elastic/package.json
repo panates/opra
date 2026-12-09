@@ -26,7 +26,7 @@
     "@opra/core": "workspace:^"
   },
   "devDependencies": {
-    "@elastic/transport": "^9.6.1",
+    "@elastic/transport": "^9.6.2",
     "@faker-js/faker": "^10.6.0",
     "@opra/http": "workspace:^",
     "expect": "^30.5.2",

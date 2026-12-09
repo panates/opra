@@ -20,7 +20,7 @@
     "@browsery/multipart-stream": "^2.0.1-rev.2",
     "@browsery/type-is": "^2.0.2-rev.2",
     "@jsopen/objects": "^2.3.4",
-    "accepts": "^1.3.8",
+    "accepts": "^1.3.9",
     "multipasta": "^0.2.9",
     "tslib": "^2.9.1",
     "uid": "^2.0.2"

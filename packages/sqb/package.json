@@ -30,11 +30,11 @@
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
-    "@sqb/builder": "^6.8.2",
-    "@sqb/connect": "^6.8.2",
-    "@sqb/postgres": "^6.8.2",
+    "@sqb/builder": "^6.9.0",
+    "@sqb/connect": "^6.9.0",
+    "@sqb/postgres": "^6.9.0",
     "expect": "^30.5.2",
-    "postgrejs": "^3.18.0",
+    "postgrejs": "^3.18.1",
     "sinon": "^22.1.0",
     "ts-gems": "^4.0.6"
   },

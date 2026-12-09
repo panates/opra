@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to f983aa9e5bfefbe3f470949422b9b0884755e4ec -->
+<!-- rman:documented-up-to 5c1487489632465e63d1d0295a3cffaac235e393 -->
+
+## v1.36.5 (2026-12-09)
+
+### 🐛 Bug Fixes
+
+- **deps:** upgrade node-events-async to 2.0.0 (ad6d10e)
+
+### 🧹 Chores
+
+- **deps:** Update @sqb/* to 6.9.0, postgrejs to 3.18.1, accepts to 1.3.9 and @elastic/transport to 9.6.2 (679a348)
+
+---
 
 ## v1.36.4 (2026-12-07)
 

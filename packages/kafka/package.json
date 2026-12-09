@@ -1,6 +1,6 @@
 {
   "name": "@opra/kafka",
-  "version": "1.36.4",
+  "version": "1.36.5",
   "private": true,
   "description": "Opra Kafka adapter",
   "author": "Panates",

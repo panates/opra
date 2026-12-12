@@ -75,7 +75,8 @@ jobs:
         !contains(github.event.head_commit.message, 'no-test')
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # A run takes about 4 minutes; a hung run stops here instead of running for an hour
+    timeout-minutes: 15
 
     services:
       kafka:
@@ -204,6 +205,8 @@ jobs:
 
       - name: Run unit tests
         run: pnpm run citest
+        # The tests take under 2 minutes; a test that keeps the process open stops here
+        timeout-minutes: 8
         env:
           NODE_OPTIONS: "--max_old_space_size=4096"
           KAFKA_BROKER: localhost:9092

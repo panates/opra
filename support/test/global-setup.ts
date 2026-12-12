@@ -7,6 +7,19 @@ import { customersData } from '../../examples/_lib/data/customers-data.js';
 
 const kafkaBrokerHost = process.env.KAFKA_BROKER || 'localhost:9092';
 
+/** Topics the Kafka tests use, created empty before they run. */
+const KAFKA_TEST_TOPICS = [
+  'email-channel-1',
+  'email-channel-2',
+  'sms-channel-1',
+  'sms-channel-2',
+  'feed-cat',
+  'feed-dog',
+  // @opra/kafka-client
+  'kafka-client-mail',
+  'kafka-client-notice-1',
+];
+
 export async function mochaGlobalSetup() {
   if (
     process.env.INIT_ELASTIC === 'true' &&
@@ -31,26 +44,12 @@ export async function mochaGlobalSetup() {
     });
     await admin
       .deleteTopics({
-        topics: [
-          'email-channel-1',
-          'email-channel-2',
-          'sms-channel-1',
-          'sms-channel-2',
-          'feed-cat',
-          'feed-dog',
-        ],
+        topics: KAFKA_TEST_TOPICS,
       })
       .catch(() => {});
     await admin
       .createTopics({
-        topics: [
-          'email-channel-1',
-          'email-channel-2',
-          'sms-channel-1',
-          'sms-channel-2',
-          'feed-cat',
-          'feed-dog',
-        ],
+        topics: KAFKA_TEST_TOPICS,
       })
       .finally(() => admin.close());
   }

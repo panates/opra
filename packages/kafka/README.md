@@ -55,6 +55,8 @@ await adapter.start();
 
 > For NestJS integration use [`@opra/nestjs-kafka`](../nestjs-kafka).
 
+[`@opra/kafka-client`](../kafka-client) publishes messages to the operations of this adapter.
+
 ## Node Compatibility
 
 - node >= 20.x

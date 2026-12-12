@@ -71,8 +71,12 @@ export class MQOperationResponse extends DocumentElement {
    */
   declare readonly owner: MQOperation;
   /**
-   * The channel or channels the response is sent to. When `undefined`, the
-   * response goes to the same channel as the request.
+   * The channel or channels the response is sent to: the adapter sends the
+   * result of every message there, or an error message when the operation
+   * fails. A request that names its own reply address (RPC) gets the response
+   * there instead. When `undefined`, only such a request gets a response. A
+   * pattern (`RegExp`) names no channel to send to, and the adapter refuses to
+   * start with one.
    */
   channel?: string | RegExp | (string | RegExp)[];
   /**

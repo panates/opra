@@ -180,7 +180,7 @@ async function generateOperation(
   }
   if (headersType) typeArgs.push(headersType);
   let optionsType =
-    `${platform.className}.PublishOptions` +
+    `${platform.className}.${isRequest ? platform.requestOptions : 'PublishOptions'}` +
     (typeArgs.length ? `<${typeArgs.join(', ')}>` : '');
   // The client's options take headers as optional; a required header makes them required
   if (headersRequired) optionsType += ' & { headers: object }';

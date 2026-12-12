@@ -35,6 +35,7 @@
     "@swc-node/register": "^1.12.1"
   },
   "devDependencies": {
+    "@opra/kafka": "workspace:^",
     "@opra/kafka-client": "workspace:^",
     "@opra/rabbitmq": "workspace:^",
     "@opra/rabbitmq-client": "workspace:^",

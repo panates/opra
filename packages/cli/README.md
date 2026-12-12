@@ -113,9 +113,8 @@ await api.$mail.sendMail({ to: 'a@b.c' }, { key: 'm1', headers: { priority: 1 } 
   Kafka, `options.key` takes the operation's key type, `string` when it declares none.
 - An operation on a list of channels publishes to the first one; `options.channel` picks another.
 - An operation on a channel pattern (a `RegExp`) takes the channel as its first argument.
-- On RabbitMQ, an operation with a response calls `request()` and resolves with the reply,
-  typed by the response without its write-only fields. On Kafka a response is only described in
-  the method's comment.
+- An operation with a response calls `request()` and resolves with the reply, typed by the
+  response without its write-only fields. On Kafka, `options.timeout` sets how long it waits.
 
 ### Exporting a schema file: `schema:export`
 

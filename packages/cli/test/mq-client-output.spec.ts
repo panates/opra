@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ApiDocument, ApiDocumentFactory } from '@opra/common';
 import { expect } from 'expect';
+import * as kafkaRpc from '../../kafka/test/_support/rpc-api/index.js';
 import * as kafkaApp from '../../kafka-client/test/_support/test-app.js';
 import { createRpcDocument } from '../../rabbitmq/test/_support/rpc-api/index.js';
 import * as rmqApp from '../../rabbitmq-client/test/_support/test-app.js';
@@ -80,22 +81,27 @@ describe('cli:TsGenerator message queue API client output', () => {
     it('Should type the payload, key and headers, a required header making options required', () => {
       const sendMail = method(controller, 'sendMail');
       expect(sendMail).toMatch(
-        /sendMail\(payload: Omit<DTO<Mail>, 'id'>, options: OpraKafkaClient\.PublishOptions<string, \{/,
+        /sendMail\(payload: Omit<DTO<Mail>, 'id'>, options: OpraKafkaClient\.RequestOptions<string, \{/,
       );
       expect(sendMail).toMatch(/\n\s+priority: integer;/);
       // The operation's header overrides the controller's one of the same name
       expect(sendMail).toMatch(/\n\s+'trace-id'\?: number;/);
       expect(sendMail).toMatch(/Headers named by \/\^x-\.\+\$\/i/);
       expect(sendMail).toMatch(/\n\s+\[name: string\]: unknown;/);
+    });
+
+    it('Should call request() for an operation with a response, typed by it', () => {
+      const sendMail = method(controller, 'sendMail');
       expect(sendMail).toMatch(
-        /\}> & \{ headers: object \}\): Promise<OpraKafkaClient\.PublishResult> \{/,
+        /\}> & \{ headers: object \}\): Promise<DTO<Mail>> \{/,
       );
       expect(sendMail).toMatch(
-        /return this\[kClient\]\.publish\('mail-send', payload, options\);/,
+        /return this\[kClient\]\.request\('mail-send', payload, options\);/,
       );
-      // The response is only described
-      expect(controller).toMatch(
-        /The consumer replies with `Mail` on `mail-sent`\./,
+      expect(controller).toMatch(/Waits for the reply of the consumer\./);
+      // An operation without a response publishes
+      expect(method(controller, 'count')).toMatch(
+        /\): Promise<OpraKafkaClient\.PublishResult> \{/,
       );
     });
 
@@ -266,6 +272,54 @@ describe('cli:TsGenerator message queue API client output', () => {
       );
       expect({ ...ctx.content }).toStrictEqual({ to: 'a@b.c', subject });
       expect(ctx.headers).toStrictEqual({ 'trace-id': 't1', priority: 3 });
+    });
+  });
+
+  describe('requests against Kafka', function () {
+    if (process.env.SKIP_KAFKA_TESTS === 'true') return;
+    const tmpDir = path.join(import.meta.dirname, '.tmp-kafka-rpc-client');
+    let adapter: any;
+    let client: any;
+    let api: any;
+
+    before(async function () {
+      this.timeout(60000);
+      const document = await ApiDocumentFactory.createDocument(
+        JSON.parse(
+          JSON.stringify((await kafkaRpc.createRpcDocument()).export()),
+        ),
+      );
+      const { files } = await generate(document);
+      const RpcApi = await importApi(tmpDir, files, 'RpcApi');
+      const { OpraKafkaClient } = await import('@opra/kafka-client');
+      client = new OpraKafkaClient({
+        brokers: [kafkaApp.kafkaBrokerHost],
+        clientId: 'cli-kafka-rpc',
+      });
+      adapter = await kafkaRpc.startRpcAdapter(
+        [kafkaApp.kafkaBrokerHost],
+        (topic, key, value) => client.publish(topic, value, { key }),
+      );
+      api = new RpcApi(client);
+    });
+
+    after(async function () {
+      this.timeout(20000);
+      await client?.close();
+      await adapter?.close(true);
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    });
+
+    it('Should resolve with the reply through the generated client', async function () {
+      this.timeout(30000);
+      expect(await api.$rpc.sendMail({ to: 'a@b.c' })).toStrictEqual({
+        id: '1',
+        to: 'a@b.c',
+      });
+    });
+
+    it('Should reject with the errors the consumer replies with', async () => {
+      await expect(api.$rpc.result('error')).rejects.toThrow('In result');
     });
   });
 

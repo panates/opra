@@ -16,6 +16,8 @@ export interface MQPlatformClient {
   resultType: string;
   /** Whether the client sends requests that wait for a reply, with `request()`. */
   hasRequest: boolean;
+  /** The options type of `request()`, in the client's namespace. */
+  requestOptions: string;
   /** Whether a message has a key. */
   hasKey: boolean;
   /** What the platform calls a channel, such as `topic`. */
@@ -31,7 +33,8 @@ const PLATFORM_CLIENTS: Record<string, MQPlatformClient> = {
     className: 'OpraKafkaClient',
     packageName: '@opra/kafka-client',
     resultType: 'OpraKafkaClient.PublishResult',
-    hasRequest: false,
+    hasRequest: true,
+    requestOptions: 'RequestOptions',
     hasKey: true,
     channelWord: 'topic',
     example: "new OpraKafkaClient({ brokers: ['localhost:9092'] })",
@@ -42,6 +45,7 @@ const PLATFORM_CLIENTS: Record<string, MQPlatformClient> = {
     packageName: '@opra/rabbitmq-client',
     resultType: 'void',
     hasRequest: true,
+    requestOptions: 'PublishOptions',
     hasKey: false,
     channelWord: 'queue',
     example: "new OpraRMQClient({ url: 'amqp://localhost' })",

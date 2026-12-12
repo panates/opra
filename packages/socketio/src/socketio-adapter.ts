@@ -226,11 +226,22 @@ export class SocketioAdapter extends PlatformAdapter<SocketioAdapter.Events> {
 
             if (callback) {
               let out: any;
-              if (reg.encoder) out = reg.encoder(resp);
-              if (!(resp instanceof OperationResult))
+              if (resp instanceof OperationResult) {
+                /* The result goes as an OperationResult, its payload as the response type. It
+                 * went through the response type's encoder whole, or with no response type as
+                 * undefined. */
                 out = this._operationResultEncoder({
-                  payload: out,
+                  ...resp,
+                  payload:
+                    reg.encoder && resp.payload !== undefined
+                      ? reg.encoder(resp.payload)
+                      : resp.payload,
                 });
+              } else {
+                out = this._operationResultEncoder({
+                  payload: reg.encoder ? reg.encoder(resp) : undefined,
+                });
+              }
               callback(out);
             }
           });

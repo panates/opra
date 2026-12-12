@@ -21,7 +21,7 @@ Client of OPRA message queue APIs served with @opra/kafka
 
 Client of message queue APIs served with [`@opra/kafka`](../kafka) for the
 [OPRA](https://oprajs.com) framework: it publishes messages to the topics the API's operations
-consume.
+consume, and sends requests that wait for the operation's reply.
 
 ## Installation
 
@@ -49,6 +49,8 @@ const result = await client.publish(
 );
 console.log(result.offsets);
 
+const reply = await client.request('mail-lookup', { id: 1 }, { timeout: 10_000 });
+
 await client.close();
 ```
 
@@ -60,7 +62,16 @@ await client.close();
 - To share a producer, pass it as `instance`; it must use `stringSerializers`, and `close()`
   leaves it open.
 - Interceptors (`(req, next) => Promise`) wrap each publish, the first one outermost. They can
-  change `req.channel`, `req.payload`, `req.key` or `req.headers`.
+  change `req.channel`, `req.payload`, `req.key` or `req.headers`. `req.rpc` is `true` for a
+  request.
+- `request(channel, payload, options)` sends a request and resolves with the operation's reply:
+  its result, or `undefined` when it returns nothing. An error reply rejects with a
+  `ClientError` whose `issues` hold the errors; so does a reply that does not come within
+  `options.timeout` (`rpc.timeout`, 30 s by default).
+- The adapter writes replies to `<clientId>.replies` (`rpc.replyTopic`). Each client reads it
+  with a consumer group of its own and takes only the replies to its own requests, so the
+  instances of an application can share the topic. The first request waits until that consumer
+  reads. Requests need `brokers`, also when a producer is given as `instance`.
 
 ## Node Compatibility
 

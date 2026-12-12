@@ -100,4 +100,33 @@ describe('common:ApiDocument', () => {
       'Profile',
     ]);
   });
+
+  it('Should resolve a type of a referenced document with a one-letter namespace', async () => {
+    const { ApiDocumentFactory } = await import('@opra/common');
+    const schema: any = {
+      spec: OpraSchema.SpecVersion,
+      references: {
+        m: {
+          spec: OpraSchema.SpecVersion,
+          types: {
+            Address: {
+              kind: 'ComplexType',
+              fields: { city: { type: 'string' } },
+            },
+          },
+        },
+      },
+      types: {
+        Customer: {
+          kind: 'ComplexType',
+          fields: { address: { type: 'm:Address' } },
+        },
+      },
+    };
+    const x = await ApiDocumentFactory.createDocument(schema);
+    expect(x.node.getComplexType('m:Address')).toBeDefined();
+    expect(
+      x.node.getComplexType('Customer').getField('address').type.name,
+    ).toStrictEqual('Address');
+  });
 });

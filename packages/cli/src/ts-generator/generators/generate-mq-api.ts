@@ -45,7 +45,7 @@ const PLATFORM_CLIENTS: Record<string, MQPlatformClient> = {
     packageName: '@opra/rabbitmq-client',
     resultType: 'void',
     hasRequest: true,
-    requestOptions: 'PublishOptions',
+    requestOptions: 'RequestOptions',
     hasKey: false,
     channelWord: 'queue',
     example: "new OpraRMQClient({ url: 'amqp://localhost' })",

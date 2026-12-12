@@ -76,7 +76,8 @@ export class OpraRMQClient {
   protected _rpc?: RPCClient;
 
   /**
-   * @param options - Options. With none, the client connects to `amqp://localhost`.
+   * @param options - Options. With none, the client connects to
+   *   `amqp://guest:guest@localhost:5672`.
    */
   constructor(options?: OpraRMQClient.Options) {
     if (options?.instance) {
@@ -122,7 +123,8 @@ export class OpraRMQClient {
    *
    * @param channel - The queue the operation consumes.
    * @param payload - The payload. A string or `Buffer` is sent as it is, anything else as JSON.
-   * @param options - The headers, exchange and other fields of the message.
+   * @param options - The headers, exchange and other fields of the message. The client sets the
+   *   correlation id and the expiration itself; how long it waits is `rpc.timeout` of the client.
    * @returns The payload of the reply: an object for JSON, a string for text, `undefined` for an
    *   empty reply.
    * @throws {@link ClientError} when the operation replies with errors, with them as `issues`;
@@ -131,7 +133,7 @@ export class OpraRMQClient {
   async request<T = any>(
     channel: string,
     payload: any,
-    options?: OpraRMQClient.PublishOptions,
+    options?: OpraRMQClient.RequestOptions,
   ): Promise<T> {
     const req: RMQPublishRequest = { ...options, channel, payload, rpc: true };
     return runInterceptorChain(this.interceptors, req, r => this._send(r));
@@ -196,7 +198,7 @@ export class OpraRMQClient {
       }
       return;
     }
-    // The RPC client sets replyTo and correlationId itself, and allows no expiration
+    // The RPC client sets replyTo, correlationId and expiration (its timeout) itself
     const rpcEnvelope = { ...envelope };
     delete rpcEnvelope.replyTo;
     delete rpcEnvelope.correlationId;
@@ -211,7 +213,8 @@ export class OpraRMQClient {
         e,
       );
     }
-    if (reply.headers?.[ERROR_HEADER]) {
+    const error = reply.headers?.[ERROR_HEADER];
+    if (error === true || error === 'true') {
       const errors: any[] = Array.isArray(reply.body?.errors)
         ? reply.body.errors
         : [];
@@ -280,4 +283,12 @@ export namespace OpraRMQClient {
     /** The content type, instead of the one the payload gives. */
     contentType?: string;
   }
+
+  /**
+   * The options of `request()`: those of `publish()` without `correlationId` and `expiration`,
+   * which the RPC client sets itself (the expiration to its `timeout`).
+   */
+  export type RequestOptions<
+    THeaders extends Record<string, any> = Record<string, any>,
+  > = Omit<PublishOptions<THeaders>, 'correlationId' | 'expiration'>;
 }

@@ -21,7 +21,7 @@ Client of OPRA message queue APIs served with @opra/rabbitmq
 
 Client of message queue APIs served with [`@opra/rabbitmq`](../rabbitmq) for the
 [OPRA](https://oprajs.com) framework: it publishes messages to the queues the API's operations
-consume.
+consume, and sends requests that wait for the operation's reply.
 
 ## Installation
 
@@ -50,17 +50,22 @@ await client.close();
 ```
 
 - `request(channel, payload, options)` sends a request and resolves with the operation's
-  reply: an object for JSON, a string for text, `undefined` for an empty reply. An error reply
+  reply: an object for JSON, a string for text, `undefined` for an empty reply (an operation
+  that returns nothing or declares no response). An error reply (the `opra-error: true` header)
   rejects with a `ClientError` whose `issues` hold the errors. No reply within `rpc.timeout`
-  (30 000 ms by default) rejects with a `ClientError` too.
+  (30 000 ms by default) rejects with a `ClientError` too. The timeout is set per client, not
+  per request; the client sets the correlation id and the expiration of a request itself.
 - A message goes through the default exchange to the queue named by the channel. Give
   `exchange`, and `routingKey` when it differs from the channel, to publish to an exchange.
-- With `confirm` (the default) `publish()` resolves when the broker has the message.
+- With `confirm` (the default) the broker confirms each message: `publish()` resolves, and a
+  request is sent, once the broker has it.
 - A string or `Buffer` payload is sent as it is, anything else as JSON. In headers,
   `undefined` values are left out and a `Date` is sent as ISO text.
 - An error rejects with a `ClientError` of `@opra/client`, the error as `cause`.
 - To share a connection of `rabbitmq-client`, pass it as `instance`; `close()` leaves it open.
-- Interceptors (`(req, next) => Promise`) wrap each publish, the first one outermost.
+- Interceptors wrap each publish and each request, the first one outermost: a function
+  `(req, next) => Promise` or an object with `intercept(req, next)`. `req.rpc` is `true` for a
+  request.
 
 ## Node Compatibility
 

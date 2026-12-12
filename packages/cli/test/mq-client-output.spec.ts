@@ -148,7 +148,11 @@ describe('cli:TsGenerator message queue API client output', () => {
         /npm install @opra\/client @opra\/common ts-gems @opra\/rabbitmq-client/,
       );
       expect(method(controller, 'sendMail')).toMatch(
-        /sendMail\(payload: Omit<DTO<Mail>, 'id'>, options: OpraRMQClient\.PublishOptions<\{/,
+        /sendMail\(payload: Omit<DTO<Mail>, 'id'>, options: OpraRMQClient\.RequestOptions<\{/,
+      );
+      // A request has no correlation id or expiration of its own; a publish does
+      expect(method(controller, 'notice')).toMatch(
+        /options\?: OpraRMQClient\.PublishOptions/,
       );
       expect(method(controller, 'notice')).toMatch(
         /\}> & \{ channel\?: 'notice-a' \| 'notice-b' \}\): Promise<void> \{/,

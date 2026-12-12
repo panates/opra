@@ -122,6 +122,24 @@ describe('http:MultipartReader', () => {
     await reader.purge();
   });
 
+  it('Should getAll() return each part once after getNext()', async () => {
+    const req = await makeRequest(
+      ['a', 'b', 'c'].map(name => ({
+        headers: {
+          'Content-Disposition': `form-data; name="${name}"`,
+          'Content-Type': 'text/plain',
+        },
+        body: name + '-value',
+      })),
+    );
+    const reader = new MultipartReader(req as any);
+    const first = await reader.getNext();
+    expect(first!.field).toBe('a');
+    const parts = await reader.getAll();
+    expect(parts.map(p => p.field)).toStrictEqual(['a', 'b', 'c']);
+    await reader.purge();
+  });
+
   it('Should expose custom part headers (e.g. Request-Id)', async () => {
     const req = await makeRequest([
       {

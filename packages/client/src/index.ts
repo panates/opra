@@ -12,3 +12,4 @@ export * from './http-utils.js';
 export * from './interfaces/http-event.js';
 export * from './interfaces/http-handler.js';
 export * from './interfaces/http-interceptor.js';
+export * from './query-value.js';

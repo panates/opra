@@ -63,6 +63,23 @@ export class RpcController {
     RpcController.calls.add('nothing:' + ctx.key);
   }
 
+  /** Responds on two channels, with a required response header. */
+  @(MQOperation('string', { channel: 'kafka-rpc-notify', keyType: 'string' })
+    .Response(RpcMailResult, {
+      channel: ['kafka-rpc-notified-1', 'kafka-rpc-notified-2'],
+      keyType: 'string',
+    })
+    .Header('trace-id', { type: 'string', required: true }))
+  notify(ctx: KafkaContext) {
+    RpcController.calls.add('notify:' + ctx.key);
+    if (ctx.payload === 'fail')
+      throw new NotFoundError({ message: 'No notice' });
+    if (ctx.payload !== 'no-header')
+      ctx.responseHeaders['trace-id'] = 't-' + ctx.key;
+    if (ctx.payload === 'custom-key') ctx.responseKey = 'custom';
+    return { id: '3', to: ctx.payload, secret: 's' };
+  }
+
   /** Declares no response, so it does not reply even to a request. */
   @MQOperation('string', { channel: 'kafka-rpc-watch', keyType: 'string' })
   watch(ctx: KafkaContext) {
@@ -90,7 +107,11 @@ export const rpcTopics: Record<string, string> = {
   nothing: 'kafka-rpc-void',
   result: 'kafka-rpc-result',
   watch: 'kafka-rpc-watch',
+  notify: 'kafka-rpc-notify',
 };
+
+/** The response channels of `notify`. */
+export const notifiedTopics = ['kafka-rpc-notified-1', 'kafka-rpc-notified-2'];
 
 export async function createRpcDocument() {
   return ApiDocumentFactory.createDocument({

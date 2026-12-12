@@ -1,4 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import {
+  ApiDocumentFactory,
+  MQController,
+  MQOperation,
+  OpraSchema,
+} from '@opra/common';
 import { KafkaAdapter } from '@opra/kafka';
 import {
   Consumer,
@@ -8,7 +14,11 @@ import {
   stringSerializers,
 } from '@platformatic/kafka';
 import { expect } from 'expect';
-import { RpcController, startRpcAdapter } from './_support/rpc-api/index.js';
+import {
+  notifiedTopics,
+  RpcController,
+  startRpcAdapter,
+} from './_support/rpc-api/index.js';
 
 const kafkaBrokerHost = process.env.KAFKA_BROKER || 'localhost:9092';
 const describeOrSkip =
@@ -64,7 +74,7 @@ describeOrSkip('kafka:KafkaAdapter:rpc', () => {
       autocreateTopics: true,
     });
     const stream = await replyConsumer.consume({
-      topics: [REPLY_TOPIC],
+      topics: [REPLY_TOPIC, ...notifiedTopics],
       mode: 'latest',
       autocommit: false,
     });
@@ -165,5 +175,111 @@ describeOrSkip('kafka:KafkaAdapter:rpc', () => {
     expect(JSON.parse(failed.value).errors[0].message).toStrictEqual(
       'In result',
     );
+  });
+
+  describe('response channels', () => {
+    /** Sends a message to `notify` and resolves with what it wrote to its channels. */
+    const notify = async (value: string, key = 'n-' + randomUUID()) => {
+      await send('kafka-rpc-notify', key, value);
+      for (let i = 0; i < 100; i++) {
+        const sent = replies.filter(
+          m =>
+            notifiedTopics.includes(m.topic) &&
+            (m.key === key || m.key === 'custom') &&
+            (m.key === key || m.headers.get('trace-id') === 't-' + key),
+        );
+        if (sent.length >= 2) return { key, sent };
+        await new Promise(r => setTimeout(r, 100));
+      }
+      throw new Error('Nothing written to the response channels');
+    };
+
+    it('Should write the result to every response channel, with its key and headers', async () => {
+      const { key, sent } = await notify('a@b.c');
+      expect(sent.map(m => m.topic).sort()).toStrictEqual(notifiedTopics);
+      for (const m of sent) {
+        expect(m.key).toStrictEqual(key);
+        expect(m.headers.get('trace-id')).toStrictEqual('t-' + key);
+        expect(m.headers.get(KafkaAdapter.ErrorHeader)).toBeUndefined();
+        // The write-only field is left out
+        expect(JSON.parse(m.value)).toStrictEqual({ id: '3', to: 'a@b.c' });
+      }
+    });
+
+    it('Should take the key the handler gives', async () => {
+      const { sent } = await notify('custom-key');
+      expect(sent.map(m => m.key)).toStrictEqual(['custom', 'custom']);
+    });
+
+    it('Should write an error message when the handler throws', async () => {
+      const { sent } = await notify('fail');
+      for (const m of sent) {
+        expect(m.headers.get(KafkaAdapter.ErrorHeader)).toStrictEqual('true');
+        expect(JSON.parse(m.value).errors[0].message).toStrictEqual(
+          'No notice',
+        );
+      }
+    });
+
+    it('Should write an error message when a required response header is missing', async () => {
+      const { sent } = await notify('no-header');
+      for (const m of sent) {
+        expect(m.headers.get(KafkaAdapter.ErrorHeader)).toStrictEqual('true');
+        expect(JSON.parse(m.value).errors[0].message).toMatch(
+          /needs the header "trace-id"/,
+        );
+      }
+    });
+
+    it('Should reply only to the requester of a request', async () => {
+      const count = replies.filter(m =>
+        notifiedTopics.includes(m.topic),
+      ).length;
+      const reply = await request('kafka-rpc-notify', 'rpc');
+      expect(reply.topic).toStrictEqual(REPLY_TOPIC);
+      expect(JSON.parse(reply.value)).toStrictEqual({ id: '3', to: 'rpc' });
+      await new Promise(r => setTimeout(r, 500));
+      expect(
+        replies.filter(m => notifiedTopics.includes(m.topic)).length,
+      ).toStrictEqual(count);
+    });
+
+    it('Should not start with a response channel pattern', async () => {
+      @MQController()
+      class PatternController {
+        @(MQOperation('string', { channel: 'kafka-rpc-pattern' }).Response(
+          'string',
+          { channel: /^kafka-rpc-out-.+$/ },
+        ))
+        out() {
+          return 'x';
+        }
+      }
+      const document = await ApiDocumentFactory.createDocument({
+        spec: OpraSchema.SpecVersion,
+        info: { title: 'PatternApi', version: '1' },
+        api: {
+          transport: 'mq',
+          platform: KafkaAdapter.PlatformName,
+          name: 'PatternApi',
+          controllers: [PatternController],
+        },
+      });
+      const patternAdapter = new KafkaAdapter(document, {
+        client: {
+          bootstrapBrokers: [kafkaBrokerHost],
+          clientId: 'kafka-rpc-test',
+          autocreateTopics: true,
+        },
+        logger: { log() {}, error() {} } as any,
+      });
+      try {
+        await expect(patternAdapter.start()).rejects.toThrow(
+          /needs named topics/,
+        );
+      } finally {
+        await patternAdapter.close(true);
+      }
+    });
   });
 });

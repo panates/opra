@@ -41,10 +41,35 @@ export type OperationArguments = {
   subscribe: ConsumeOptions<any, any, any, any>;
 }>;
 
-/** Where the reply to a request goes. */
-interface ReplyTarget {
-  topic: string;
+/** Where a response goes. */
+interface ResponseTarget {
+  /** The reply topic of a request, or the response channels. */
+  topics: string[];
+  /** Whether it replies to a request, which reads the value as JSON. */
+  rpc: boolean;
+  /** The correlation id of the request. */
   correlationId?: string;
+  /** The key, for a response channel the key of the message. */
+  key?: string;
+}
+
+/** How an operation responds. */
+interface Responder {
+  operation: MQOperation;
+  encode?: Validator;
+  encodeKey?: Validator;
+  encodeHeaders: Map<string, Validator>;
+  requiredHeaders: string[];
+  targetOf(message: KafkaAdapter.Message): ResponseTarget | undefined;
+}
+
+/** Writes a value as the string `@opra/kafka-client` writes and the adapter decodes. */
+function toText(value: any): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === 'string') return value;
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === 'bigint') return String(value);
+  return JSON.stringify(value);
 }
 
 interface HandlerArguments {
@@ -414,11 +439,7 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
       scope: this.scope,
       ignoreReadonlyFields: true,
     });
-    /* A reply goes as the response type, without its write-only fields */
-    const encodeResponse = operation.response?.type?.generateCodec('encode', {
-      scope: this.scope,
-      ignoreWriteonlyFields: true,
-    });
+    const responder = this._createResponder(operation);
     operation.headers.forEach(header => {
       let decode = this[kAssetCache].get<Validator>(header, 'decode');
       if (!decode) {
@@ -435,17 +456,7 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
       let key: any;
       let payload: any;
       const headers: any = {};
-      /* A request that asks for a reply names the topic to write it to. Every consumer group
-       * of a topic reads the request, so only an operation that declares a response replies */
-      const replyTo = operation.response
-        ? message.headers?.get(KafkaAdapter.ReplyToHeader)
-        : undefined;
-      const correlationId = message.headers?.get(
-        KafkaAdapter.CorrelationIdHeader,
-      );
-      const replyTarget: ReplyTarget | undefined = replyTo
-        ? { topic: replyTo, correlationId }
-        : undefined;
+      const target = responder?.targetOf(message);
       try {
         /* Parse and decode `key` */
         if (message.key) {
@@ -473,7 +484,7 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
         }
       } catch (e) {
         this._emitError(e);
-        if (replyTarget) await this._replyError(replyTarget, e);
+        if (target) await this._sendErrorResponse(target, e);
         return;
       }
       /* Create context */
@@ -502,12 +513,12 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
           const result = await operationHandler.call(instance, context);
           await context.emitAsyncSafe('after-execute', context);
           await this.emitAsyncSafe('context-after-execute', context);
-          if (replyTarget)
-            await this._replyResult(replyTarget, result, encodeResponse);
+          if (target)
+            await this._sendResponse(target, responder!, result, context);
         });
       } catch (e: any) {
         this._emitError(e, context);
-        if (replyTarget) await this._replyError(replyTarget, e);
+        if (target) await this._sendErrorResponse(target, e);
       } finally {
         await context.emitAsyncSafe('finish', context);
         await this.emitAsyncSafe('context-finish', context);
@@ -516,40 +527,145 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
   }
 
   /**
-   * Writes the result of a handler as the reply to a request: the payload encoded as the
-   * response type, a message without a value for `undefined`, or an error reply for an
-   * `OperationResult` with errors. The value is always JSON, since Kafka messages carry no
-   * content type.
+   * Prepares how an operation responds, or returns `undefined` for an operation without a
+   * response: the encoders of its response and the topics it sends to.
    *
-   * @param target - The reply topic and the correlation id of the request.
-   * @param result - The value the handler returned.
-   * @param encode - The encoder of the response type, if the operation has one.
+   * @param operation - The operation.
+   * @throws {@link TypeError} when the response channel is a pattern, which names no topic to
+   * send to.
    */
-  protected async _replyResult(
-    target: ReplyTarget,
-    result: any,
-    encode?: Validator,
-  ) {
-    let payload = result;
-    if (result instanceof OperationResult) {
-      if (result.errors?.length) return this._replyError(target, result.errors);
-      payload = result.payload;
+  protected _createResponder(operation: MQOperation): Responder | undefined {
+    const response = operation.response;
+    if (!response) return;
+    const channels = response.channel
+      ? Array.isArray(response.channel)
+        ? response.channel
+        : [response.channel]
+      : [];
+    if (channels.some(c => c instanceof RegExp)) {
+      throw new TypeError(
+        `The response of "${operation.name}" goes to a pattern (${channels.join(', ')}); ` +
+          'a response needs named topics to be sent to',
+      );
     }
-    if (payload !== undefined && encode) payload = encode(payload);
-    await this._sendReply(
-      target,
-      payload === undefined ? undefined : JSON.stringify(payload),
-    );
+    const topics = channels.map(String);
+    const encodeHeaders = new Map<string, Validator>();
+    for (const h of response.headers) {
+      if (typeof h.name !== 'string') continue;
+      encodeHeaders.set(
+        h.name,
+        h.generateCodec('encode', {
+          scope: this.scope,
+          ignoreWriteonlyFields: true,
+        }),
+      );
+    }
+    return {
+      operation,
+      /* A response goes as the response type, without its write-only fields */
+      encode: response.type?.generateCodec('encode', {
+        scope: this.scope,
+        ignoreWriteonlyFields: true,
+      }),
+      encodeKey: response.keyType?.generateCodec('encode', {
+        scope: this.scope,
+        ignoreWriteonlyFields: true,
+      }),
+      encodeHeaders,
+      requiredHeaders: response.headers
+        .filter(h => h.required && typeof h.name === 'string')
+        .map(h => String(h.name)),
+      targetOf: (message: KafkaAdapter.Message) => {
+        /* A request that names its reply topic (RPC) gets the response there; every other
+         * message gets it on the response channels */
+        const replyTo = message.headers?.get(KafkaAdapter.ReplyToHeader);
+        if (replyTo) {
+          return {
+            topics: [replyTo],
+            rpc: true,
+            correlationId: message.headers?.get(
+              KafkaAdapter.CorrelationIdHeader,
+            ),
+          };
+        }
+        if (topics.length)
+          return { topics, rpc: false, key: message.key ?? undefined };
+      },
+    };
   }
 
   /**
-   * Writes errors as the reply to a request: the `opra-error` header and an `{ errors }`
-   * value. Stacks are left out unless `NODE_ENV` is `dev` or `development`.
+   * Sends the result of a handler as the response: the payload encoded as the response type,
+   * a message without a value for `undefined`, or an error response for an `OperationResult`
+   * with errors. The handler gives the key and headers in `context.responseKey` and
+   * `context.responseHeaders`.
    *
-   * @param target - The reply topic and the correlation id of the request.
+   * A reply to a request (RPC) is always JSON, since Kafka messages carry no content type. A
+   * message to a response channel is written as `publish()` of `@opra/kafka-client` writes
+   * one: a string as it is, anything else as JSON.
+   *
+   * @param target - Where the response goes.
+   * @param responder - The encoders of the response.
+   * @param result - The value the handler returned.
+   * @param context - The context of the message.
+   */
+  protected async _sendResponse(
+    target: ResponseTarget,
+    responder: Responder,
+    result: any,
+    context: KafkaContext,
+  ) {
+    let payload = result;
+    if (result instanceof OperationResult) {
+      if (result.errors?.length)
+        return this._sendErrorResponse(target, result.errors);
+      payload = result.payload;
+    }
+    let key: string | undefined;
+    const headers: Record<string, string> = {};
+    try {
+      if (payload !== undefined && responder.encode)
+        payload = responder.encode(payload);
+      if (context.responseKey !== undefined) {
+        key = toText(
+          responder.encodeKey
+            ? responder.encodeKey(context.responseKey)
+            : context.responseKey,
+        );
+      }
+      for (const [k, v] of Object.entries(context.responseHeaders)) {
+        if (v === undefined) continue;
+        const encode = responder.encodeHeaders.get(k);
+        headers[k] = toText(encode ? encode(v) : v)!;
+      }
+      const missing = responder.requiredHeaders.filter(h => !(h in headers));
+      if (missing.length) {
+        throw new TypeError(
+          `The response of "${responder.operation.name}" needs the header` +
+            `${missing.length > 1 ? 's' : ''} ${missing.map(h => `"${h}"`).join(', ')}`,
+        );
+      }
+    } catch (e) {
+      this._emitError(e, context);
+      return this._sendErrorResponse(target, e);
+    }
+    const value =
+      payload === undefined
+        ? undefined
+        : target.rpc
+          ? JSON.stringify(payload)
+          : toText(payload);
+    await this._sendMessages(target, value, headers, key ?? target.key);
+  }
+
+  /**
+   * Sends errors as the response: the `opra-error` header and an `{ errors }` value. Stacks
+   * are left out unless `NODE_ENV` is `dev` or `development`.
+   *
+   * @param target - Where the response goes.
    * @param error - The error, or the errors, to send.
    */
-  protected async _replyError(target: ReplyTarget, error: any) {
+  protected async _sendErrorResponse(target: ResponseTarget, error: any) {
     const errors = this._wrapExceptions(Array.isArray(error) ? error : [error]);
     const dev =
       process.env.NODE_ENV === 'dev' || process.env.NODE_ENV === 'development';
@@ -560,19 +676,23 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
       return issue;
     });
     const body = this._getResultEncoder()({ errors: issues });
-    await this._sendReply(target, JSON.stringify(body), {
-      [KafkaAdapter.ErrorHeader]: 'true',
-    });
+    await this._sendMessages(
+      target,
+      JSON.stringify(body),
+      { [KafkaAdapter.ErrorHeader]: 'true' },
+      target.key,
+    );
   }
 
   /**
-   * Writes a reply message with the reply producer. A failure is reported as an error
-   * event, not thrown: the request has been handled.
+   * Writes a response message to every topic of the target with the response producer. A
+   * failure is reported as an error event, not thrown: the message has been handled.
    */
-  protected async _sendReply(
-    target: ReplyTarget,
+  protected async _sendMessages(
+    target: ResponseTarget,
     value: string | undefined,
-    headers?: Record<string, string>,
+    headers: Record<string, string>,
+    key?: string,
   ) {
     try {
       if (!this._producer) {
@@ -582,19 +702,19 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
           serializers: stringSerializers,
         });
       }
+      const allHeaders = {
+        ...headers,
+        ...(target.correlationId !== undefined && {
+          [KafkaAdapter.CorrelationIdHeader]: target.correlationId,
+        }),
+      };
       await this._producer.send({
-        messages: [
-          {
-            topic: target.topic,
-            value,
-            headers: {
-              ...headers,
-              ...(target.correlationId !== undefined && {
-                [KafkaAdapter.CorrelationIdHeader]: target.correlationId,
-              }),
-            },
-          },
-        ],
+        messages: target.topics.map(topic => ({
+          topic,
+          key,
+          value,
+          headers: allHeaders,
+        })),
       });
     } catch (e) {
       this._emitError(e);

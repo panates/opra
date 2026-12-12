@@ -18,6 +18,16 @@ export class KafkaContext extends ExecutionContext<KafkaContext.Events> {
   readonly partition: number;
   readonly headers: Record<string, any>;
   readonly rawMessage: KafkaAdapter.Message;
+  /**
+   * The headers of the response message, encoded with the response's header types. The
+   * handler sets them; a `required` response header must be set.
+   */
+  responseHeaders: Record<string, any> = {};
+  /**
+   * The key of the response message, encoded with the response's key type. A message to a
+   * response channel takes the key of the request when this is not set.
+   */
+  responseKey?: any;
 
   /**
    * Initializes a new instance of the KafkaContext.

@@ -57,24 +57,31 @@ await adapter.start();
 
 [`@opra/kafka-client`](../kafka-client) publishes messages to the operations of this adapter.
 
-## Replies
+## Responses
 
-A message with the `opra-reply-to` header, such as one sent by `request()` of
-[`@opra/kafka-client`](../kafka-client), gets a reply on the topic the header names when its
-operation declares a response. The reply carries the request's `opra-correlation-id` header,
-and its value is JSON:
+An operation that declares a response always sends it, or an error:
 
-- The handler's result, encoded as the operation's response type without its write-only fields.
-  `undefined` gives a message without a value. For an `OperationResult`, its `payload`.
-- When the handler throws, the payload can not be decoded or an `OperationResult` has errors,
-  an error reply: the `opra-error: true` header (`KafkaAdapter.ErrorHeader`) and an
-  `{ "errors": [...] }` value.
+- A request with the `opra-reply-to` header, such as one sent by `request()` of
+  [`@opra/kafka-client`](../kafka-client), gets the response on the topic the header names,
+  with the request's `opra-correlation-id` header. Its value is always JSON.
+- Every other message gets it on the response's `channel` topics, written as
+  `OpraKafkaClient.publish()` writes a message: a string as it is, anything else as JSON. Its
+  key is the message's key unless the handler sets `context.responseKey`.
+- Without a `channel`, only a request gets a response. A `channel` pattern (`RegExp`) names no
+  topic to write to, and `start()` throws.
 
-The adapter writes replies with a producer it creates from `client` on the first reply. A
-message without `opra-reply-to`, or one whose operation declares no response, gets no reply;
-the handler's result is ignored. Every consumer group of a topic reads a request, so when two
-operations with a response consume the same topic, the requester takes the first reply. The two
-headers are left out of `context.headers`; `context.rawMessage` has them.
+The response is the handler's result, encoded as the response type without its write-only
+fields: `undefined` gives a message without a value, an `OperationResult` its `payload`. The
+handler sets the response headers in `context.responseHeaders`, encoded with the declared
+header types. When the handler throws, the payload can not be decoded, an `OperationResult` has
+errors or a `required` response header is missing, the response is an error: the
+`opra-error: true` header (`KafkaAdapter.ErrorHeader`) and an `{ "errors": [...] }` value.
+
+The adapter writes responses with a producer it creates from `client` on first use. An
+operation without a response ignores `opra-reply-to`. Every consumer group of a topic reads a
+request, so when two operations with a response consume the same topic, the requester takes the
+first reply. The two request headers are left out of `context.headers`; `context.rawMessage`
+has them.
 
 ## Node Compatibility
 

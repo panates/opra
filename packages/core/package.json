@@ -25,6 +25,7 @@
     "@opra/common": "workspace:^"
   },
   "devDependencies": {
+    "expect": "^30.5.2",
     "ts-gems": "^4.0.6"
   },
   "type": "module",

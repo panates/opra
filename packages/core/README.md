@@ -27,6 +27,7 @@ Core runtime package of the [OPRA](https://oprajs.com) framework. Provides the e
 - **Execution Context** — Request-scoped context carrying adapter, document, transport, and platform references
 - **Service Pattern** — `ServiceBase` with context propagation and immutable `.for()` cloning
 - **i18n Support** — Built-in internationalization with lazy-loading of resource bundles and localized error messages
+- **API Catalog** — `ApiCatalog` lists the APIs of a server and exports their schemas; `@opra/http` publishes it at `GET $apis` and `GET $schema/{name}`
 - **Asset Cache** — WeakMap-based cache for automatic memory-safe asset lifecycle management
 - **Event-Driven** — `AsyncEventEmitter`-based lifecycle hooks on both adapters and execution contexts
 

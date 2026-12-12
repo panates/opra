@@ -47,6 +47,7 @@ export async function generateDocument(
     document = await client.fetchDocument({
       documentId: document,
       lang: this.lang,
+      api: this.api,
     });
   }
   let out = this._documentsMap.get(document.id);

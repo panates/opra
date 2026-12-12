@@ -33,6 +33,10 @@ export namespace TsGenerator {
      *  URL/document-id (the default) rather than passing an already-built
      *  `ApiDocument` straight to `generateFiles()`. */
     serviceUrl?: string;
+    /** The name of an API the service publishes at `$schema/{api}` (see `$apis`), such as the
+     *  Kafka API of the same server. The document is fetched from there, and the `@see` links
+     *  of the generated code point there. The service's own `$schema` when omitted. */
+    api?: string;
     /** The output directory for the generated files. Only meaningful for
      *  `generate()`'s own disk-writing step — `generateFiles()` alone
      *  never reads it. Defaults to `cwd`. */
@@ -199,6 +203,7 @@ export class TsGenerator extends EventEmitter {
   protected _filesMap: WeakMap<Object, TsFile>;
   protected _generatedFiles?: TsGenerator.GeneratedFile[];
   readonly serviceUrl?: string;
+  readonly api?: string;
   readonly lang?: string;
   /** Raw, as given to the constructor — resolved against `cwd` (with
    *  its own `process.cwd()` fallback) lazily, only by `generate()`'s
@@ -214,6 +219,14 @@ export class TsGenerator extends EventEmitter {
   fileHeader: string;
 
   /**
+   * The path of the schema the document is read from, relative to `serviceUrl`: `$schema`, or
+   * `$schema/{api}` for an API of the service's catalog.
+   */
+  get schemaPath(): string {
+    return this.api ? '$schema/' + encodeURIComponent(this.api) : '$schema';
+  }
+
+  /**
    * Initializes a new TsGenerator instance.
    *
    * @param init - Configuration options.
@@ -221,6 +234,7 @@ export class TsGenerator extends EventEmitter {
   constructor(init: TsGenerator.Options) {
     super();
     this.serviceUrl = init.serviceUrl;
+    this.api = init.api;
     this.lang = init.lang;
     this.cwd = init.cwd;
     this.outDir = init.outDir;

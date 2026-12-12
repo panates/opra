@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -11,6 +11,8 @@ import {
   ComplexType,
   OpraSchema,
 } from '@opra/common';
+import { ApiCatalog } from '@opra/core';
+import { createApiCatalogHandler } from '@opra/http';
 import { expect } from 'expect';
 import { loadDocument } from '../src/docs-extractor/load-document.js';
 import { exportSchema, TsGenerator } from '../src/index.js';
@@ -136,6 +138,82 @@ describe('cli:document sources', () => {
       const expected = await generate(fromModule);
       expect(await generate(fromFile)).toStrictEqual(expected);
       expect(await generate(fromUrl)).toStrictEqual(expected);
+    } finally {
+      server.close();
+    }
+  });
+
+  it('Should read an API from the catalog a service publishes', async () => {
+    const fromModule = (await loadSource(moduleRef)).document;
+    const server = await serveCatalog(await loadDocument(moduleRef));
+    try {
+      const { document } = await loadSource(server.url, { api: 'Customers' });
+      expect(await generate(document)).toStrictEqual(
+        await generate(fromModule),
+      );
+      // The links of the generated code point at the schema of that API
+      const files = await new TsGenerator({
+        serviceUrl: server.url,
+        api: 'Customers',
+        importExt: true,
+      }).generateFiles(document);
+      const text = files.map(f => f.content).join('\n');
+      expect(text).toContain(server.url + '/$schema/Customers');
+      expect(text).not.toContain(server.url + '/$schema`');
+      await expect(loadSource(server.url, { api: 'Nothing' })).rejects.toThrow(
+        /404|No API named/,
+      );
+    } finally {
+      server.close();
+    }
+  });
+
+  it('Should list the APIs and generate each into its own directory from the command line', async function () {
+    this.timeout(60000);
+    const server = await serveCatalog(await loadDocument(moduleRef));
+    const run = (...args: string[]) =>
+      new Promise<{ code: number; stdout: string; stderr: string }>(resolve => {
+        execFile(
+          process.execPath,
+          [
+            '--import',
+            '@swc-node/register/esm-register',
+            path.join(REPO_ROOT, 'packages/cli/src/oprimp-cli.ts'),
+            ...args,
+          ],
+          { cwd: REPO_ROOT, encoding: 'utf-8', env: { ...process.env } },
+          (error, stdout, stderr) =>
+            resolve({ code: (error as any)?.code ?? 0, stdout, stderr }),
+        );
+      });
+    try {
+      let result = await run('apis', server.url, '--no-color');
+      expect(result.code).toStrictEqual(0);
+      expect(result.stdout).toMatch(/Customers \(http\)/);
+      expect(result.stdout).toMatch(/Copy \(http\)/);
+      const outDir = path.join(ROOT, 'catalog-client');
+      fs.rmSync(outDir, { recursive: true, force: true });
+      result = await run(
+        'generate',
+        server.url,
+        outDir,
+        '--api',
+        'Customers',
+        'Copy',
+        '--no-color',
+      );
+      expect(result.stderr).toStrictEqual('');
+      expect(result.code).toStrictEqual(0);
+      for (const api of ['Customers', 'Copy']) {
+        expect(
+          fs.existsSync(
+            path.join(outDir, api, 'api', 'CustomersController.ts'),
+          ),
+        ).toStrictEqual(true);
+      }
+      result = await run('generate', moduleRef, outDir, '--api', 'Customers');
+      expect(result.code).toStrictEqual(1);
+      expect(result.stderr).toMatch(/--api option needs a service url/);
     } finally {
       server.close();
     }
@@ -273,6 +351,20 @@ function fakeDocument(id: string, references: Record<string, any> = {}) {
         ? Object.fromEntries([...refs.keys()].map(ns => [ns, { id: ns }]))
         : undefined,
     }),
+  };
+}
+
+/** Publishes a document under two names with `createApiCatalogHandler`. */
+async function serveCatalog(document: ApiDocument) {
+  const catalog = new ApiCatalog();
+  catalog.register(document, { name: 'Customers' });
+  catalog.register(document, { name: 'Copy' });
+  const server = http.createServer(createApiCatalogHandler(catalog));
+  await new Promise<void>(resolve => server.listen(0, resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    close: () => server.close(),
   };
 }
 

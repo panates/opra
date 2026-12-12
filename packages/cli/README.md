@@ -65,6 +65,8 @@ oprimp [generate] <source> <outDir> [options]
 - `--lang <lang>`: Language of the documentation texts, for a service URL or a module.
 - `--scope <scope>`: Scope to generate for, for a module only. A service exports its own scope, and
   a schema file holds the scope it was exported for.
+- `--api <name...>`: For a service URL: the APIs to generate from the service's catalog, read from
+  `$schema/{name}` instead of `$schema`. With more than one, each is written to `<outDir>/<name>`.
 - `--no-color`: Disables colors in log messages.
 - `-v, --version`: Displays the version number.
 - `-h, --help`: Displays help information.
@@ -78,7 +80,8 @@ A WebSocket API served with `@opra/socketio` gets an API class with a controller
 controller, and a method for each operation. A method sends the operation's event through an
 `OpraSocketClient` of `@opra/socketio-client`, waits for the acknowledgement and resolves with the
 payload.
-A WebSocket service has no `$schema` endpoint, so generate from a module or a schema file.
+A WebSocket service has no HTTP endpoint of its own: generate from the catalog of an HTTP server
+that publishes its schema (`--api`), a module or a schema file.
 
 ```typescript
 import { OpraSocketClient } from '@opra/socketio-client';
@@ -98,7 +101,8 @@ const result = await api.$mail.sendMail({ to: 'a@b.c' });
 A message queue API served with `@opra/kafka` or `@opra/rabbitmq` gets an API class with a
 controller class for each controller, and a method for each operation. A method publishes a message
 to the operation's channel through an `OpraKafkaClient` of `@opra/kafka-client` or an
-`OpraRMQClient` of `@opra/rabbitmq-client`. Generate from a module or a schema file.
+`OpraRMQClient` of `@opra/rabbitmq-client`. Generate from the catalog of an HTTP server that
+publishes its schema (`--api`), a module or a schema file.
 
 ```typescript
 import { OpraKafkaClient } from '@opra/kafka-client';
@@ -115,6 +119,16 @@ await api.$mail.sendMail({ to: 'a@b.c' }, { key: 'm1', headers: { priority: 1 } 
 - An operation on a channel pattern (a `RegExp`) takes the channel as its first argument.
 - An operation with a response calls `request()` and resolves with the reply, typed by the
   response without its write-only fields. On Kafka, `options.timeout` sets how long it waits.
+
+### APIs of a server: `apis`
+
+An HTTP server can publish the schemas of its other APIs too (Kafka, RabbitMQ, Socket.IO). `apis`
+lists what a server publishes; `generate --api <name>` reads one of them.
+
+```bash
+oprimp apis http://localhost:3000/v1
+oprimp generate http://localhost:3000/v1 ./src/generated --api MailEvents
+```
 
 ### Exporting a schema file: `schema:export`
 

@@ -28,6 +28,11 @@ export interface LoadSourceOptions {
   scope?: string;
   /** The directory relative paths are resolved against. Defaults to `process.cwd()`. */
   cwd?: string;
+  /**
+   * For a URL only: the name of an API the service publishes at `$schema/{api}` (see `$apis`),
+   * such as the Kafka API of the same server. The service's own `$schema` when omitted.
+   */
+  api?: string;
 }
 
 /**
@@ -48,8 +53,8 @@ export function getSourceKind(source: string): DocumentSourceKind {
  * @remarks
  * A document from a module is exported to its schema and read back, so every source gives the
  * document a service would give: nothing that exists only in the live objects (enum objects,
- * classes) reaches the generator. `scope` applies to a module only, and `lang` to a URL and a
- * module.
+ * classes) reaches the generator. `scope` applies to a module only, `lang` to a URL and a
+ * module, and `api` to a URL only.
  *
  * @param source - The source, see {@link getSourceKind}.
  * @param options - Options.
@@ -65,6 +70,7 @@ export async function loadSource(
     const { OpraHttpClient } = await import('@opra/client');
     const document = await new OpraHttpClient(source).fetchDocument({
       lang: options?.lang,
+      api: options?.api,
     });
     return { document, kind };
   }

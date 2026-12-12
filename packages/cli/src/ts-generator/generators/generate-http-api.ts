@@ -30,7 +30,7 @@ export async function generateHttpApi(this: TsGenerator, api: HttpApi) {
   // Print JSDoc
   classBlock.doc = new TsDoc()
     .text(api.description)
-    .tag('@see', codeSpan(joinUrl(this.serviceUrl, '$schema')))
+    .tag('@see', codeSpan(joinUrl(this.serviceUrl, this.schemaPath)))
     .toString()
     .replace(/\n$/, '');
   classBlock.head = `\nexport class ${className} {\n\t`;

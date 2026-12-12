@@ -130,7 +130,10 @@ export async function generateDataType(
       tsDoc.tag(
         '@see',
         codeSpan(
-          joinUrl(doc.url || this.serviceUrl, '$schema/#types/' + typeName),
+          joinUrl(
+            doc.url || this.serviceUrl,
+            (doc.url ? '$schema' : this.schemaPath) + '/#types/' + typeName,
+          ),
         ),
       );
       codeBlock.doc = tsDoc.toString();

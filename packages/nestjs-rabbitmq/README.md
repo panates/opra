@@ -44,8 +44,7 @@ import { OpraRabbitmqModule } from '@opra/nestjs-rabbitmq';
   imports: [
     OpraRabbitmqModule.forRoot({
       name: 'MyMQAPI',
-      url: 'amqp://localhost',
-      queues: [{ name: 'orders', prefetch: 10 }],
+      connection: 'amqp://guest:guest@localhost:5672',
       controllers: [OrdersController],
       providers: [OrdersService],
     }),
@@ -59,7 +58,7 @@ export class AppModule {}
 ```typescript
 OpraRabbitmqModule.forRootAsync({
   useFactory: (config: ConfigService) => ({
-    url: config.get('RABBITMQ_URL'),
+    connection: config.get('RABBITMQ_URL'),
     controllers: [OrdersController],
   }),
   inject: [ConfigService],

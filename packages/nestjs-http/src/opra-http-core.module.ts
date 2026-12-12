@@ -14,7 +14,7 @@ import { APP_FILTER, HttpAdapterHost, ModuleRef } from '@nestjs/core';
 import { ApiDocumentFactory } from '@opra/common';
 import { ApiCatalog } from '@opra/core';
 import { HttpAdapter, HttpContext } from '@opra/http';
-import { OpraApiCatalogModule } from '@opra/nestjs';
+import { addToApiCatalog, OpraApiCatalogModule } from '@opra/nestjs';
 import { asMutable } from 'ts-gems';
 import { OPRA_HTTP_ADAPTER, OPRA_HTTP_API_CONFIG } from './constants.js';
 import { OpraExceptionFilter } from './opra-exception-filter.js';
@@ -118,21 +118,9 @@ export class OpraHttpCoreModule implements OnModuleDestroy, NestModule {
         /* The application's catalog: every Opra module adds its API to it, and this adapter
          * publishes it at $apis and $schema/{name} */
         asMutable(opraNestAdapter).catalog = catalog;
-        if (opraNestAdapter.schema) {
-          const { document } = opraNestAdapter;
-          const name = document.api!.name;
-          const existing = catalog.get(name);
-          /* Two modules may share an API name (v1 and v2 of one API): the first one is listed,
-           * and each still serves its own $schema */
-          if (existing && existing.document !== document) {
-            opraNestAdapter.logger?.warn?.(
-              `An API named "${name}" is already in the API catalog; ` +
-                `$apis lists that one, and this module's schema is served at $schema only`,
-            );
-          } else {
-            catalog.register(document, { scope: opraNestAdapter.scope });
-          }
-        }
+        /* Two modules may share an API name (v1 and v2 of one API): the first one is listed,
+         * and each still serves its own $schema */
+        if (opraNestAdapter.schema) addToApiCatalog(catalog, opraNestAdapter);
         if (moduleOptions.interceptors) {
           opraNestAdapter.interceptors = moduleOptions.interceptors.map(x => {
             if (isConstructor(x)) {

@@ -13,7 +13,11 @@ import {
 import { HttpAdapterHost, ModuleRef } from '@nestjs/core';
 import { ApiDocumentFactory } from '@opra/common';
 import { ApiCatalog } from '@opra/core';
-import { OpraApiCatalogModule, WSControllerFactory } from '@opra/nestjs';
+import {
+  addToApiCatalog,
+  OpraApiCatalogModule,
+  WSControllerFactory,
+} from '@opra/nestjs';
 import { SocketioAdapter, type SocketioContext } from '@opra/socketio';
 import { OPRA_SOCKETIO_MODULE_OPTIONS } from './constants.js';
 import type { OpraSocketioModule } from './opra-socketio.module.js';
@@ -131,9 +135,12 @@ export class OpraSocketioCoreModule
               return x;
             })
           : undefined;
-        if (config.publishSchema)
-          catalog.register(document, { scope: config.scope });
-        return new SocketioAdapter(document, { ...config, interceptors });
+        const adapter = new SocketioAdapter(document, {
+          ...config,
+          interceptors,
+        });
+        if (config.publishSchema) addToApiCatalog(catalog, adapter);
+        return adapter;
       },
     };
     return {

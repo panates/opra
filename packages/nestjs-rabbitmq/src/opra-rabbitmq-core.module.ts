@@ -12,7 +12,11 @@ import {
 import { ModuleRef } from '@nestjs/core';
 import { ApiDocumentFactory } from '@opra/common';
 import { ApiCatalog } from '@opra/core';
-import { MQControllerFactory, OpraApiCatalogModule } from '@opra/nestjs';
+import {
+  addToApiCatalog,
+  MQControllerFactory,
+  OpraApiCatalogModule,
+} from '@opra/nestjs';
 import { RabbitmqAdapter, type RabbitmqContext } from '@opra/rabbitmq';
 import { OPRA_RMQ_MODULE_OPTIONS } from './constants.js';
 import type { OpraRabbitmqModule } from './opra-rabbitmq.module.js';
@@ -123,9 +127,12 @@ export class OpraRabbitmqCoreModule
               return x;
             })
           : undefined;
-        if (config.publishSchema)
-          catalog.register(document, { scope: config.scope });
-        return new RabbitmqAdapter(document, { ...config, interceptors });
+        const adapter = new RabbitmqAdapter(document, {
+          ...config,
+          interceptors,
+        });
+        if (config.publishSchema) addToApiCatalog(catalog, adapter);
+        return adapter;
       },
     };
     return {

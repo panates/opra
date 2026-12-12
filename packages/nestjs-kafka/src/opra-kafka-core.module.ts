@@ -13,7 +13,11 @@ import { ModuleRef } from '@nestjs/core';
 import { ApiDocumentFactory } from '@opra/common';
 import { ApiCatalog } from '@opra/core';
 import { KafkaAdapter, type KafkaContext } from '@opra/kafka';
-import { MQControllerFactory, OpraApiCatalogModule } from '@opra/nestjs';
+import {
+  addToApiCatalog,
+  MQControllerFactory,
+  OpraApiCatalogModule,
+} from '@opra/nestjs';
 import { OPRA_KAFKA_MODULE_CONFIG } from './constants.js';
 import type { OpraKafkaModule } from './opra-kafka.module.js';
 
@@ -121,9 +125,9 @@ export class OpraKafkaCoreModule
               return x;
             })
           : undefined;
-        if (config.publishSchema)
-          catalog.register(document, { scope: config.scope });
-        return new KafkaAdapter(document, { ...config, interceptors });
+        const adapter = new KafkaAdapter(document, { ...config, interceptors });
+        if (config.publishSchema) addToApiCatalog(catalog, adapter);
+        return adapter;
       },
     };
     return {

@@ -22,15 +22,9 @@ describeOrSkip('kafka-client:OpraKafkaClient', () => {
       brokers: [kafkaBrokerHost],
       clientId: 'kafka-client-test',
     });
-    /* The consumer group gets its partitions some time after start, and reads only messages
-     * sent after that; send until one arrives */
-    for (let i = 0; ; i++) {
-      const key = uniqueKey('warm-up');
-      await client.publish('kafka-client-mail', { to: 'warm@up' }, { key });
-      const arrived = await app.next('sendMail', key, 1000).catch(() => null);
-      if (arrived) break;
-      if (i > 25) throw new Error('The consumer did not start');
-    }
+    await app.ready(key =>
+      client.publish('kafka-client-mail', { to: 'warm@up' }, { key }),
+    );
   });
 
   after(async function () {

@@ -17,6 +17,8 @@ import {
 import { generateDocument } from './generators/generate-document.js';
 import { generateHttpApi } from './generators/generate-http-api.js';
 import { generateHttpController } from './generators/generate-http-controller.js';
+import { generateMQApi } from './generators/generate-mq-api.js';
+import { generateMQController } from './generators/generate-mq-controller.js';
 import { generateProjectFiles } from './generators/generate-project-files.js';
 import { generateWsApi } from './generators/generate-ws-api.js';
 import { generateWsController } from './generators/generate-ws-controller.js';
@@ -175,6 +177,8 @@ export class TsGenerator extends EventEmitter {
   declare protected _generateUnionTypeCode: typeof _generateUnionTypeCode;
   declare protected generateHttpApi: typeof generateHttpApi;
   declare protected generateHttpController: typeof generateHttpController;
+  declare protected generateMQApi: typeof generateMQApi;
+  declare protected generateMQController: typeof generateMQController;
   declare protected generateWsApi: typeof generateWsApi;
   declare protected generateWsController: typeof generateWsController;
   declare protected _documentRoot: string;
@@ -386,6 +390,8 @@ export class TsGenerator extends EventEmitter {
     TsGenerator.prototype._generateUnionTypeCode = _generateUnionTypeCode;
     TsGenerator.prototype.generateHttpApi = generateHttpApi;
     TsGenerator.prototype.generateHttpController = generateHttpController;
+    TsGenerator.prototype.generateMQApi = generateMQApi;
+    TsGenerator.prototype.generateMQController = generateMQController;
     TsGenerator.prototype.generateWsApi = generateWsApi;
     TsGenerator.prototype.generateWsController = generateWsController;
   }

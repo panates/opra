@@ -1,6 +1,5 @@
 import path from 'node:path';
 import {
-  ArrayType,
   BUILTIN,
   type DataType,
   WSController,
@@ -11,12 +10,8 @@ import { CodeBlock } from '../../code-block.js';
 import type { TsFile } from '../ts-file.js';
 import type { TsGenerator } from '../ts-generator.js';
 import { codeSpan, escapeTsDocText, TsDoc } from '../utils/tsdoc.js';
-import {
-  arrayOf,
-  isStructured,
-  topLevelFieldNames,
-} from '../utils/type-helpers.js';
 import { quoteString } from './generate-data-type.js';
+import { valueTypeDef } from './generate-value-type.js';
 
 const RESERVED_WORDS = new Set([
   'break',
@@ -83,41 +78,11 @@ export async function generateWsController(
   if (file) return file;
 
   const className = pascalCase(controller.name) + 'Controller';
-  const scope = this.options.scope;
 
-  /**
-   * The type of a value sent to the server: an object type without its read-only fields.
-   */
-  const inputTypeOf = async (type: DataType, f: TsFile): Promise<string> => {
-    if (type instanceof ArrayType && !type.name)
-      return arrayOf(await inputTypeOf(type.type, f));
-    const xt = await this.generateDataType(type, 'typeDef', f);
-    let typeDef = xt.kind === 'embedded' ? xt.code : xt.typeName;
-    if (xt.kind === 'internal' || !isStructured(type)) return typeDef;
-    f.addImport('ts-gems', ['DTO'], true);
-    typeDef = `DTO<${typeDef}>`;
-    const readonlyFields = topLevelFieldNames(type, x => !!x.readonly, scope);
-    if (readonlyFields.length)
-      typeDef = `Omit<${typeDef}, ${readonlyFields.map(quoteString).join(' | ')}>`;
-    return typeDef;
-  };
-
-  /**
-   * The type of a value the server sends: an object type without its write-only fields.
-   */
-  const outputTypeOf = async (type: DataType, f: TsFile): Promise<string> => {
-    if (type instanceof ArrayType && !type.name)
-      return arrayOf(await outputTypeOf(type.type, f));
-    const xt = await this.generateDataType(type, 'typeDef', f);
-    let typeDef = xt.kind === 'embedded' ? xt.code : xt.typeName;
-    if (xt.kind === 'internal' || !isStructured(type)) return typeDef;
-    f.addImport('ts-gems', ['DTO'], true);
-    typeDef = `DTO<${typeDef}>`;
-    const writeonlyFields = topLevelFieldNames(type, x => !!x.writeonly, scope);
-    if (writeonlyFields.length)
-      typeDef = `Omit<${typeDef}, ${writeonlyFields.map(quoteString).join(' | ')}>`;
-    return typeDef;
-  };
+  const inputTypeOf = (type: DataType, f: TsFile) =>
+    valueTypeDef.call(this, type, f, 'input');
+  const outputTypeOf = (type: DataType, f: TsFile) =>
+    valueTypeDef.call(this, type, f, 'output');
 
   file = this.addFile(path.join(this._apiPath, className + '.ts'));
   file.addImport('@opra/client', ['kClient']);

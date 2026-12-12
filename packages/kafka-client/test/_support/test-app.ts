@@ -99,6 +99,22 @@ export async function startTestAdapter() {
         waiters.add(check);
       });
     },
+    /**
+     * Resolves once the consumer group reads messages. It gets its partitions some time after
+     * start and reads only messages sent after that, so `send(key)` sends `sendMail` messages
+     * until one arrives.
+     */
+    async ready(send: (key: string) => Promise<unknown>) {
+      for (let i = 0; ; i++) {
+        const key = 'warm-up-' + Date.now() + '-' + Math.random();
+        await send(key);
+        const arrived = await this.next('sendMail', key, 1000).catch(
+          () => null,
+        );
+        if (arrived) return;
+        if (i > 25) throw new Error('The consumer did not start');
+      }
+    },
     close: () => adapter.close(true),
   };
 }

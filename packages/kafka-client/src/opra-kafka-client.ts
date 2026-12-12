@@ -102,7 +102,7 @@ export class OpraKafkaClient {
     channel: string,
     payload: any,
     options?: OpraKafkaClient.PublishOptions,
-  ): Promise<ProduceResult> {
+  ): Promise<OpraKafkaClient.PublishResult> {
     const req: KafkaPublishRequest = { ...options, channel, payload };
     return runInterceptorChain(this.interceptors, req, r => this._send(r));
   }
@@ -152,6 +152,9 @@ export class OpraKafkaClient {
  * Types used by {@link OpraKafkaClient}.
  */
 export namespace OpraKafkaClient {
+  /** The result of a publish: the offsets the message was written at. */
+  export type PublishResult = ProduceResult;
+
   export interface Options {
     /** Addresses of the brokers to connect to, such as `localhost:9092`. */
     brokers?: string[];

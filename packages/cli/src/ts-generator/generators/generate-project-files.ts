@@ -1,10 +1,12 @@
 import {
   type ApiDocument,
   HttpApi,
+  MQApi,
   type OpraSchema,
   WSApi,
 } from '@opra/common';
 import type { TsGenerator } from '../ts-generator.js';
+import { getMQPlatformClient } from './generate-mq-api.js';
 
 /**
  * Builds the client package's own top-level `README.md` (and, when the
@@ -48,7 +50,10 @@ function generateReadme(document: ApiDocument): string {
   /* The client classes come from the package of the API's transport */
   const packages = ['@opra/client', '@opra/common', 'ts-gems'];
   if (document.api instanceof WSApi) packages.push('@opra/socketio-client');
-  else if (document.api instanceof HttpApi) packages.push('rxjs');
+  else if (document.api instanceof MQApi) {
+    const platform = getMQPlatformClient(document.api);
+    if (platform) packages.push(platform.packageName);
+  } else if (document.api instanceof HttpApi) packages.push('rxjs');
   lines.push(
     '## Installation',
     '',

@@ -300,14 +300,16 @@ describe('cli:TsGenerator API client output', () => {
     expect(node._joinArray(['a', 'b'], ';')).toStrictEqual('a;b');
   });
 
-  it('Should warn about an API it does not generate a client for', async () => {
+  it('Should generate a client for a Kafka API', async () => {
     const { TestMQApiDocument } =
       await import('../../common/test/_support/test-mq-api/index.js');
     const document = await TestMQApiDocument.create();
     const generator = new TsGenerator({ outDir: '/unused' });
     const warnings: string[] = [];
     generator.on('warn', (msg: string) => warnings.push(msg));
-    await generator.generateFiles(document);
-    expect(warnings.join('\n')).toMatch(/No client is generated for the "mq"/);
+    const files = await generator.generateFiles(document);
+    expect(warnings).toStrictEqual([]);
+    const api = files.find(f => f.filename === './TestService.ts');
+    expect(api?.content).toMatch(/constructor\(client: OpraKafkaClient\)/);
   });
 });

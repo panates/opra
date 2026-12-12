@@ -38,11 +38,10 @@ export class MailController {
 }
 
 /**
- * Starts a RabbitMQ adapter with the mail API. `next(operation, test)` resolves with the context
- * of the next message of the operation that passes `test`.
+ * Creates the mail API document.
  */
-export async function startTestAdapter() {
-  const document = await ApiDocumentFactory.createDocument({
+export async function createTestDocument() {
+  return ApiDocumentFactory.createDocument({
     spec: OpraSchema.SpecVersion,
     info: { title: 'MailApi', version: '1' },
     types: [Mail],
@@ -53,6 +52,15 @@ export async function startTestAdapter() {
       controllers: [MailController],
     },
   });
+}
+
+/**
+ * Starts a RabbitMQ adapter with the mail API. `next(operation, test)` resolves with the context
+ * of the next message of the operation that passes `test`.
+ */
+export async function startTestAdapter() {
+  const document = await createTestDocument();
+
   const adapter = new RabbitmqAdapter(document, {
     connection: rabbitmqHost,
     logger: { log() {}, error() {} } as any,

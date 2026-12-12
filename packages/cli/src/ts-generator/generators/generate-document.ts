@@ -1,8 +1,9 @@
 import path from 'node:path';
-import { ApiDocument, BUILTIN, HttpApi, WSApi } from '@opra/common';
+import { ApiDocument, BUILTIN, HttpApi, MQApi, WSApi } from '@opra/common';
 import colors from 'ansi-colors';
 import { pascalCase } from 'putil-varhelpers';
 import type { TsGenerator } from '../ts-generator.js';
+import { getMQPlatformClient } from './generate-mq-api.js';
 
 /**
  * Generates the document and its references.
@@ -116,12 +117,22 @@ export async function generateDocument(
     await this.generateHttpApi(document.api);
   } else if (document.api instanceof WSApi) {
     await this.generateWsApi(document.api);
+  } else if (
+    document.api instanceof MQApi &&
+    getMQPlatformClient(document.api)
+  ) {
+    await this.generateMQApi(document.api);
   } else if (document.api) {
-    // MQ APIs get no client; the data types above are generated for any API
+    // The data types above are generated for any API
+    const api = document.api as { name?: string; transport: string };
     this.emit(
       'warn',
       colors.yellow(
-        `No client is generated for the "${document.api.transport}" API "${document.api.name}": only HTTP and WebSocket APIs are supported.`,
+        document.api instanceof MQApi
+          ? `No client is generated for the message queue API "${api.name}": ` +
+              `no client package serves the "${document.api.platform}" platform, only Kafka and RabbitMQ.`
+          : `No client is generated for the "${api.transport}" API "${api.name}": ` +
+              'only HTTP, WebSocket, Kafka and RabbitMQ APIs are supported.',
       ),
     );
   }

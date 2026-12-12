@@ -69,7 +69,8 @@ oprimp [generate] <source> <outDir> [options]
 - `-v, --version`: Displays the version number.
 - `-h, --help`: Displays help information.
 
-HTTP and WebSocket APIs get an API client. For an MQ API, only the data types are generated.
+HTTP, WebSocket, Kafka and RabbitMQ APIs get an API client. For a message queue API of another
+platform, only the data types are generated.
 
 ### WebSocket APIs
 
@@ -91,6 +92,28 @@ const result = await api.$mail.sendMail({ to: 'a@b.c' });
   It is optional unless the operation marks it `required`.
 - An operation for an event pattern (a `RegExp`) gets no method. The controller's comment lists
   it; call it with `api.$mail[kClient].request(event, args)`.
+
+### Kafka and RabbitMQ APIs
+
+A message queue API served with `@opra/kafka` or `@opra/rabbitmq` gets an API class with a
+controller class for each controller, and a method for each operation. A method publishes a message
+to the operation's channel through an `OpraKafkaClient` of `@opra/kafka-client` or an
+`OpraRMQClient` of `@opra/rabbitmq-client`. Generate from a module or a schema file.
+
+```typescript
+import { OpraKafkaClient } from '@opra/kafka-client';
+import { MailApi } from './generated';
+
+const api = new MailApi(new OpraKafkaClient({ brokers: ['localhost:9092'] }));
+await api.$mail.sendMail({ to: 'a@b.c' }, { key: 'm1', headers: { priority: 1 } });
+```
+
+- The payload is typed without its read-only fields. The headers of the operation and its
+  controller are typed in `options.headers`; a `required` header makes `options` required. On
+  Kafka, `options.key` takes the operation's key type, `string` when it declares none.
+- An operation on a list of channels publishes to the first one; `options.channel` picks another.
+- An operation on a channel pattern (a `RegExp`) takes the channel as its first argument.
+- A response the consumer sends is described in the method's comment, not awaited.
 
 ### Exporting a schema file: `schema:export`
 

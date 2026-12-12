@@ -676,6 +676,12 @@ importers:
       '@browsery/stream':
         specifier: ^4.7.0-rev.2
         version: 4.7.0-rev.2
+      '@opra/core':
+        specifier: workspace:^
+        version: link:../core
+      '@opra/socketio':
+        specifier: workspace:^
+        version: link:../socketio
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
@@ -691,6 +697,12 @@ importers:
       express:
         specifier: ^5.3.0
         version: 5.3.0(supports-color@8.1.1)
+      socket.io:
+        specifier: ^4.8.4
+        version: 4.8.4(supports-color@8.1.1)
+      socket.io-client:
+        specifier: ^4.8.4
+        version: 4.8.4(supports-color@8.1.1)
       ts-gems:
         specifier: ^4.0.6
         version: 4.0.6
@@ -1483,6 +1495,9 @@ importers:
       expect:
         specifier: ^30.5.2
         version: 30.5.2
+      socket.io-client:
+        specifier: ^4.8.4
+        version: 4.8.4(supports-color@8.1.1)
       ts-gems:
         specifier: ^4.0.6
         version: 4.0.6

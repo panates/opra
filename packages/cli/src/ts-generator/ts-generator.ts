@@ -352,10 +352,11 @@ export class TsGenerator extends EventEmitter {
       throw new Error(`File "${filePath}" already exists`);
     }
     file = new TsFile(filePath);
+    /* The root index re-exports every document of the package, so it names none; it used to
+     * name the document that happened to create it first, the built-in types */
+    const docInfo = filePath === '/index.ts' ? '' : this._fileHeaderDocInfo;
     file.code.header =
-      this.fileHeader +
-      (this._fileHeaderDocInfo ? '\n' + this._fileHeaderDocInfo : '') +
-      '\n\n';
+      this.fileHeader + (docInfo ? '\n' + docInfo : '') + '\n\n';
     this._files[file.filename] = file;
     return file;
   }

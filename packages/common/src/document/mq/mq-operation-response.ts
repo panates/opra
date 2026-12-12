@@ -5,6 +5,7 @@ import type { ApiDocument } from '../api-document.js';
 import { DocumentElement } from '../common/document-element.js';
 import { applyTranslations } from '../common/translate-doc.js';
 import { DataType } from '../data-type/data-type.js';
+import { patternFromJSON } from '../utils/parse-regexp.util.js';
 import type { MQHeader } from './mq-header.js';
 import type { MQOperation } from './mq-operation.js';
 
@@ -112,7 +113,8 @@ export class MQOperationResponse extends DocumentElement {
     initArgs?: MQOperationResponse.InitArguments,
   ) {
     super(owner);
-    this.channel = initArgs?.channel;
+    // A schema writes a RegExp channel as /source/flags text
+    this.channel = patternFromJSON(initArgs?.channel);
     this.description = initArgs?.description;
     if (initArgs?.type) {
       this.type =
@@ -156,17 +158,16 @@ export class MQOperationResponse extends DocumentElement {
    * @param options - Export options.
    */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.MQOperationResponse {
+    /* A named type is written with the namespace of its document, an embedded one in place */
+    const typeRef = (type: DataType): any =>
+      type.name ? this.node.getDataTypeNameWithNs(type) : type.toJSON(options);
     const out = applyTranslations(
       this,
       omitUndefined<OpraSchema.MQOperationResponse>({
         description: this.description,
         channel: this.channel,
-        type: this.type.name ? this.type.name : this.type.toJSON(options),
-        keyType: this.keyType
-          ? this.keyType.name
-            ? this.keyType.name
-            : this.keyType.toJSON(options)
-          : undefined,
+        type: typeRef(this.type),
+        keyType: this.keyType ? typeRef(this.keyType) : undefined,
       }),
       options,
       ['description'],

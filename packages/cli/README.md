@@ -19,8 +19,9 @@ CLI tools for the OPRA framework — generate typed clients with `oprimp`
 
 ---
 
-`@opra/cli` is a command-line tool for OPRA (Open Platform for Richful APIs). It currently features `oprimp`, a
-TypeScript code generator that creates client-side models and API services from an OPRA service.
+`@opra/cli` is a command-line tool for OPRA (Open Platform for Rich APIs). It features `oprimp`, a
+TypeScript code generator that creates client-side models and API services from an OPRA service,
+a schema file or a module.
 
 ## Installation
 
@@ -112,13 +113,23 @@ const api = new MailApi(new OpraKafkaClient({ brokers: ['localhost:9092'] }));
 await api.$mail.sendMail({ to: 'a@b.c' }, { key: 'm1', headers: { priority: 1 } });
 ```
 
+```typescript
+import { OpraRMQClient } from '@opra/rabbitmq-client';
+
+const api = new MailApi(new OpraRMQClient({ url: 'amqp://guest:guest@localhost:5672' }));
+await api.$mail.sendMail({ to: 'a@b.c' });
+```
+
 - The payload is typed without its read-only fields. The headers of the operation and its
   controller are typed in `options.headers`; a `required` header makes `options` required. On
   Kafka, `options.key` takes the operation's key type, `string` when it declares none.
 - An operation on a list of channels publishes to the first one; `options.channel` picks another.
 - An operation on a channel pattern (a `RegExp`) takes the channel as its first argument.
 - An operation with a response calls `request()` and resolves with the reply, typed by the
-  response without its write-only fields. On Kafka, `options.timeout` sets how long it waits.
+  response without its write-only fields. On Kafka, `options.timeout` sets how long it waits;
+  on RabbitMQ, `rpc.timeout` of the client does.
+- The generated code imports `kClient` from `@opra/client`: install it next to the client
+  package. This holds for WebSocket APIs too.
 
 ### APIs of a server: `apis`
 
@@ -141,7 +152,20 @@ oprimp schema:export <module> [outFile] [--scope <scope>] [--lang <lang>]
 ```
 
 The output is the same for the same document, so the file can be kept in git. Without `outFile`
-the schema is printed. A schema holds one scope and one language: choose them here.
+the schema is printed. A schema holds one language and, unless `--scope '*'` exports every
+scope, one scope: choose them here.
+
+### Documentation texts: `docs:extract` and `docs:studio`
+
+```bash
+oprimp docs:extract <module> [outFile]
+oprimp docs:studio <module> [--lang <lang>] [--port 7300] [--scope <scope>]
+```
+
+`docs:extract` writes the translation skeleton of a module's document: to `outFile`, or through
+the document's own translation store. `docs:studio` opens a local editor for the documentation
+texts at `http://localhost:7300`, and writes the edits to the bundle of `--lang` (the
+document's own language by default).
 
 ### Examples
 
@@ -197,7 +221,9 @@ generate().catch(console.error);
 | Option                | Type      | Description                                                    |
 |-----------------------|-----------|----------------------------------------------------------------|
 | `serviceUrl`          | `string`  | The URL of the OPRA service. Not needed when a document is passed to `generate(document)` or `generateFiles(document)`. |
-| `outDir`              | `string`  | **Required**. The output directory for the generated files.    |
+| `outDir`              | `string`  | The output directory `generate()` writes to. Defaults to `cwd`. |
+| `api`                 | `string`  | The API of the service's catalog to read, from `$schema/{api}`. |
+| `writer`              | `IFileWriter` | Writes the files. Defaults to a writer to the disk.        |
 | `cwd`                 | `string`  | The current working directory. Defaults to `process.cwd()`.    |
 | `logger`              | `ILogger` | Logger instance for outputting information.                    |
 | `fileHeader`          | `string`  | Optional header text to add to the top of each generated file. |

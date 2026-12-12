@@ -17,7 +17,7 @@ const pkgJson = fs.existsSync(path.resolve(dirname, './package.json'))
       fs.readFileSync(path.resolve(dirname, '../package.json'), 'utf-8'),
     );
 
-program.version(pkgJson.version);
+program.version(pkgJson.version, '-v, --version');
 
 program
   .command('generate', { isDefault: true })
@@ -191,9 +191,10 @@ program
   .option('--no-color', 'Disables colors in logs messages')
   .action(async (module, outFile, options) => {
     if (!options.color) colors.enabled = false;
-    await extractDocumentTranslations(module, outFile, console).catch(e =>
-      console.error(colors.red(e.message)),
-    );
+    await extractDocumentTranslations(module, outFile, console).catch(e => {
+      console.error(colors.red(e.message));
+      globalThis.process.exitCode = 1;
+    });
   });
 
 program
@@ -218,7 +219,10 @@ program
       port: Number(options.port),
       scope: options.scope,
       logger: console,
-    }).catch(e => console.error(colors.red(e.message)));
+    }).catch(e => {
+      console.error(colors.red(e.message));
+      globalThis.process.exitCode = 1;
+    });
   });
 
 if (process.argv.length < 3) program.help();

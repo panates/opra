@@ -330,6 +330,12 @@ describe('cli:document sources', () => {
     result = run('generate', path.join(ROOT, 'missing.json'), outDir);
     expect(result.status).toStrictEqual(1);
     expect(result.stderr).toMatch(/Could not read the schema file/);
+    result = run('-v');
+    expect(result.status).toStrictEqual(0);
+    expect(result.stdout.trim()).toMatch(/^\d+\.\d+\.\d+/);
+    // The docs commands report a failure in the exit code too
+    result = run('docs:extract', path.join(ROOT, 'missing.ts'), '--no-color');
+    expect(result.status).toStrictEqual(1);
   });
 });
 

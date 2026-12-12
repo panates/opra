@@ -293,7 +293,8 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
           const result = await operationHandler.call(instance, context);
           await context.emitAsyncSafe('after-execute', result, context);
           await this.emitAsyncSafe('context-after-execute', result, context);
-          if (result !== undefined) await reply(result);
+          // Only an RPC message, one with replyTo, takes a reply
+          if (message.replyTo && result !== undefined) await reply(result);
         });
       } catch (e: any) {
         this._emitError(e, context);

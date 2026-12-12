@@ -1,3 +1,4 @@
+import { omitUndefined } from '@jsopen/objects';
 import {
   type ApiField,
   ArrayType,
@@ -104,10 +105,20 @@ function mapObjectLike(
 }
 
 function mapEnumType(dataType: EnumType): OpenApi.SchemaObject {
-  return {
-    type: 'string',
-    enum: Object.keys(dataType.attributes),
-  };
+  const values = dataType.getValues();
+  const numbers = values.filter(v => typeof v === 'number').length;
+  return omitUndefined({
+    // A mixed enum gets no single type
+    type:
+      numbers === 0
+        ? 'string'
+        : numbers === values.length
+          ? values.every(v => Number.isInteger(v))
+            ? 'integer'
+            : 'number'
+          : undefined,
+    enum: values,
+  }) as OpenApi.SchemaObject;
 }
 
 function mapArrayType(

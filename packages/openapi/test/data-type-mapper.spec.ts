@@ -23,6 +23,18 @@ EnumType(Color, {
   meanings: { black: 'Black color', white: 'White color' },
 });
 
+enum Level {
+  low = 1,
+  high = 2,
+}
+EnumType(Level, { name: 'Level' });
+
+enum Mixed {
+  one = 1,
+  two = 'two',
+}
+EnumType(Mixed, { name: 'Mixed' });
+
 @ComplexType({ description: 'An animal' })
 class Animal {
   @ApiField({ required: true })
@@ -74,6 +86,8 @@ describe('openapi:data-type mapping', () => {
       spec: OpraSchema.SpecVersion,
       types: [
         Color,
+        Level,
+        Mixed,
         Animal,
         Dog,
         Cat,
@@ -106,6 +120,12 @@ describe('openapi:data-type mapping', () => {
       description: 'A color',
       enum: ['black', 'white'],
     });
+  });
+
+  it('Should map the values of a numeric enum as numbers', () => {
+    const schemas = OpenApiDocumentFactory.generate(doc).components!.schemas!;
+    expect(schemas.Level).toStrictEqual({ type: 'integer', enum: [1, 2] });
+    expect(schemas.Mixed).toStrictEqual({ enum: [1, 'two'] });
   });
 
   it('Should flatten ComplexType inheritance (base fields included, not allOf)', () => {

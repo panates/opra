@@ -21,9 +21,8 @@ import { ConfigBuilder } from './config-builder.js';
 import { RabbitmqContext } from './rabbitmq-context.js';
 
 const gunzipAsync = promisify(zlib.gunzip);
-const deflateAsync = promisify(zlib.deflate);
 const inflateAsync = promisify(zlib.inflate);
-const brotliAsync = promisify(zlib.brotliCompress);
+const brotliDecompressAsync = promisify(zlib.brotliDecompress);
 
 const globalErrorTypes = ['unhandledRejection', 'uncaughtException'];
 const signalTraps = ['SIGTERM', 'SIGINT', 'SIGUSR2'];
@@ -159,11 +158,10 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
   async start() {
     if (this.status !== 'idle') return;
     this._status = 'starting';
-    // const handlerArgs: HandlerArguments[] = [];
     const configBuilder = new ConfigBuilder(this.document, this._config);
-    await configBuilder.build();
-    /* A response that can not be sent is a configuration error: refuse to start */
+    /* A configuration error, such as a response that can not be sent, refuses to start */
     try {
+      await configBuilder.build();
       for (const args of configBuilder.handlerArgs)
         this._createResponder(args.operation);
     } catch (e) {
@@ -379,7 +377,8 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
   }
 
   /**
-   * Parses the content of a RabbitMQ message, handling encodings like gzip, deflate, and brotli.
+   * Parses the content of a RabbitMQ message, decoding its `contentEncoding` first: `gzip`,
+   * `deflate`, `br` (brotli) or `base64`.
    *
    * @param msg - The message to parse.
    * @returns The parsed content, which may be a string, buffer, or object.
@@ -397,20 +396,15 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
         }
         case 'deflate':
         case 'x-deflate': {
-          content = await deflateAsync(content);
-          break;
-        }
-        case 'inflate':
-        case 'x-inflate': {
           content = await inflateAsync(content);
           break;
         }
         case 'br': {
-          content = await brotliAsync(content);
+          content = await brotliDecompressAsync(content);
           break;
         }
         case 'base64': {
-          content = content.toString('base64');
+          content = Buffer.from(content.toString('latin1'), 'base64');
           break;
         }
       }
@@ -476,7 +470,7 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
 
   /**
    * Sends the result of a handler as the response: the payload encoded as the response type,
-   * an empty body for `undefined`, or an error response for an `OperationResult` with errors.
+   * an empty body for `undefined` or for an operation without a response, or an error response for an `OperationResult` with errors.
    * The handler gives the headers in `context.responseHeaders`. Does nothing for an RPC
    * message the handler has replied to itself.
    *
@@ -498,12 +492,14 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
         return this._sendErrorResponse(send, result.errors);
       payload = result.payload;
     }
+    /* An operation without a response declares nothing to reply with */
+    if (!responder.operation.response) payload = undefined;
     const headers: Record<string, any> = {};
     try {
       if (payload !== undefined && responder.encode)
         payload = responder.encode(payload);
       for (const [k, v] of Object.entries(context.responseHeaders)) {
-        if (v === undefined) continue;
+        if (v == null) continue;
         const encode = responder.encodeHeaders.get(k);
         headers[k] = encode ? encode(v) : v;
       }
@@ -558,7 +554,7 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
     const body = this._getResultEncoder()({ errors: issues });
     await send(Buffer.from(JSON.stringify(body)), {
       contentType: 'application/json',
-      headers: { [RabbitmqAdapter.ErrorHeader]: true },
+      headers: { [RabbitmqAdapter.ErrorHeader]: 'true' },
     }).catch(e => this._emitError(e));
   }
 

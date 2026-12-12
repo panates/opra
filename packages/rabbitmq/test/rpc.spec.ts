@@ -95,7 +95,7 @@ describeOrSkip('rabbitmq:RabbitmqAdapter:rpc', () => {
 
   it('Should send an error reply when the handler throws', async () => {
     const res = await rpc.send('rabbitmq-rpc-fail', 'x');
-    expect(res.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual(true);
+    expect(res.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual('true');
     expect(res.body.errors).toHaveLength(1);
     expect(res.body.errors[0]).toMatchObject({
       message: 'No mail box',
@@ -109,7 +109,7 @@ describeOrSkip('rabbitmq:RabbitmqAdapter:rpc', () => {
       { routingKey: 'rabbitmq-rpc-mail', contentType: 'application/json' },
       { subject: 'no recipient' },
     );
-    expect(res.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual(true);
+    expect(res.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual('true');
     expect(res.body.errors[0].message).toMatch(/to/);
   });
 
@@ -119,11 +119,17 @@ describeOrSkip('rabbitmq:RabbitmqAdapter:rpc', () => {
     expect(res.rawBody.length).toStrictEqual(0);
   });
 
+  it('Should send an empty reply from an operation without a response', async () => {
+    const res = await rpc.send('rabbitmq-rpc-noresponse', 'x');
+    expect(res.headers?.[RabbitmqAdapter.ErrorHeader]).toBeUndefined();
+    expect(res.rawBody.length).toStrictEqual(0);
+  });
+
   it('Should reply with the payload or the errors of an OperationResult', async () => {
     const ok = await rpc.send('rabbitmq-rpc-result', 'ok');
     expect(ok.body).toStrictEqual({ id: '2' });
     const failed = await rpc.send('rabbitmq-rpc-result', 'error');
-    expect(failed.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual(true);
+    expect(failed.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual('true');
     expect(failed.body.errors[0].message).toStrictEqual('In result');
   });
 
@@ -162,16 +168,27 @@ describeOrSkip('rabbitmq:RabbitmqAdapter:rpc', () => {
     it('Should send an error message when the handler throws', async () => {
       for (const { message } of await notify('fail')) {
         expect(message.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual(
-          true,
+          'true',
         );
         expect(message.body.errors[0].message).toStrictEqual('No notice');
+      }
+    });
+
+    it('Should send an error message when a required response header is null', async () => {
+      for (const { message } of await notify('null-header')) {
+        expect(message.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual(
+          'true',
+        );
+        expect(message.body.errors[0].message).toMatch(
+          /needs the header "trace-id"/,
+        );
       }
     });
 
     it('Should send an error message when a required response header is missing', async () => {
       for (const { message } of await notify('no-header')) {
         expect(message.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual(
-          true,
+          'true',
         );
         expect(message.body.errors[0].message).toMatch(
           /needs the header "trace-id"/,

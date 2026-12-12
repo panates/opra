@@ -26,7 +26,7 @@ Standalone RabbitMQ transport adapter for the [OPRA](https://oprajs.com) framewo
 - **`RabbitmqAdapter`** — Platform adapter for RabbitMQ connection and queue subscription management
 - **`RabbitmqContext`** — Per-message context with typed access to queue, consumer, content, headers, and reply function
 - Content-type aware message parsing (JSON, plain text, binary)
-- Compression support: gzip, deflate, brotli
+- Content encodings: gzip, deflate, brotli (`br`) and base64
 - Queue configuration and dead-letter exchange support
 
 ## Installation
@@ -41,11 +41,9 @@ npm install @opra/rabbitmq
 import { RabbitmqAdapter } from '@opra/rabbitmq';
 
 const adapter = new RabbitmqAdapter(apiDocument, {
-  url: 'amqp://localhost',
-  queues: [{ name: 'orders', prefetch: 10 }],
+  connection: 'amqp://guest:guest@localhost:5672', // or a list of URLs, or connection options
 });
 
-await adapter.initialize();
 await adapter.start();
 ```
 
@@ -59,7 +57,8 @@ An operation that declares a response always sends it, or an error:
 
 - A message with `replyTo`, such as one sent by `request()` of
   [`@opra/rabbitmq-client`](../rabbitmq-client), gets it as the reply. Any operation replies
-  to such a message, with the handler's result.
+  to such a message; one that declares no response replies with an empty body, or with its
+  errors.
 - Every other message gets it on the queues of the response's `channel`, through the default
   exchange. The adapter declares those queues (durable) before their first message, since the
   default exchange drops a message to a queue that does not exist.
@@ -71,8 +70,8 @@ fields: a string goes as `text/plain`, other values as JSON, `undefined` as an e
 `OperationResult` as its `payload`. The handler sets the response headers in
 `context.responseHeaders`, encoded with the declared header types. When the handler throws,
 the payload can not be decoded, an `OperationResult` has errors or a `required` response header
-is missing, the response is an error: the `opra-error` header (`RabbitmqAdapter.ErrorHeader`)
-and an `{ "errors": [...] }` body. A handler that replies itself with `context.reply()` gets no
+is missing (or `null`), the response is an error: the `opra-error: 'true'` header
+(`RabbitmqAdapter.ErrorHeader`) and an `{ "errors": [...] }` body. A handler that replies itself with `context.reply()` gets no
 second reply.
 
 ## Node Compatibility

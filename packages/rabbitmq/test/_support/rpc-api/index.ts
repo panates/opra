@@ -56,6 +56,11 @@ export class RpcController {
     return;
   }
 
+  @(MQOperation('string', { channel: 'rabbitmq-rpc-noresponse' }).RabbitMQ({}))
+  noResponse() {
+    return 'not declared';
+  }
+
   @(MQOperation('string', { channel: 'rabbitmq-rpc-result' })
     .RabbitMQ({})
     .Response(RpcMailResult))
@@ -76,7 +81,8 @@ export class RpcController {
     RpcController.calls.push('notify:' + ctx.content);
     if (ctx.content === 'fail')
       throw new NotFoundError({ message: 'No notice' });
-    if (ctx.content !== 'no-header')
+    if (ctx.content === 'null-header') ctx.responseHeaders['trace-id'] = null;
+    else if (ctx.content !== 'no-header')
       ctx.responseHeaders['trace-id'] = 't-' + ctx.content;
     return { id: '3', to: ctx.content, secret: 's' };
   }

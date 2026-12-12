@@ -1,4 +1,11 @@
-import { ApiDocument } from '@opra/common';
+import zlib from 'node:zlib';
+import {
+  ApiDocument,
+  ApiDocumentFactory,
+  MQController,
+  MQOperation,
+  OpraSchema,
+} from '@opra/common';
 import type { ILogger } from '@opra/core';
 import { RabbitmqAdapter } from '@opra/rabbitmq';
 import { expect } from 'expect';
@@ -13,6 +20,61 @@ describe('rabbitmq:RabbitmqAdapter', () => {
 
   before(async () => {
     document = await TestMQApiDocument.create();
+  });
+
+  it('Should decode the content encodings of a message', async () => {
+    const adapter = new RabbitmqAdapter(document, {
+      connection: process.env.RABBITMQ_HOST,
+      logger,
+    });
+    const json = JSON.stringify({ to: 'a@b.c' });
+    const encoded: Record<string, Buffer> = {
+      gzip: zlib.gzipSync(json),
+      deflate: zlib.deflateSync(json),
+      br: zlib.brotliCompressSync(json),
+      base64: Buffer.from(Buffer.from(json).toString('base64')),
+    };
+    for (const [contentEncoding, body] of Object.entries(encoded)) {
+      const content = await (adapter as any)._parseContent({
+        body,
+        contentEncoding,
+        contentType: 'application/json',
+      });
+      expect([contentEncoding, content]).toStrictEqual([
+        contentEncoding,
+        { to: 'a@b.c' },
+      ]);
+    }
+  });
+
+  it('Should go back to idle when its configuration fails', async () => {
+    @MQController()
+    class BrokenController {
+      @(MQOperation('string', { channel: 'rabbitmq-broken' }).RabbitMQ(
+        async () => {
+          throw new Error('No config');
+        },
+      ))
+      handle() {}
+    }
+    const broken = await ApiDocumentFactory.createDocument({
+      spec: OpraSchema.SpecVersion,
+      info: { title: 'Broken', version: '1' },
+      api: {
+        transport: 'mq',
+        platform: RabbitmqAdapter.PlatformName,
+        name: 'Broken',
+        controllers: [BrokenController],
+      },
+    });
+    const adapter = new RabbitmqAdapter(broken, {
+      connection: 'amqp://guest:guest@localhost:1',
+      logger,
+    });
+    await expect(adapter.start()).rejects.toThrow('No config');
+    expect(adapter.status).toStrictEqual('idle');
+    // A second start tries again instead of returning at once
+    await expect(adapter.start()).rejects.toThrow('No config');
   });
 
   it('Should call the adapter "error" listener once', async () => {

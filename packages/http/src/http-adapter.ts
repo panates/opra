@@ -20,13 +20,19 @@ import {
   IssueSeverity,
   MethodNotAllowedError,
   MimeTypes,
+  NotFoundError,
   OperationResult,
   OpraException,
   OpraHttpError,
   OpraSchema,
   safeJsonStringify,
 } from '@opra/common';
-import { kAssetCache, PlatformAdapter, runInterceptors } from '@opra/core';
+import {
+  ApiCatalog,
+  kAssetCache,
+  PlatformAdapter,
+  runInterceptors,
+} from '@opra/core';
 import type { OpenApiDocumentFactory } from '@opra/openapi';
 import { parse as parseContentType } from 'content-type';
 import { splitString } from 'fast-tokenizer';
@@ -112,6 +118,11 @@ export abstract class HttpAdapter<
    * `HttpAdapter.Options.enableStudio`.
    */
   enableStudio: boolean;
+  /**
+   * The APIs this adapter publishes the schemas of at `GET $apis` and `GET $schema/{name}`,
+   * while `schema` is on. See `HttpAdapter.Options.catalog`.
+   */
+  readonly catalog: ApiCatalog;
 
   /**
    * Constructs a new instance.
@@ -129,6 +140,7 @@ export abstract class HttpAdapter<
     this.openapi = options?.openapi ?? false;
     this.apiUi = options?.apiUi ?? false;
     this.enableStudio = options?.enableStudio ?? false;
+    this.catalog = options?.catalog ?? new ApiCatalog();
     if (this.enableStudio) {
       if (!this.apiUi) {
         /* The studio *is* the reference page in another mode, served from
@@ -981,6 +993,71 @@ export abstract class HttpAdapter<
   }
 
   /**
+   * Sends the list of the APIs in {@link catalog} as JSON.
+   *
+   * @remarks
+   * Serves `GET {basePath}/$apis`: `{ apis: [...] }`, each item with the name, transport,
+   * platform, title, version and description of an API, and `schema`, the URL of its schema
+   * relative to this route (`$schema/{name}`). `?lang=` sets the language of the texts.
+   *
+   * @param context - The HTTP execution context.
+   * @returns A promise that resolves when the list is sent.
+   */
+  async sendApiList(context: HttpContext): Promise<void> {
+    const { request, response } = context;
+    const { searchParams } = new URL(
+      request.originalUrl || request.url || '/',
+      'http://tempuri.org',
+    );
+    const apis = this.catalog
+      .list(searchParams.get('lang') || undefined)
+      .map(api => ({
+        ...api,
+        schema: '$schema/' + encodeURIComponent(api.name),
+      }));
+    response.setHeader('content-type', MimeTypes.json);
+    response.end(JSON.stringify({ apis }));
+  }
+
+  /**
+   * Sends the schema of an API in {@link catalog} as JSON.
+   *
+   * @remarks
+   * Serves `GET {basePath}/$schema/{name}`, with `?id=` and `?lang=` as `$schema` takes them. The
+   * schema is exported in the scope the API was registered with. An unknown name is answered
+   * `404 Not Found`, and an unknown `id` `400 Bad Request`.
+   *
+   * @param context - The HTTP execution context.
+   * @param name - The name the API is published under.
+   * @returns A promise that resolves when the schema is sent.
+   */
+  async sendApiSchema(context: HttpContext, name: string): Promise<void> {
+    const { request, response } = context;
+    const { searchParams } = new URL(
+      request.originalUrl || request.url || '/',
+      'http://tempuri.org',
+    );
+    let text: string | undefined;
+    try {
+      text = this.catalog.exportSchema(name, {
+        id: searchParams.get('id') || undefined,
+        lang: searchParams.get('lang') || undefined,
+      });
+    } catch (e: any) {
+      context.errors.push(new BadRequestError({ message: e.message }));
+      return this.sendResponse(context);
+    }
+    if (text === undefined) {
+      context.errors.push(
+        new NotFoundError({ message: `No API named "${name}" is published` }),
+      );
+      return this.sendResponse(context);
+    }
+    response.setHeader('content-type', MimeTypes.json);
+    response.end(text);
+  }
+
+  /**
    * Sends the document mapped to an OpenAPI 3.0/3.1 document as JSON.
    *
    * @remarks
@@ -1331,6 +1408,15 @@ export namespace HttpAdapter {
      * @defaultValue true
      */
     schema?: boolean;
+    /**
+     * The APIs to publish the schemas of, at `GET $apis` (the list) and `GET $schema/{name}`
+     * (a schema), while `schema` is on. The adapter adds its own API to it. Give one catalog to
+     * every adapter of a server and register the documents of its other APIs (Kafka, RabbitMQ,
+     * Socket.IO) in it, so that their schemas are published too. `GET $schema` still serves the
+     * adapter's own document.
+     * @defaultValue a catalog of the adapter's own API
+     */
+    catalog?: ApiCatalog;
     /**
      * Whether to publish an OpenAPI 3.0/3.1 mapping of the document at
      * `GET $openapi`. Requires the optional `@opra/openapi` package to be

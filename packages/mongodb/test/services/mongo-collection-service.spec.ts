@@ -107,6 +107,26 @@ describeOrSkip('mongodb:MongoCollectionService', () => {
     });
   });
 
+  describe('mongodb:onError', () => {
+    it('Should call onError once for an error of the command', async () => {
+      const ctx = createContext(app.adapter);
+      const onError = sinon.spy();
+      const svc = service1.for(ctx, { onError });
+      sinon.stub(svc as any, '_findById').rejects(new Error('db error'));
+      await expect(() => svc.findById(1)).rejects.toThrow('db error');
+      expect(onError.callCount).toStrictEqual(1);
+    });
+
+    it('Should call onError for an error of an after hook', async () => {
+      const ctx = createContext(app.adapter);
+      const onError = sinon.spy();
+      const svc = service1.for(ctx, { onError });
+      sinon.stub(svc as any, '_afterDelete').rejects(new Error('after hook'));
+      await expect(() => svc.delete(999999)).rejects.toThrow('after hook');
+      expect(onError.callCount).toStrictEqual(1);
+    });
+  });
+
   describe('mongodb:assert()', () => {
     it('Should not throw if document exists', async () => {
       const ctx = createContext(app.adapter);

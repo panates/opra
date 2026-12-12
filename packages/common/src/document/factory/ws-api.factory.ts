@@ -164,7 +164,9 @@ export class WSApiFactory {
         let x: any;
         for (x of metadata.arguments!) {
           const xx: any = {};
-          if (typeof x === 'object' && x.type && x.parameterIndex !== null) {
+          /* An argument object of a decorator or a schema has a type but no kind; a data type
+           * schema written in place has a kind, and may have a `type` field of its own */
+          if (x && typeof x === 'object' && !('kind' in x) && x.type) {
             Object.assign(xx, x);
           } else xx.type = x;
           const t = await DataTypeFactory.resolveDataType(
@@ -175,10 +177,14 @@ export class WSApiFactory {
           operation.arguments?.push({
             type: t,
             parameterIndex: xx.parameterIndex,
+            required: xx.required,
           });
         }
       });
-      operation.arguments.sort((a, b) => a.parameterIndex - b.parameterIndex);
+      // Arguments read from a schema have no parameter index and keep their order
+      operation.arguments.sort(
+        (a, b) => (a.parameterIndex ?? 0) - (b.parameterIndex ?? 0),
+      );
     }
     if (metadata.response) {
       await context.enterAsync('.response', async () => {

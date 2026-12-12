@@ -172,7 +172,11 @@ export const WSOperation = function (this: WSOperation, ...args: any[]) {
         arg.type instanceof DataType
           ? arg.type
           : _this.owner.node.getDataType(arg.type);
-      return { type, parameterIndex: arg.parameterIndex };
+      return {
+        type,
+        parameterIndex: arg.parameterIndex,
+        required: arg.required,
+      };
     });
   } else _this.arguments = [];
   if (initArgs?.response)
@@ -229,15 +233,33 @@ class WSOperationClass extends DocumentElement {
    * @param options - Export options.
    */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.WSOperation {
+    /* A named type is written with the namespace of its document, an embedded one in place */
+    const typeRef = (type: DataType) =>
+      type.name ? this.node.getDataTypeNameWithNs(type) : type.toJSON(options);
+    let types: Record<string, OpraSchema.DataType> | undefined;
+    if (this.types.size) {
+      types = {};
+      for (const v of this.types.values()) {
+        if (v.inScope(options?.scope)) types[v.name!] = v.toJSON(options);
+      }
+    }
     return applyTranslations(
       this,
       omitUndefined<OpraSchema.WSOperation>({
         kind: OpraSchema.WSOperation.Kind,
         description: this.description,
-        event: this.event,
-        arguments: this.arguments?.map(arg =>
-          arg.type.name ? arg.type.name : arg.type.toJSON(options),
-        ),
+        // A RegExp is written as its /source/flags text, which the constructor parses back
+        event: this.event instanceof RegExp ? String(this.event) : this.event,
+        types,
+        // A required argument is written as an object, others as the type alone
+        arguments: this.arguments?.length
+          ? this.arguments.map(arg =>
+              arg.required
+                ? { type: typeRef(arg.type) as any, required: true }
+                : (typeRef(arg.type) as any),
+            )
+          : undefined,
+        response: this.response ? (typeRef(this.response) as any) : undefined,
       }),
       options,
       ['description'],

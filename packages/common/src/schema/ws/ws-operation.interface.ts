@@ -13,13 +13,26 @@ export interface WSOperation extends DataTypeContainer {
    * `@WSOperation()` decorator uses the method name when it is not given.
    */
   event: string | RegExp;
-  /** Types of the event arguments, in order. */
-  arguments?: (string | DataType)[];
+  /**
+   * The event arguments, in order: the type of each, or a {@link WSOperation.Argument} for one
+   * that is required.
+   */
+  arguments?: (string | DataType | WSOperation.Argument)[];
   /** Type of the value sent back to the client. */
   response?: string | DataType;
 }
 
 export namespace WSOperation {
+  /**
+   * An event argument with its options.
+   */
+  export interface Argument {
+    /** Type of the argument. */
+    type: string | DataType;
+    /** Whether the argument must be given. */
+    required?: boolean;
+  }
+
   export const Kind = 'WSOperation';
   export type Kind = 'WSOperation';
 }

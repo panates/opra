@@ -112,7 +112,17 @@ function registerTypeScriptLoader(from: string): string | undefined {
  *   an `ApiDocument`, a function returning one, or a namespace with a
  *   `create()`.
  */
-export async function loadDocument(moduleRef: string): Promise<ApiDocument> {
+export async function loadDocument(
+  moduleRef: string,
+  options?: {
+    /**
+     * Accepts a document built with another copy of `@opra/common`, as a project that has its own
+     * copy gives. Only for a caller that reads the document through `export()`; the docs commands
+     * use the live object.
+     */
+    anyCopy?: boolean;
+  },
+): Promise<ApiDocument> {
   const hashIndex = moduleRef.lastIndexOf('#');
   const modulePath =
     hashIndex > 0 ? moduleRef.substring(0, hashIndex) : moduleRef;
@@ -151,7 +161,7 @@ export async function loadDocument(moduleRef: string): Promise<ApiDocument> {
     ? [module[exportName]]
     : [module.default, ...Object.values(module)];
   for (const candidate of candidates) {
-    const document = await resolveDocument(candidate);
+    const document = await resolveDocument(candidate, options?.anyCopy);
     if (document) return document;
   }
   throw new TypeError(
@@ -160,14 +170,24 @@ export async function loadDocument(moduleRef: string): Promise<ApiDocument> {
   );
 }
 
-async function resolveDocument(value: any): Promise<ApiDocument | undefined> {
-  if (value instanceof ApiDocument) return value;
+async function resolveDocument(
+  value: any,
+  anyCopy?: boolean,
+): Promise<ApiDocument | undefined> {
+  const isDocument = (x: any): x is ApiDocument =>
+    x instanceof ApiDocument ||
+    (!!anyCopy &&
+      !!x &&
+      typeof x.export === 'function' &&
+      typeof x.id === 'string' &&
+      x.references instanceof Map);
+  if (isDocument(value)) return value;
   if (typeof value === 'function') {
     const out = await value();
-    return out instanceof ApiDocument ? out : undefined;
+    return isDocument(out) ? out : undefined;
   }
   if (value && typeof value.create === 'function') {
     const out = await value.create();
-    return out instanceof ApiDocument ? out : undefined;
+    return isDocument(out) ? out : undefined;
   }
 }

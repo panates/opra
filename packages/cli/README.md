@@ -40,28 +40,51 @@ npm install --save-dev @opra/cli
 
 ## CLI Usage: oprimp
 
-The `oprimp` tool generates TypeScript code from an OPRA service URL.
+`oprimp generate` (the default command) generates TypeScript code from an OPRA document. It reads
+the document from a running service, a schema file or a module.
 
 ```bash
-oprimp <serviceUrl> <outDir> [options]
+oprimp [generate] <source> <outDir> [options]
 ```
 
 ### Arguments
 
-- `serviceUrl`: The URL of the OPRA service (e.g., `http://localhost:3000/opra`).
+- `source`: where the document comes from:
+  - a service URL, starting with `http://` or `https://` (e.g. `http://localhost:3000/opra`);
+  - a schema file ending with `.json`, as `oprimp schema:export` writes it;
+  - a module exporting an `ApiDocument`, optionally with the export name after a `#`
+    (e.g. `./src/api-document.ts#CustomerApiDocument`). The export can also be a function or a
+    namespace with `create()` that returns the document. A `.ts` module needs a TypeScript loader
+    (`@swc-node/register`, `tsx` or `ts-node`) in the project.
 - `outDir`: The output directory where the generated files will be saved.
 
 ### Options
 
 - `--ext`: Adds `.js` extension to imports. This is useful for ESM projects.
 - `--refns`: Exports referenced API documentation with namespaces.
+- `--lang <lang>`: Language of the documentation texts, for a service URL or a module.
+- `--scope <scope>`: Scope to generate for, for a module only. A service exports its own scope, and
+  a schema file holds the scope it was exported for.
 - `--no-color`: Disables colors in log messages.
 - `-v, --version`: Displays the version number.
 - `-h, --help`: Displays help information.
 
-### Examples
+Only HTTP APIs get an API client. For an MQ or WebSocket API, the data types are generated.
 
-#### Basic Usage
+### Exporting a schema file: `schema:export`
+
+`schema:export` writes the schema of a module's document to a file, with its referenced documents
+in it. `generate` can then read the file without a running service, for example in the CI of a
+client project.
+
+```bash
+oprimp schema:export <module> [outFile] [--scope <scope>] [--lang <lang>]
+```
+
+The output is the same for the same document, so the file can be kept in git. Without `outFile`
+the schema is printed. A schema holds one scope and one language: choose them here.
+
+### Examples
 
 Generate TypeScript code from a local OPRA service:
 
@@ -69,12 +92,23 @@ Generate TypeScript code from a local OPRA service:
 npx oprimp http://localhost:3000/opra ./src/generated
 ```
 
-#### ESM Projects
-
 If your project uses ESM and requires file extensions in imports:
 
 ```bash
 npx oprimp http://localhost:3000/opra ./src/generated --ext
+```
+
+Generate from the document module, without starting the service:
+
+```bash
+npx oprimp ./src/api-document.ts#CustomerApiDocument ./src/generated --scope api
+```
+
+Export the schema in the service project and generate from it in the client project:
+
+```bash
+npx oprimp schema:export ./src/api-document.ts#CustomerApiDocument ./schema/customer-api.json --scope api
+npx oprimp ./schema/customer-api.json ./src/generated
 ```
 
 ## Programmatic Usage
@@ -103,13 +137,18 @@ generate().catch(console.error);
 
 | Option                | Type      | Description                                                    |
 |-----------------------|-----------|----------------------------------------------------------------|
-| `serviceUrl`          | `string`  | **Required**. The URL of the OPRA service.                     |
+| `serviceUrl`          | `string`  | The URL of the OPRA service. Not needed when a document is passed to `generate(document)` or `generateFiles(document)`. |
 | `outDir`              | `string`  | **Required**. The output directory for the generated files.    |
 | `cwd`                 | `string`  | The current working directory. Defaults to `process.cwd()`.    |
 | `logger`              | `ILogger` | Logger instance for outputting information.                    |
 | `fileHeader`          | `string`  | Optional header text to add to the top of each generated file. |
 | `importExt`           | `boolean` | Whether to add `.js` extension to imports.                     |
 | `referenceNamespaces` | `boolean` | Whether to export references with namespaces.                  |
+| `lang`                | `string`  | Language of the documentation texts fetched from the service.  |
+| `scope`               | `string`  | Scope to generate the types for, for a document built in memory. |
+
+`exportSchema(document, { scope, lang })` returns the schema of a document with its referenced
+documents in it, the same shape `schema:export` writes.
 
 ## Support
 
@@ -117,7 +156,7 @@ You can report bugs and discuss features on the [GitHub issues](https://github.c
 
 ## Node Compatibility
 
-- node >= 20.x
+- node >= 22.x
 
 ## License
 

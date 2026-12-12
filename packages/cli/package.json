@@ -36,7 +36,8 @@
   },
   "devDependencies": {
     "expect": "^30.5.2",
-    "reflect-metadata": "^0.2.2"
+    "reflect-metadata": "^0.2.2",
+    "socket.io-client": "^4.8.4"
   },
   "type": "module",
   "module": "./index.js",

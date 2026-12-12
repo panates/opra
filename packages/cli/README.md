@@ -69,7 +69,28 @@ oprimp [generate] <source> <outDir> [options]
 - `-v, --version`: Displays the version number.
 - `-h, --help`: Displays help information.
 
-Only HTTP APIs get an API client. For an MQ or WebSocket API, the data types are generated.
+HTTP and WebSocket APIs get an API client. For an MQ API, only the data types are generated.
+
+### WebSocket APIs
+
+A WebSocket API served with `@opra/socketio` gets an API class with a controller class for each
+controller, and a method for each operation. A method sends the operation's event through an
+`OpraSocketClient` of `@opra/client`, waits for the acknowledgement and resolves with the payload.
+A WebSocket service has no `$schema` endpoint, so generate from a module or a schema file.
+
+```typescript
+import { OpraSocketClient } from '@opra/client';
+import { io } from 'socket.io-client';
+import { MailApi } from './generated';
+
+const api = new MailApi(new OpraSocketClient(io('https://api.example.com')));
+const result = await api.$mail.sendMail({ to: 'a@b.c' });
+```
+
+- An argument is named after its type (`mail` for `Mail`), or `arg0`, `arg1` for a built-in type.
+  It is optional unless the operation marks it `required`.
+- An operation for an event pattern (a `RegExp`) gets no method. The controller's comment lists
+  it; call it with `api.$mail[kClient].request(event, args)`.
 
 ### Exporting a schema file: `schema:export`
 

@@ -1,10 +1,8 @@
 import path from 'node:path';
 import typeIs from '@browsery/type-is';
 import {
-  ApiField,
   ComplexType,
   DataType,
-  EnumType,
   HttpController,
   HttpParameter,
   MimeTypes,
@@ -16,6 +14,11 @@ import { CodeBlock } from '../../code-block.js';
 import type { TsFile } from '../ts-file.js';
 import type { TsGenerator } from '../ts-generator.js';
 import { codeSpan, escapeTsDocText, joinUrl, TsDoc } from '../utils/tsdoc.js';
+import {
+  arrayOf,
+  isStructured,
+  topLevelFieldNames,
+} from '../utils/type-helpers.js';
 import { propertyName, quoteString } from './generate-data-type.js';
 
 /**
@@ -478,17 +481,6 @@ function identifierFor(name: string): string {
 }
 
 /**
- * Writes an array of a type, adding parentheses around a union.
- *
- * @param typeDef - The item type.
- */
-function arrayOf(typeDef: string): string {
-  return /^[\w$.<>, ]+$/.test(typeDef) || /^\(.*\)$/.test(typeDef)
-    ? typeDef + '[]'
-    : '(' + typeDef + ')[]';
-}
-
-/**
  * The type the client gives a body of the content type, when the response declares no data type:
  * JSON as `any`, text as `string`, multipart as `FormData`, anything else as `ArrayBuffer`.
  *
@@ -502,26 +494,6 @@ function bodyTypeOfContentType(contentType: string): string {
 }
 
 /**
- * Names of the fields of a complex type that pass `test`, its own and inherited ones.
- *
- * @param dataType - The type. Other kinds give no names.
- * @param test - The test.
- * @param scope - The scope the fields are read in.
- */
-function topLevelFieldNames(
-  dataType: DataType | undefined,
-  test: (f: ApiField) => boolean,
-  scope?: string,
-): string[] {
-  // Complex, mapped and mixin types all have fields()
-  if (typeof (dataType as any)?.fields !== 'function') return [];
-  return [...(dataType as ComplexType).fields(scope || '*')]
-    .map(f => f.forScope(scope))
-    .filter(test)
-    .map(f => f.name);
-}
-
-/**
  * Whether a simple type is the built-in `fieldpath` type or extends it.
  *
  * @param type - The type.
@@ -531,13 +503,4 @@ function isFieldPathType(type: SimpleType): boolean {
     if (t.name === 'fieldpath') return true;
   }
   return false;
-}
-
-/**
- * Whether a type is an object type that `DTO` applies to, not a simple or enum type.
- *
- * @param type - The type.
- */
-function isStructured(type: DataType): boolean {
-  return !(type instanceof SimpleType || type instanceof EnumType);
 }

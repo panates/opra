@@ -635,6 +635,9 @@ importers:
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
+      socket.io-client:
+        specifier: ^4.8.4
+        version: 4.8.4(supports-color@8.1.1)
     optionalDependencies:
       '@swc-node/register':
         specifier: ^1.12.1

@@ -93,6 +93,38 @@ describeOrSkip('kafka-client:OpraKafkaClient:request', () => {
     );
   });
 
+  it('Should not leave an unhandled rejection when the timeout fires while sending', async function () {
+    this.timeout(30000);
+    let delay = 0;
+    class Slow extends OpraKafkaClient {
+      protected override async _produce(req: any) {
+        await new Promise(r => setTimeout(r, delay));
+        return super._produce(req);
+      }
+    }
+    const slow = new Slow({
+      brokers: [kafkaBrokerHost],
+      clientId: 'kafka-client-rpc',
+    });
+    const unhandled: any[] = [];
+    const listener = (e: any) => unhandled.push(e);
+    try {
+      // Ready to read replies first, so that the timeout fires while sending
+      await slow.request('kafka-rpc-void', 'x');
+      delay = 400;
+      process.on('unhandledRejection', listener);
+      const error = await slow
+        .request('kafka-rpc-void', 'x', { timeout: 200 })
+        .catch(e => e);
+      expect(error).toBeInstanceOf(ClientError);
+      expect(error.message).toMatch(/No reply/);
+      expect(unhandled).toStrictEqual([]);
+    } finally {
+      process.off('unhandledRejection', listener);
+      await slow.close();
+    }
+  });
+
   it('Should count the wait for the reply consumer against the timeout', async () => {
     class Stalled extends OpraKafkaClient {
       protected override _getReplyListener() {

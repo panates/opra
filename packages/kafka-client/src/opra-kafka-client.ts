@@ -238,6 +238,9 @@ export class OpraKafkaClient {
         this._pending.set(correlationId, { resolve, reject, timer });
       },
     );
+    /* The timeout may fire while the request is still being sent, before `reply` is awaited:
+     * an unhandled rejection would reach every handler of the process */
+    reply.catch(() => undefined);
     try {
       await this._produce({
         ...req,

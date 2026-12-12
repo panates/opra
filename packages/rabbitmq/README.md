@@ -53,6 +53,21 @@ await adapter.start();
 
 [`@opra/rabbitmq-client`](../rabbitmq-client) publishes messages to the operations of this adapter.
 
+## Replies
+
+A message with `replyTo`, such as one sent by `request()` of
+[`@opra/rabbitmq-client`](../rabbitmq-client), gets a reply:
+
+- The handler's result, encoded as the operation's response type without its write-only
+  fields. A string goes as `text/plain`, other values as JSON, `undefined` as an empty body.
+  For an `OperationResult`, its `payload`.
+- When the handler throws, the payload can not be decoded or an `OperationResult` has errors,
+  an error reply: the `opra-error` header (`RabbitmqAdapter.ErrorHeader`) and an
+  `{ "errors": [...] }` body.
+- Nothing more when the handler has replied itself with `context.reply()`.
+
+A message without `replyTo` gets no reply; the handler's result is ignored.
+
 ## Node Compatibility
 
 - node >= 20.x

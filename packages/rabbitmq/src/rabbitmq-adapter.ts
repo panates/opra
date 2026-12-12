@@ -5,6 +5,7 @@ import {
   ApiDocument,
   MQApi,
   MQController,
+  OperationResult,
   OpraException,
   OpraSchema,
 } from '@opra/common';
@@ -35,6 +36,8 @@ const noOp = () => undefined;
  */
 export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
   static readonly PlatformName = 'rabbitmq';
+  /** The header that marks a reply as an error reply, its body `{ errors: [...] }`. */
+  static readonly ErrorHeader = 'opra-error';
   protected _config: RabbitmqAdapter.Config;
   protected _controllerInstances = new Map<MQController, any>();
   protected _connection?: rabbit.Connection;
@@ -217,6 +220,11 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
       scope: this.scope,
       ignoreReadonlyFields: true,
     });
+    /* A reply goes as the response type, without its write-only fields */
+    const encodeResponse = operation.response?.type?.generateCodec('encode', {
+      scope: this.scope,
+      ignoreWriteonlyFields: true,
+    });
     operation.headers.forEach(header => {
       let decode = this[kAssetCache].get<Validator>(header, 'decode');
       if (!decode) {
@@ -280,6 +288,7 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
         (context as any).content = content;
       } catch (e) {
         this._emitError(e, context);
+        if (message.replyTo) await this._replyError(reply, e);
         return;
       }
       await this.emitAsync('create-context', context);
@@ -294,10 +303,12 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
           await context.emitAsyncSafe('after-execute', result, context);
           await this.emitAsyncSafe('context-after-execute', result, context);
           // Only an RPC message, one with replyTo, takes a reply
-          if (message.replyTo && result !== undefined) await reply(result);
+          if (message.replyTo)
+            await this._replyResult(reply, result, encodeResponse);
         });
       } catch (e: any) {
         this._emitError(e, context);
+        if (message.replyTo) await this._replyError(reply, e);
       } finally {
         await context.emitAsyncSafe('finish', context);
         await this.emitAsyncSafe('context-finish', context);
@@ -352,6 +363,79 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
       if (typeIs.is(mediaType.type, ['json'])) return JSON.parse(content);
     }
     return content;
+  }
+
+  /**
+   * Replies to an RPC message with the result of its handler: the payload encoded as the
+   * response type, an empty body for `undefined`, or an error reply for an `OperationResult`
+   * with errors. Does nothing when the handler has replied itself.
+   *
+   * @param reply - The reply function of the message.
+   * @param result - The value the handler returned.
+   * @param encode - The encoder of the response type, if the operation has one.
+   */
+  protected async _replyResult(
+    reply: RabbitmqAdapter.ReplyFunction,
+    result: any,
+    encode?: Validator,
+  ) {
+    let payload = result;
+    if (result instanceof OperationResult) {
+      if (result.errors?.length) return this._replyError(reply, result.errors);
+      payload = result.payload;
+    }
+    if (payload !== undefined && encode) payload = encode(payload);
+    if (payload === undefined) return reply(Buffer.alloc(0));
+    if (typeof payload === 'string')
+      return reply(payload, { contentType: 'text/plain' });
+    if (Buffer.isBuffer(payload))
+      return reply(payload, { contentType: 'application/octet-stream' });
+    // rabbitmq-client sends a string as text/plain; JSON goes as a Buffer
+    return reply(Buffer.from(JSON.stringify(payload)), {
+      contentType: 'application/json',
+    });
+  }
+
+  /**
+   * Replies to an RPC message with errors: the `opra-error` header and an `{ errors }` body.
+   * Does nothing when the handler has replied itself.
+   *
+   * @param reply - The reply function of the message.
+   * @param error - The error, or the errors, to send.
+   */
+  protected async _replyError(
+    reply: RabbitmqAdapter.ReplyFunction,
+    error: any,
+  ) {
+    const errors = this._wrapExceptions(Array.isArray(error) ? error : [error]);
+    const dev =
+      process.env.NODE_ENV === 'dev' || process.env.NODE_ENV === 'development';
+    const issues = errors.map(e => {
+      // An Error's message is not enumerable; send the plain issue, as HTTP does
+      const issue: any = e.toJSON();
+      if (!dev) delete issue.stack;
+      return issue;
+    });
+    const body = this._getResultEncoder()({ errors: issues });
+    await reply(Buffer.from(JSON.stringify(body)), {
+      contentType: 'application/json',
+      headers: { [RabbitmqAdapter.ErrorHeader]: true },
+    }).catch(e => this._emitError(e));
+  }
+
+  /** The encoder of `OperationResult`, created on first use. */
+  protected _getResultEncoder(): Validator {
+    let encode = this[kAssetCache].get<Validator>(this, 'operation-result');
+    if (!encode) {
+      encode = this.document.node
+        .getDataType(OperationResult)
+        .generateCodec('encode', {
+          scope: this.scope,
+          ignoreWriteonlyFields: true,
+        });
+      this[kAssetCache].set(this, 'operation-result', encode);
+    }
+    return encode;
   }
 
   /**

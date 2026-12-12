@@ -58,4 +58,59 @@ describeOrSkip('rabbitmq:RabbitmqAdapter:rpc', () => {
     await new Promise(r => setTimeout(r, 200));
     expect(errors.map(e => e.message)).toStrictEqual([]);
   });
+
+  it('Should reply with the result encoded as the response type', async () => {
+    const res = await rpc.send(
+      { routingKey: 'rabbitmq-rpc-mail', contentType: 'application/json' },
+      { to: 'a@b.c' },
+    );
+    expect(res.contentType).toStrictEqual('application/json');
+    expect(res.headers?.[RabbitmqAdapter.ErrorHeader]).toBeUndefined();
+    // The write-only field is left out
+    expect(res.body).toStrictEqual({
+      id: '1',
+      to: 'a@b.c',
+    });
+  });
+
+  it('Should send an error reply when the handler throws', async () => {
+    const res = await rpc.send('rabbitmq-rpc-fail', 'x');
+    expect(res.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual(true);
+    expect(res.body.errors).toHaveLength(1);
+    expect(res.body.errors[0]).toMatchObject({
+      message: 'No mail box',
+      code: 'NO_BOX',
+    });
+    expect(res.body.errors[0].stack).toBeUndefined();
+  });
+
+  it('Should send an error reply when the payload can not be decoded', async () => {
+    const res = await rpc.send(
+      { routingKey: 'rabbitmq-rpc-mail', contentType: 'application/json' },
+      { subject: 'no recipient' },
+    );
+    expect(res.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual(true);
+    expect(res.body.errors[0].message).toMatch(/to/);
+  });
+
+  it('Should send an empty reply when the handler returns nothing', async () => {
+    const res = await rpc.send('rabbitmq-rpc-void', 'x');
+    expect(res.headers?.[RabbitmqAdapter.ErrorHeader]).toBeUndefined();
+    expect(res.rawBody.length).toStrictEqual(0);
+  });
+
+  it('Should reply with the payload or the errors of an OperationResult', async () => {
+    const ok = await rpc.send('rabbitmq-rpc-result', 'ok');
+    expect(ok.body).toStrictEqual({ id: '2' });
+    const failed = await rpc.send('rabbitmq-rpc-result', 'error');
+    expect(failed.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual(true);
+    expect(failed.body.errors[0].message).toStrictEqual('In result');
+  });
+
+  it('Should not reply again after the handler has replied itself', async () => {
+    const res = await rpc.send('rabbitmq-rpc-manual', 'x');
+    expect(res.rawBody.toString()).toStrictEqual('manual');
+    await new Promise(r => setTimeout(r, 200));
+    expect(errors).toStrictEqual([]);
+  });
 });

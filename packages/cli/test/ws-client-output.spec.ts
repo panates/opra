@@ -60,6 +60,17 @@ describe('cli:TsGenerator WebSocket API client output', () => {
     );
   });
 
+  it('Should import the client classes from their packages', () => {
+    const code = find('/api/MailController.ts');
+    expect(code).toMatch(/import \{ kClient \} from '@opra\/client';/);
+    expect(code).toMatch(
+      /import \{ OpraSocketClient \} from '@opra\/socketio-client';/,
+    );
+    expect(find('/README.md')).toMatch(
+      /npm install @opra\/client @opra\/common ts-gems @opra\/socketio-client/,
+    );
+  });
+
   it('Should type a required argument and the response, without read-only and write-only fields', () => {
     const sendMail = method(find('/api/MailController.ts'), 'sendMail');
     expect(sendMail).toMatch(
@@ -109,7 +120,7 @@ describe('cli:TsGenerator WebSocket API client output', () => {
       const { MailApi } = await import(
         pathToFileURL(path.join(tmpDir, 'MailApi.ts')).href
       );
-      const { OpraSocketClient } = await import('@opra/client');
+      const { OpraSocketClient } = await import('@opra/socketio-client');
       server = await startTestServer();
       socket = io(server.url, { transports: ['websocket'] });
       await new Promise<void>(resolve =>

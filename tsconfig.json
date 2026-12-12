@@ -18,6 +18,7 @@
     { "path": "./packages/openapi" },
     { "path": "./packages/rabbitmq" },
     { "path": "./packages/socketio" },
+    { "path": "./packages/socketio-client" },
     { "path": "./packages/sqb" },
     { "path": "./packages/testing" },
     { "path": "./examples/express-elastic" },

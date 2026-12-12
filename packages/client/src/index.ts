@@ -1,4 +1,5 @@
 export * from './client-error.js';
+export * from './client-interceptor.js';
 export { kBackend, kClient, kContext } from './constants.js';
 export * from './enums/http-observable-type.enum.js';
 export * from './fetch-backend.js';
@@ -13,4 +14,3 @@ export * from './interfaces/http-event.js';
 export * from './interfaces/http-handler.js';
 export * from './interfaces/http-interceptor.js';
 export * from './query-value.js';
-export * from './socket/opra-socket-client.js';

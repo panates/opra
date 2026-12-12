@@ -19,15 +19,19 @@ Type-safe HTTP client for the OPRA framework
 
 ---
 
-Type-safe HTTP and Socket.IO clients for the [OPRA](https://oprajs.com) framework. Built from your API document — no manual client code required.
+Type-safe HTTP client for the [OPRA](https://oprajs.com) framework, and the shared base of the OPRA
+clients. Built from your API document — no manual client code required.
+
+For a WebSocket API served with `@opra/socketio`, use
+[`@opra/socketio-client`](../socketio-client).
 
 ## Features
 
 - **`OpraHttpClient`** — Ready-to-use HTTP client backed by the Fetch API
 - **`HttpClientBase`** — Extensible base class for custom client implementations
 - **`FetchBackend`** — Configurable fetch backend with default headers and options
-- **`OpraSocketClient`** — Client of an OPRA WebSocket API served with `@opra/socketio`
 - **Interceptors** — Request/response middleware pipeline
+- **`ClientError`, `kClient`, `runInterceptorChain`** — The base the transport clients share
 - **Type-safe requests** — All calls are typed from the server API document
 
 ## Installation
@@ -61,43 +65,6 @@ const client = new OpraHttpClient(baseUrl, {
   ],
 });
 ```
-
-## WebSocket (Socket.IO)
-
-`OpraSocketClient` calls the operations of a WebSocket API served with
-[`@opra/socketio`](../socketio). Create the socket with `socket.io-client` (4.6 or later) and pass it
-in: the address, authentication and reconnection settings stay in your `io()` call, and
-`@opra/client` does not depend on `socket.io-client`.
-
-```typescript
-import { OpraSocketClient } from '@opra/client';
-import { io } from 'socket.io-client';
-
-const client = new OpraSocketClient(io('https://api.example.com', { auth: { token } }), {
-  timeout: 10_000, // milliseconds to wait for each acknowledgement, 30000 by default
-});
-
-// Sends the event, waits for its acknowledgement and resolves with the payload
-const mail = await client.request<MailResult>('send-mail', [{ to: 'a@b.c' }]);
-
-// The whole OperationResult, for `message`, `affected` and the like
-const result = await client.requestResult('send-mail', [{ to: 'a@b.c' }]);
-
-// Events the server sends
-const off = client.on<[string]>('mail-sent', id => console.log(id));
-client.events<[string]>('mail-sent').subscribe(([id]) => console.log(id));
-```
-
-- A request always asks for an acknowledgement. An error the server sends rejects it with a
-  `ClientError` that has the server's `issues`, as an HTTP error does.
-- A request that is not acknowledged in time rejects with a `ClientError`. `timeout: 0` waits with
-  no limit.
-- While the socket is not connected, Socket.IO keeps a request and sends it after connecting.
-  `failFast: true` rejects it at once instead.
-- `emit(event, ...args)` sends with no acknowledgement; its errors are not reported.
-- Interceptors (`(req, next) => Promise`) wrap each request, the first one outermost. They can
-  change `req.event`, `req.args` or `req.timeout`, read the acknowledgement or send the request
-  again.
 
 ## Node Compatibility
 

@@ -120,7 +120,8 @@ export async function generateWsController(
   };
 
   file = this.addFile(path.join(this._apiPath, className + '.ts'));
-  file.addImport('@opra/client', ['kClient', 'OpraSocketClient']);
+  file.addImport('@opra/client', ['kClient']);
+  file.addImport('@opra/socketio-client', ['OpraSocketClient']);
 
   const classBlock = (file.code[className] = new CodeBlock());
 

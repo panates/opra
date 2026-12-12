@@ -75,6 +75,7 @@ OPRA is a monorepo. Pick what you need:
 | [`@opra/kafka`](packages/kafka) | Standalone Kafka transport |
 | [`@opra/rabbitmq`](packages/rabbitmq) | Standalone RabbitMQ transport |
 | [`@opra/socketio`](packages/socketio) | Standalone Socket.io transport |
+| [`@opra/socketio-client`](packages/socketio-client) | Client of Socket.io APIs |
 | [`@opra/mongodb`](packages/mongodb) | MongoDB data service base |
 | [`@opra/elastic`](packages/elastic) | Elasticsearch data service base |
 | [`@opra/sqb`](packages/sqb) | SQL (SQB) data service base |

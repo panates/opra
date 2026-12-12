@@ -6,7 +6,9 @@ together under one version (lockstep, `v*` tags).
 ## Layout
 
 - `packages/common`: the schema, decorators and `ApiDocument`. `packages/core`, `packages/http`:
-  the server side. `packages/client`, `packages/angular`: the clients.
+  the server side. `packages/client`, `packages/angular`: the HTTP clients; `packages/client` also
+  holds the base the transport clients share. `packages/socketio-client`: the client of
+  `@opra/socketio`.
 - Transports: `kafka`, `rabbitmq`, `socketio` and their `nestjs-*` modules, plus `nestjs` and
   `nestjs-http`. Data adapters: `mongodb`, `sqb`, `elastic`. Tools: `cli`, `openapi`, `api-ui`,
   `testing`.

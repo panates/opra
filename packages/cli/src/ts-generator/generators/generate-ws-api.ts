@@ -17,7 +17,8 @@ export async function generateWsApi(this: TsGenerator, api: WSApi) {
 
   const className = api.name ? pascalCase(api.name) : 'Api';
   file = this.addFile(className + '.ts');
-  file.addImport('@opra/client', ['kClient', 'OpraSocketClient']);
+  file.addImport('@opra/client', ['kClient']);
+  file.addImport('@opra/socketio-client', ['OpraSocketClient']);
 
   const indexTs = this.addFile('/index.ts', true);
   indexTs.addExport('.' + file.filename);
@@ -27,9 +28,9 @@ export async function generateWsApi(this: TsGenerator, api: WSApi) {
   classBlock.doc = new TsDoc()
     .text(api.description)
     .raw(
-      'Create it with an `OpraSocketClient` of `@opra/client` on a `socket.io-client` socket:',
+      'Create it with an `OpraSocketClient` of `@opra/socketio-client`:',
       '```ts',
-      `const api = new ${className}(new OpraSocketClient(io(url)));`,
+      `const api = new ${className}(new OpraSocketClient(url));`,
       '```',
     )
     .toString()

@@ -75,15 +75,15 @@ HTTP and WebSocket APIs get an API client. For an MQ API, only the data types ar
 
 A WebSocket API served with `@opra/socketio` gets an API class with a controller class for each
 controller, and a method for each operation. A method sends the operation's event through an
-`OpraSocketClient` of `@opra/client`, waits for the acknowledgement and resolves with the payload.
+`OpraSocketClient` of `@opra/socketio-client`, waits for the acknowledgement and resolves with the
+payload.
 A WebSocket service has no `$schema` endpoint, so generate from a module or a schema file.
 
 ```typescript
-import { OpraSocketClient } from '@opra/client';
-import { io } from 'socket.io-client';
+import { OpraSocketClient } from '@opra/socketio-client';
 import { MailApi } from './generated';
 
-const api = new MailApi(new OpraSocketClient(io('https://api.example.com')));
+const api = new MailApi(new OpraSocketClient('https://api.example.com'));
 const result = await api.$mail.sendMail({ to: 'a@b.c' });
 ```
 

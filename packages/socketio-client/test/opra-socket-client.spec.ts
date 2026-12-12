@@ -1,15 +1,15 @@
+import { ClientError } from '@opra/client';
 import { expect } from 'expect';
 import { firstValueFrom, take, toArray } from 'rxjs';
 import { io, type Socket } from 'socket.io-client';
 import { startTestServer } from '../../socketio/test/_support/test-app.js';
 import {
-  ClientError,
   OpraSocketClient,
   type SocketInterceptorFn,
   type SocketLike,
 } from '../src/index.js';
 
-describe('client:OpraSocketClient', () => {
+describe('socketio-client:OpraSocketClient', () => {
   let server: Awaited<ReturnType<typeof startTestServer>>;
   let socket: Socket;
   let client: OpraSocketClient;
@@ -24,6 +24,29 @@ describe('client:OpraSocketClient', () => {
   after(async () => {
     socket?.close();
     await server?.close();
+  });
+
+  it('Should connect to a URL and close the socket it created', async () => {
+    const own = new OpraSocketClient(server.url, {
+      socket: { transports: ['websocket'] },
+    });
+    try {
+      expect(await own.request('send-mail', [{ to: 'a@b.c' }])).toStrictEqual({
+        id: '1',
+        to: 'a@b.c',
+      });
+      expect(own.connected).toStrictEqual(true);
+    } finally {
+      own.close();
+    }
+    expect(own.connected).toStrictEqual(false);
+    expect((own.socket as Socket).active).toStrictEqual(false);
+  });
+
+  it('Should leave open a socket it was given', () => {
+    const given = new OpraSocketClient(socket);
+    given.close();
+    expect(socket.connected).toStrictEqual(true);
   });
 
   it('Should take a socket.io-client socket as a SocketLike', () => {

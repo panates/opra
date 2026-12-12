@@ -1,6 +1,13 @@
+import {
+  ClientError,
+  type ClientHandlerFn,
+  type ClientInterceptor,
+  type ClientInterceptorFn,
+  runInterceptorChain,
+} from '@opra/client';
 import type { ErrorIssue, OperationResult } from '@opra/common';
 import { Observable } from 'rxjs';
-import { ClientError } from '../client-error.js';
+import { io, type ManagerOptions, type SocketOptions } from 'socket.io-client';
 
 /**
  * The part of a Socket.IO client socket that {@link OpraSocketClient} uses. A `Socket` of
@@ -26,6 +33,9 @@ export interface SocketLike {
 
   /** Removes an event listener. */
   off(event: string, listener?: (...args: any[]) => void): any;
+
+  /** Closes the socket. */
+  close?(): any;
 }
 
 /**
@@ -44,23 +54,18 @@ export interface SocketRequest {
  * Sends a request and resolves with the acknowledgement as the server sent it: an
  * `OperationResult` object, errors included.
  */
-export type SocketHandlerFn = (req: SocketRequest) => Promise<any>;
+export type SocketHandlerFn = ClientHandlerFn<SocketRequest>;
 
 /**
  * An interceptor function. It calls `next` to send the request, and can change the request, the
  * acknowledgement or an error, or send the request again.
  */
-export type SocketInterceptorFn = (
-  req: SocketRequest,
-  next: SocketHandlerFn,
-) => Promise<any>;
+export type SocketInterceptorFn = ClientInterceptorFn<SocketRequest>;
 
 /**
  * An interceptor object, the alternative to {@link SocketInterceptorFn}.
  */
-export interface SocketInterceptor {
-  intercept(req: SocketRequest, next: SocketHandlerFn): Promise<any>;
-}
+export type SocketInterceptor = ClientInterceptor<SocketRequest>;
 
 /**
  * Client of an OPRA WebSocket API served with `@opra/socketio`.
@@ -68,15 +73,18 @@ export interface SocketInterceptor {
  * @remarks
  * Each request asks for an acknowledgement, which the server sends as an `OperationResult`. An
  * error in it rejects the request with a {@link ClientError}, as an HTTP error does with
- * `OpraHttpClient`. The socket is created by the caller with `socket.io-client`, so its address,
- * authentication and reconnection settings stay there.
+ * `OpraHttpClient`.
+ *
+ * The client connects to a URL with `socket.io-client` itself, or sends through a socket it is
+ * given.
  *
  * @example
  * ```ts
- * import { io } from 'socket.io-client';
- *
- * const client = new OpraSocketClient(io('https://api.example.com', { auth: { token } }));
+ * const client = new OpraSocketClient('https://api.example.com', {
+ *   socket: { auth: { token } },
+ * });
  * const mail = await client.request<MailResult>('send-mail', [{ to: 'a@b.c' }]);
+ * client.close();
  * ```
  */
 export class OpraSocketClient {
@@ -88,13 +96,25 @@ export class OpraSocketClient {
   failFast: boolean;
   /** The interceptors, the first one outermost. */
   readonly interceptors: (SocketInterceptorFn | SocketInterceptor)[];
+  /** Whether the client created the socket, so close() closes it. */
+  protected _ownsSocket: boolean;
 
   /**
-   * @param socket - A connected or connecting socket, such as `io(url)` of `socket.io-client`.
+   * @param urlOrSocket - The URL of the service, to connect to with `socket.io-client`, or a
+   *   socket to send through, such as `io(url)`, which the client does not close.
    * @param options - Options.
    */
-  constructor(socket: SocketLike, options?: OpraSocketClient.Options) {
-    this.socket = socket;
+  constructor(
+    urlOrSocket: string | SocketLike,
+    options?: OpraSocketClient.Options,
+  ) {
+    if (typeof urlOrSocket === 'string') {
+      this.socket = io(urlOrSocket, options?.socket);
+      this._ownsSocket = true;
+    } else {
+      this.socket = urlOrSocket;
+      this._ownsSocket = false;
+    }
     this.timeout = options?.timeout ?? 30000;
     this.failFast = !!options?.failFast;
     this.interceptors = [...(options?.interceptors || [])];
@@ -144,7 +164,9 @@ export class OpraSocketClient {
       args: [...(args || [])],
       timeout: options?.timeout ?? this.timeout,
     };
-    const ack = await this._chain(0)(req);
+    const ack = await runInterceptorChain(this.interceptors, req, r =>
+      this._send(r),
+    );
     return toResult(event, ack);
   }
 
@@ -187,15 +209,17 @@ export class OpraSocketClient {
     );
   }
 
-  /** Returns the handler that runs the interceptors from `index` on, then sends. */
-  protected _chain(index: number): SocketHandlerFn {
-    const interceptor = this.interceptors[index];
-    if (!interceptor) return req => this._send(req);
-    const next = this._chain(index + 1);
-    return req =>
-      typeof interceptor === 'function'
-        ? interceptor(req, next)
-        : interceptor.intercept(req, next);
+  /** Whether the socket is connected. */
+  get connected(): boolean {
+    return this.socket.connected;
+  }
+
+  /**
+   * Closes the socket the client created from a URL. A socket given to the client is left open:
+   * its owner closes it.
+   */
+  close(): void {
+    if (this._ownsSocket) this.socket.close?.();
   }
 
   /** Sends a request and resolves with its acknowledgement. */
@@ -222,6 +246,11 @@ export class OpraSocketClient {
  */
 export namespace OpraSocketClient {
   export interface Options {
+    /**
+     * Options of `io()` of `socket.io-client`, such as `auth` and `transports`, used when the
+     * client connects to a URL.
+     */
+    socket?: Partial<ManagerOptions & SocketOptions>;
     /**
      * Milliseconds a request waits for its acknowledgement; `0` waits with no limit.
      *

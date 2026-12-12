@@ -55,8 +55,7 @@ declared ones are ignored. A handler may
 return an `OperationResult` itself to send other fields such as `message`. Without an
 acknowledgement callback the server sends nothing back, errors included.
 
-[`OpraSocketClient`](../client#websocket-socketio) of `@opra/client` is the client of this
-protocol.
+[`@opra/socketio-client`](../socketio-client) is the client of this protocol.
 
 > For NestJS integration use [`@opra/nestjs-socketio`](../nestjs-socketio).
 

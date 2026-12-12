@@ -863,33 +863,31 @@ export class ElasticEntityService<
     command: ElasticEntityService.CommandInfo,
     commandFn: () => any,
   ): Promise<any> {
+    // An error of the command itself was reported to onError by
+    // super._executeCommand; only the after hooks are covered here
+    const result = await super._executeCommand(command, async () => {
+      /* Call before[X] hooks */
+      if (command.crud === 'create')
+        await this._beforeCreate(command as ElasticEntityService.CreateCommand);
+      else if (command.crud === 'update' && command.byId) {
+        await this._beforeUpdate(
+          command as ElasticEntityService.UpdateCommand<T>,
+        );
+      } else if (command.crud === 'update' && !command.byId) {
+        await this._beforeUpdateMany(
+          command as ElasticEntityService.UpdateCommand<T>,
+        );
+      } else if (command.crud === 'delete' && command.byId) {
+        await this._beforeDelete(command as ElasticEntityService.DeleteCommand);
+      } else if (command.crud === 'delete' && !command.byId) {
+        await this._beforeDeleteMany(
+          command as ElasticEntityService.DeleteCommand,
+        );
+      }
+      /* Call command function */
+      return commandFn();
+    });
     try {
-      const result = await super._executeCommand(command, async () => {
-        /* Call before[X] hooks */
-        if (command.crud === 'create')
-          await this._beforeCreate(
-            command as ElasticEntityService.CreateCommand,
-          );
-        else if (command.crud === 'update' && command.byId) {
-          await this._beforeUpdate(
-            command as ElasticEntityService.UpdateCommand<T>,
-          );
-        } else if (command.crud === 'update' && !command.byId) {
-          await this._beforeUpdateMany(
-            command as ElasticEntityService.UpdateCommand<T>,
-          );
-        } else if (command.crud === 'delete' && command.byId) {
-          await this._beforeDelete(
-            command as ElasticEntityService.DeleteCommand,
-          );
-        } else if (command.crud === 'delete' && !command.byId) {
-          await this._beforeDeleteMany(
-            command as ElasticEntityService.DeleteCommand,
-          );
-        }
-        /* Call command function */
-        return commandFn();
-      });
       /* Call after[X] hooks */
       if (command.crud === 'create')
         await this._afterCreate(

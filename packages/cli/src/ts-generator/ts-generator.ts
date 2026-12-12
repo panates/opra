@@ -68,6 +68,14 @@ export namespace TsGenerator {
      *  `?lang=` on the service's own `$schema` endpoint). Only meaningful
      *  when generating from a `serviceUrl`. */
     lang?: string;
+    /**
+     * Scope to generate the types for: fields out of the scope are left out, and a field's
+     * `Override()` for the scope applies. A schema fetched from a service is already exported
+     * for the service's scope; set it when passing a document built in memory.
+     *
+     * @defaultValue every field, in no scope
+     */
+    scope?: string;
   }
 
   /** One generated source file, purely in memory — what `generateFiles()`
@@ -193,6 +201,7 @@ export class TsGenerator extends EventEmitter {
   readonly options: {
     importExt: boolean;
     referenceNamespaces?: boolean;
+    scope?: string;
   };
   fileHeader: string;
 
@@ -212,6 +221,7 @@ export class TsGenerator extends EventEmitter {
     this.options = {
       importExt: !!init.importExt,
       referenceNamespaces: init.referenceNamespaces,
+      scope: init.scope,
     };
     this._documentsMap = new Map();
     this._documentRoot = './';

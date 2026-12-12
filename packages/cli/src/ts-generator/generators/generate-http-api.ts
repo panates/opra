@@ -1,10 +1,9 @@
-import path from 'node:path';
 import { HttpApi } from '@opra/common';
 import { camelCase, pascalCase } from 'putil-varhelpers';
 import { CodeBlock } from '../../code-block.js';
 import { httpControllerNodeScript } from '../http-controller-node.js';
 import type { TsGenerator } from '../ts-generator.js';
-import { wrapJSDocString } from '../utils/string-utils.js';
+import { codeSpan, joinUrl, TsDoc } from '../utils/tsdoc.js';
 
 /**
  * Generates TypeScript code for an HTTP API.
@@ -29,11 +28,11 @@ export async function generateHttpApi(this: TsGenerator, api: HttpApi) {
   const classBlock = (file.code[className] = new CodeBlock());
 
   // Print JSDoc
-  classBlock.doc = `/** 
- * ${wrapJSDocString(api.description || '')}
- * @class ${className}
- * @url ${path.posix.join(this.serviceUrl || '', '$schema')}
- */`;
+  classBlock.doc = new TsDoc()
+    .text(api.description)
+    .tag('@see', codeSpan(joinUrl(this.serviceUrl, '$schema')))
+    .toString()
+    .replace(/\n$/, '');
   classBlock.head = `\nexport class ${className} {\n\t`;
   classBlock.properties = 'readonly [kClient]: OpraHttpClient;';
 

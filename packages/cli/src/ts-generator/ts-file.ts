@@ -89,8 +89,8 @@ export class TsFile {
       namespace,
     };
     types?.forEach(x => {
-      if (!this.exportFiles[filename].items.includes(x))
-        this.exportFiles[filename].items.push(x);
+      if (!this.exportFiles[key].items.includes(x))
+        this.exportFiles[key].items.push(x);
     });
   }
 

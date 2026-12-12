@@ -48,9 +48,12 @@ export async function generateDocument(
       lang: this.lang,
     });
   }
-  this._document = document;
   let out = this._documentsMap.get(document.id);
+  // A document generated already keeps its own generator. Setting `_document` before this
+  // check made the caller's generator take the document over, so its later types were written
+  // into the caller's files (a built-in type into a reference's simple-types.ts).
   if (out) return out;
+  this._document = document;
   out = {
     document,
     generator: this,
@@ -111,6 +114,14 @@ export async function generateDocument(
 
   if (document.api instanceof HttpApi) {
     await this.generateHttpApi(document.api);
+  } else if (document.api) {
+    // Only HTTP APIs get a client; the data types above are generated for any API
+    this.emit(
+      'warn',
+      colors.yellow(
+        `No client is generated for the "${document.api.transport}" API "${document.api.name}": only HTTP APIs are supported.`,
+      ),
+    );
   }
   return out;
 }

@@ -11,7 +11,8 @@ import { io, type ManagerOptions, type SocketOptions } from 'socket.io-client';
 
 /**
  * The part of a Socket.IO client socket that {@link OpraSocketClient} uses. A `Socket` of
- * `socket.io-client` 4.6 or later has it, so `@opra/client` needs no dependency on that package.
+ * `socket.io-client` 4.6 or later has it, so a socket given to the constructor may come from
+ * another copy of that package.
  */
 export interface SocketLike {
   /** Whether the socket is connected. */

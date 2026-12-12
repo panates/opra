@@ -61,17 +61,20 @@ await client.close();
 - An error of the producer rejects with a `ClientError` of `@opra/client`, the error as `cause`.
 - To share a producer, pass it as `instance`; it must use `stringSerializers`, and `close()`
   leaves it open.
-- Interceptors (`(req, next) => Promise`) wrap each publish, the first one outermost. They can
-  change `req.channel`, `req.payload`, `req.key` or `req.headers`. `req.rpc` is `true` for a
-  request.
+- Interceptors wrap each publish and each request, the first one outermost: a function
+  `(req, next) => Promise` or an object with `intercept(req, next)`. They can change
+  `req.channel`, `req.payload`, `req.key` or `req.headers`. `req.rpc` is `true` for a request.
 - `request(channel, payload, options)` sends a request and resolves with the operation's reply:
-  its result, or `undefined` when it returns nothing. An error reply rejects with a
-  `ClientError` whose `issues` hold the errors; so does a reply that does not come within
-  `options.timeout` (`rpc.timeout`, 30 s by default).
-- The adapter writes replies to `<clientId>.replies` (`rpc.replyTopic`). Each client reads it
-  with a consumer group of its own and takes only the replies to its own requests, so the
-  instances of an application can share the topic. The first request waits until that consumer
-  reads. Requests need `brokers`, also when a producer is given as `instance`.
+  its result, or `undefined` when it returns nothing or declares no response. An error reply
+  (the `opra-error: true` header) rejects with a `ClientError` whose `issues` hold the errors.
+  A reply that does not come within `options.timeout` (`rpc.timeout`, 30 s by default) rejects
+  with a `ClientError` with no `issues`.
+- The adapter writes replies to `<clientId>.replies` (`rpc.replyTopic`). `clientId` is also the
+  client id of the reply consumer; without one the topic is `opra-client.replies`. Each client
+  reads the topic with a consumer group of its own and takes only the replies to its own
+  requests, so clients may share it. The first request waits until that consumer reads.
+  Requests need `brokers` or `rpc.consumer.bootstrapBrokers`, also when a producer is given as
+  `instance`.
 
 ## Node Compatibility
 

@@ -66,6 +66,17 @@ const client = new OpraHttpClient(baseUrl, {
 });
 ```
 
+### Reading a schema
+
+`fetchDocument()` reads the document of the service from `$schema`. A service that publishes an
+API catalog lists its APIs at `$apis` (`fetchApiList()`), and `fetchDocument({ api: 'Events' })`
+reads the schema of one of them from `$schema/Events`.
+
+```typescript
+const apis = await client.fetchApiList(); // [{ name, transport, platform, title, version, ... }]
+const document = await client.fetchDocument({ api: apis[0].name });
+```
+
 ## Node Compatibility
 
 - node >= 22.x

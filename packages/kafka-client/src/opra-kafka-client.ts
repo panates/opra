@@ -254,7 +254,6 @@ export class OpraKafkaClient {
       const pending = this._pending.get(correlationId);
       this._pending.delete(correlationId);
       if (pending) clearTimeout(pending.timer);
-      reply.catch(() => undefined);
       throw e;
     }
     const message = await reply;
@@ -385,7 +384,8 @@ export namespace OpraKafkaClient {
     /** Addresses of the brokers to connect to, such as `localhost:9092`. */
     brokers?: string[];
     /**
-     * The client id the producer connects with.
+     * The client id the producer and the reply consumer connect with. The reply topic is
+     * `<clientId>.replies` unless `rpc.replyTopic` is given.
      *
      * @defaultValue 'opra-client'
      */

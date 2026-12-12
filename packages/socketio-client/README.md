@@ -63,7 +63,8 @@ client.close();
 - While the socket is not connected, Socket.IO keeps a request and sends it after connecting.
   `failFast: true` rejects it at once instead.
 - `emit(event, ...args)` sends with no acknowledgement; its errors are not reported.
-- Interceptors (`(req, next) => Promise`) wrap each request, the first one outermost. They can
+- Interceptors wrap each request, the first one outermost: a function `(req, next) => Promise`
+  or an object with `intercept(req, next)`. They can
   change `req.event`, `req.args` or `req.timeout`, read the acknowledgement or send the request
   again.
 

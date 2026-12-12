@@ -29,6 +29,29 @@ const globalErrorTypes = ['unhandledRejection', 'uncaughtException'];
 const signalTraps = ['SIGTERM', 'SIGINT', 'SIGUSR2'];
 const noOp = () => undefined;
 
+/**
+ * Converts the adapter's connection options to those of `rabbitmq-client`, which takes one
+ * `url` and, for a cluster, `hosts`: the first URL gives the credentials and the virtual host,
+ * every URL a host to connect to. A URL without a user name takes `username` and `password`,
+ * or `guest` as the AMQP URI spec says; rabbitmq-client would log in with an empty name.
+ */
+function toConnectionProps(
+  options: RabbitmqAdapter.ConnectionOptions,
+): rabbit.ConnectionOptions {
+  const { urls, ...props } = options;
+  if (!urls?.length) return props;
+  const url = new URL(urls[0]);
+  if (!url.username) {
+    url.username = encodeURIComponent(props.username ?? 'guest');
+    url.password = encodeURIComponent(props.password ?? 'guest');
+  }
+  return {
+    ...props,
+    url: url.href,
+    ...(urls.length > 1 && { hosts: urls.map(u => new URL(u).host) }),
+  };
+}
+
 /** Sends a response: the reply of an RPC message, or a publish to the response channels. */
 type ResponseSender = (body: Buffer, envelope: Envelope) => Promise<any>;
 
@@ -128,7 +151,8 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
    * Starts the RabbitMQ service by establishing a connection and subscribing to queues.
    *
    * @returns A promise that resolves when the service has started.
-   * @throws {@link Error} Throws if the connection or subscription fails.
+   * @throws {@link Error} when the connection or a subscription fails. The error is also
+   * emitted as an `error` event, and the adapter is closed.
    * @throws {@link TypeError} when the response channel of an operation is a pattern, which
    * names no queue to send to. The adapter does not connect.
    */
@@ -146,10 +170,14 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
       this._status = 'idle';
       throw e;
     }
-    this._connection = new rabbit.Connection(configBuilder.connectionOptions);
+    this._connection = new rabbit.Connection(
+      toConnectionProps(configBuilder.connectionOptions),
+    );
     try {
       /* Establish connection */
-      await this._connection.onConnect().catch(e => {
+      /* No auto-close: close() below closes it. After closing itself on the timeout, a
+       * rabbitmq-client connection never settles a second close() */
+      await this._connection.onConnect(10_000, true).catch(e => {
         updateErrorMessage(e, `RabbitMQ connection error. ${e.message}`);
         throw e;
       });
@@ -204,6 +232,7 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
     } catch (err) {
       this._emitError(err);
       await this.close();
+      throw err;
     }
   }
 
@@ -641,6 +670,10 @@ export namespace RabbitmqAdapter {
     | 'tls'
     | 'socket'
   > {
+    /**
+     * The URLs of the brokers. The first one gives the credentials and the virtual host; the
+     * others are tried in turn when a connection fails.
+     */
     urls?: string[];
   }
 

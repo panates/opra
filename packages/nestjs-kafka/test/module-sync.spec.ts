@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { APP_GUARD, ModuleRef } from '@nestjs/core';
 import { APP_INTERCEPTOR } from '@nestjs/core/constants.js';
 import { Test } from '@nestjs/testing';
+import { ApiCatalog } from '@opra/core';
 import { KafkaAdapter } from '@opra/kafka';
 import { Producer, stringSerializers } from '@platformatic/kafka';
 import { expect } from 'expect';
@@ -92,6 +93,10 @@ describeOrSkip('nestjs-kafka:OpraKafkaModule - sync', () => {
   after(async () => {
     producer.close(true);
     await nestApplication?.close().catch(() => undefined);
+  });
+
+  it('Should not add its API to the catalog by default', async () => {
+    expect(nestApplication.get(ApiCatalog).size).toStrictEqual(0);
   });
 
   it('Should register adapter', async () => {

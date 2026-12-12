@@ -11,6 +11,7 @@ import {
   HttpCode,
   Next,
   Options,
+  Param,
   Patch,
   Post,
   Put,
@@ -57,6 +58,8 @@ import { getRequestContext, setActiveContext } from './opra-request-context.js';
  *
  * - `POST $bundle`: batch requests, always.
  * - `GET $schema`: the native OPRA schema, when `schema` is on (the default).
+ * - `GET $apis` and `GET $schema/{name}`: the APIs of the application's `ApiCatalog` and the
+ *   schema of each, when `schema` is on.
  * - `GET $openapi`: the OpenAPI document, when `openapi` is on.
  * - `$docs` (or the path set in `apiUi`): the reference page, when `apiUi`
  *   is on, with the documentation studio when `enableStudio` is also on.
@@ -192,9 +195,9 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
    * `ExpressAdapter`.
    *
    * @param isPublic - Whether what this controller publishes about the
-   *   document - `$schema`, `$openapi` and the reference page with its
-   *   assets - is reachable without authentication. They are three views
-   *   of one document, so one switch covers all three; `$bundle` is not
+   *   documents - `$schema`, `$apis`, `$schema/{name}`, `$openapi` and the
+   *   reference page with its assets - is reachable without authentication.
+   *   They are views of the documents, so one switch covers them all; `$bundle` is not
    *   one of them and is never marked public, since it carries requests
    *   to the API's own operations.
    */
@@ -268,6 +271,51 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
       );
       if (isPublic) {
         Public()(RootController.prototype, 'schema', schemaDescriptor);
+      }
+
+      /* The APIs of the catalog: the list, and the schema of each. The catalog is read on each
+       * request: the module gives the adapter the application's catalog after this runs */
+      Object.defineProperty(RootController.prototype, 'apis', {
+        writable: true,
+        configurable: true,
+        value(_req: any, next: Function) {
+          const ctx = contextOf(_req);
+          if (!ctx) return next();
+          _this.sendApiList(ctx).catch(() => next());
+        },
+      });
+      Req()(RootController.prototype, 'apis', 0);
+      Next()(RootController.prototype, 'apis', 1);
+      const apisDescriptor = Object.getOwnPropertyDescriptor(
+        RootController.prototype,
+        'apis',
+      )!;
+      Get('/' + $ + 'apis')(RootController.prototype, 'apis', apisDescriptor);
+
+      Object.defineProperty(RootController.prototype, 'apiSchema', {
+        writable: true,
+        configurable: true,
+        value(_req: any, name: string, next: Function) {
+          const ctx = contextOf(_req);
+          if (!ctx) return next();
+          _this.sendApiSchema(ctx, String(name)).catch(() => next());
+        },
+      });
+      Req()(RootController.prototype, 'apiSchema', 0);
+      Param('name')(RootController.prototype, 'apiSchema', 1);
+      Next()(RootController.prototype, 'apiSchema', 2);
+      const apiSchemaDescriptor = Object.getOwnPropertyDescriptor(
+        RootController.prototype,
+        'apiSchema',
+      )!;
+      Get('/' + $ + 'schema/:name')(
+        RootController.prototype,
+        'apiSchema',
+        apiSchemaDescriptor,
+      );
+      if (isPublic) {
+        Public()(RootController.prototype, 'apis', apisDescriptor);
+        Public()(RootController.prototype, 'apiSchema', apiSchemaDescriptor);
       }
     }
 

@@ -66,6 +66,12 @@ OpraRabbitmqModule.forRootAsync({
 });
 ```
 
+### Publishing the schema
+
+With `publishSchema: true`, the module adds its API to the application's `ApiCatalog`, and
+`OpraHttpModule` publishes it at `GET $schema/{name}` (listed at `GET $apis`). It is off by
+default, because the schema names the channels of the API.
+
 ## Node Compatibility
 
 - node >= 20.x

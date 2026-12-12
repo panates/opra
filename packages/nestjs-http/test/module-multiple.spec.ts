@@ -283,4 +283,44 @@ describe('nestjs-http:OpraModule - several modules', () => {
       expect(r2.body.user).toEqual({ api: 'GuardedApiB' });
     });
   });
+
+  describe('sharing an API name', () => {
+    let app: INestApplication;
+    let server: Server;
+
+    before(async () => {
+      const module = await Test.createTestingModule({
+        imports: [
+          OpraHttpModule.forRoot({
+            name: 'SameApi',
+            basePath: 'v1',
+            controllers: [XController],
+            logger: { log() {}, warn() {}, error() {} } as any,
+          }),
+          OpraHttpModule.forRoot({
+            token: 'SAME_API_V2_ADAPTER',
+            name: 'SameApi',
+            basePath: 'v2',
+            controllers: [YController],
+            logger: { log() {}, warn() {}, error() {} } as any,
+          }),
+        ],
+      }).compile();
+      app = module.createNestApplication();
+      await app.init();
+      server = app.getHttpServer();
+    });
+
+    after(async () => app?.close());
+
+    it('should start, serve both schemas and list the name once', async () => {
+      const v1 = await request(server).get('/v1/$schema');
+      const v2 = await request(server).get('/v2/$schema');
+      expect(v1.status).toStrictEqual(200);
+      expect(v2.status).toStrictEqual(200);
+      expect(v1.text).not.toStrictEqual(v2.text);
+      const apis = await request(server).get('/v2/$apis');
+      expect(apis.body.apis.map(x => x.name)).toStrictEqual(['SameApi']);
+    });
+  });
 });

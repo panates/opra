@@ -39,8 +39,9 @@ export namespace OpraHttpModule {
     basePath?: string;
     /** Whether what this module publishes *about* its document is
      *  reachable without authentication: `GET $schema`, `GET $openapi`
-     *  and the reference page at `$docs` with its assets. They are three
-     *  views of one document, so one switch covers all three. The
+     *  and the reference page at `$docs` with its assets, and the API
+     *  catalog at `GET $apis` and `GET $schema/{name}`. They are views of
+     *  the documents, so one switch covers them all. The
      *  `$bundle` route is not one of them — it carries requests to the
      *  API's own operations — and is never marked public. */
     schemaIsPublic?: boolean;
@@ -50,7 +51,8 @@ export namespace OpraHttpModule {
       | HttpAdapter.IHttpInterceptor
       | Type<HttpAdapter.IHttpInterceptor>
     )[];
-    /** Whether to publish the native Opra schema at `GET $schema`.
+    /** Whether to publish the native Opra schema at `GET $schema`, and the
+     *  application's `ApiCatalog` at `GET $apis` and `GET $schema/{name}`.
      *  The `$bundle` batch route is registered either way.
      *  @defaultValue true */
     schema?: HttpAdapter.Options['schema'];

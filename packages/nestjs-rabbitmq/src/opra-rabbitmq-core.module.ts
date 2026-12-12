@@ -11,7 +11,8 @@ import {
 } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { ApiDocumentFactory } from '@opra/common';
-import { MQControllerFactory } from '@opra/nestjs';
+import { ApiCatalog } from '@opra/core';
+import { MQControllerFactory, OpraApiCatalogModule } from '@opra/nestjs';
 import { RabbitmqAdapter, type RabbitmqContext } from '@opra/rabbitmq';
 import { OPRA_RMQ_MODULE_OPTIONS } from './constants.js';
 import type { OpraRabbitmqModule } from './opra-rabbitmq.module.js';
@@ -79,11 +80,17 @@ export class OpraRabbitmqCoreModule
     const token = moduleOptions.id || RabbitmqAdapter;
     const adapterProvider = {
       provide: token,
-      inject: [MQControllerFactory, ModuleRef, OPRA_RMQ_MODULE_OPTIONS],
+      inject: [
+        MQControllerFactory,
+        ModuleRef,
+        OPRA_RMQ_MODULE_OPTIONS,
+        ApiCatalog,
+      ],
       useFactory: async (
         controllerFactory: MQControllerFactory,
         moduleRef: ModuleRef,
         config: OpraRabbitmqModule.ApiConfig,
+        catalog: ApiCatalog,
       ) => {
         const controllers = controllerFactory
           .exploreControllers()
@@ -116,6 +123,8 @@ export class OpraRabbitmqCoreModule
               return x;
             })
           : undefined;
+        if (config.publishSchema)
+          catalog.register(document, { scope: config.scope });
         return new RabbitmqAdapter(document, { ...config, interceptors });
       },
     };
@@ -132,7 +141,7 @@ export class OpraRabbitmqCoreModule
           useExisting: token,
         },
       ],
-      imports: [...(moduleOptions?.imports || [])],
+      imports: [OpraApiCatalogModule, ...(moduleOptions?.imports || [])],
       exports: [...(moduleOptions?.exports || []), adapterProvider],
     };
   }

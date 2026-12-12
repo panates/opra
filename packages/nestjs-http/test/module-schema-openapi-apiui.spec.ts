@@ -4,9 +4,11 @@ import path from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { TranslationFileStore } from '@opra/common';
+import { ApiCatalog } from '@opra/core';
 import { expect } from 'expect';
 import { Server } from 'http';
 import request from 'supertest';
+import { createEventsDocument } from '../../core/test/_support/events-document.js';
 import { OpraHttpModule } from '../src/index.js';
 import {
   Cat,
@@ -50,6 +52,52 @@ describe('nestjs-http:OpraHttpModule ($schema/$openapi/apiUi options)', () => {
     it('Should not publish $schema', async () => {
       const r = await request(server).get('/v1/$schema');
       expect(r.status).toStrictEqual(404);
+    });
+
+    it('Should neither add its API to the catalog nor publish the catalog', async () => {
+      expect(nestApplication.get(ApiCatalog).size).toStrictEqual(0);
+      expect((await request(server).get('/v1/$apis')).status).toStrictEqual(
+        404,
+      );
+      expect(
+        (await request(server).get('/v1/$schema/test')).status,
+      ).toStrictEqual(404);
+    });
+  });
+
+  describe('API catalog', () => {
+    let nestApplication: INestApplication;
+    let server: Server;
+
+    before(async () => {
+      ({ nestApplication, server } = await createApp({}));
+      nestApplication
+        .get(ApiCatalog)
+        .register(await createEventsDocument(), { scope: 'internal' });
+    });
+    after(() => nestApplication.close());
+
+    it('Should list its own API and the APIs added to the catalog', async () => {
+      const r = await request(server).get('/v1/$apis');
+      expect(r.status).toStrictEqual(200);
+      expect(r.body.apis.map(x => [x.name, x.transport, x.schema])).toEqual([
+        ['test', 'http', '$schema/test'],
+        ['Events', 'mq', '$schema/Events'],
+      ]);
+    });
+
+    it('Should send the schema of each API, and keep $schema as its own', async () => {
+      const events = await request(server).get('/v1/$schema/Events');
+      expect(events.status).toStrictEqual(200);
+      expect(events.body.api).toMatchObject({ transport: 'mq' });
+      expect(Object.keys(events.body.types.Notice.fields)).toContain('secret');
+      const own = await request(server).get('/v1/$schema');
+      expect(own.body.api).toMatchObject({ transport: 'http', name: 'test' });
+      const ownByName = await request(server).get('/v1/$schema/test');
+      expect(ownByName.text).toStrictEqual(own.text);
+      expect(
+        (await request(server).get('/v1/$schema/Nothing')).status,
+      ).toStrictEqual(404);
     });
   });
 

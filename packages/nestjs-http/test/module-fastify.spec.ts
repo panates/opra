@@ -205,5 +205,15 @@ describe('nestjs-http:OpraHttpModule (fastify platform)', () => {
       const op = await request(await app.getUrl()).get('/v1/cats');
       expect(op.status).toStrictEqual(200);
     });
+
+    it('Should answer $apis and $schema/{name}', async () => {
+      const url = await app.getUrl();
+      const apis = await request(url).get('/v1/$apis');
+      expect(apis.status).toStrictEqual(200);
+      expect(apis.body.apis.map(x => x.name)).toStrictEqual(['test']);
+      const schema = await request(url).get('/v1/$schema/test');
+      expect(schema.status).toStrictEqual(200);
+      expect(schema.body.api).toMatchObject({ name: 'test' });
+    });
   });
 });

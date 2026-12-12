@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { APP_GUARD, ModuleRef } from '@nestjs/core';
 import { APP_INTERCEPTOR } from '@nestjs/core/constants.js';
 import { Test } from '@nestjs/testing';
+import { ApiCatalog } from '@opra/core';
 import { RabbitmqAdapter } from '@opra/rabbitmq';
 import { expect } from 'expect';
 import * as rabbit from 'rabbitmq-client';
@@ -50,6 +51,7 @@ describeOrSkip('nestjs-rabbitmq:OpraRabbitmqModule - sync', () => {
         OpraRabbitmqModule.forRoot({
           connection: process.env.RABBITMQ_HOST,
           name: 'test',
+          publishSchema: true,
           controllers: [RabbitmqCatsController, RabbitmqDogsController],
           providers: [CatsService, DogsService],
           types: [Cat, Dog],
@@ -92,6 +94,12 @@ describeOrSkip('nestjs-rabbitmq:OpraRabbitmqModule - sync', () => {
     await publisher?.close().catch(() => undefined);
     await connection?.close().catch(() => undefined);
     await nestApplication?.close().catch(() => undefined);
+  });
+
+  it('Should add its API to the catalog when publishSchema is on', async () => {
+    expect(nestApplication.get(ApiCatalog).list()).toMatchObject([
+      { name: 'test', transport: 'mq', platform: 'rabbitmq' },
+    ]);
   });
 
   it('Should register adapter', async () => {

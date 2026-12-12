@@ -44,9 +44,15 @@ await client.publish(
   { headers: { priority: 1 }, durable: true },
 );
 
+const reply = await client.request('mail-lookup', { id: 1 });
+
 await client.close();
 ```
 
+- `request(channel, payload, options)` sends a request and resolves with the operation's
+  reply: an object for JSON, a string for text, `undefined` for an empty reply. An error reply
+  rejects with a `ClientError` whose `issues` hold the errors. No reply within `rpc.timeout`
+  (30 000 ms by default) rejects with a `ClientError` too.
 - A message goes through the default exchange to the queue named by the channel. Give
   `exchange`, and `routingKey` when it differs from the channel, to publish to an exchange.
 - With `confirm` (the default) `publish()` resolves when the broker has the message.

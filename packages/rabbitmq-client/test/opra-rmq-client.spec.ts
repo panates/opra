@@ -32,6 +32,7 @@ describe('rabbitmq-client:OpraRMQClient', () => {
     const ctx = await app.next('sendMail', c => c.content?.subject === subject);
     expect({ ...ctx.content }).toStrictEqual({ to: 'a@b.c', subject, sentAt });
     expect(ctx.headers).toStrictEqual({ 'trace-id': 't1', priority: 5 });
+    expect(ctx.message.contentType).toStrictEqual('application/json');
   });
 
   it('Should publish a string payload as it is', async () => {

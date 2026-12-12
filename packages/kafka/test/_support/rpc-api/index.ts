@@ -74,13 +74,14 @@ export class RpcController {
     RpcController.calls.add('notify:' + ctx.key);
     if (ctx.payload === 'fail')
       throw new NotFoundError({ message: 'No notice' });
-    if (ctx.payload !== 'no-header')
+    if (ctx.payload === 'null-header') ctx.responseHeaders['trace-id'] = null;
+    else if (ctx.payload !== 'no-header')
       ctx.responseHeaders['trace-id'] = 't-' + ctx.key;
     if (ctx.payload === 'custom-key') ctx.responseKey = 'custom';
     return { id: '3', to: ctx.payload, secret: 's' };
   }
 
-  /** Declares no response, so it does not reply even to a request. */
+  /** Declares no response, so it replies only to a request, with an empty reply. */
   @MQOperation('string', { channel: 'kafka-rpc-watch', keyType: 'string' })
   watch(ctx: KafkaContext) {
     RpcController.calls.add('watch:' + ctx.key);

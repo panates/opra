@@ -164,6 +164,9 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
   /**
    * Initializes the Kafka client and all defined consumers.
    * This method is called automatically by {@link start} if not already initialized.
+   *
+   * @throws {@link TypeError} when the response of an operation goes to a channel pattern,
+   * before the broker is contacted.
    */
   async initialize() {
     if (this._consumers.size) return;
@@ -364,6 +367,11 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
    * Creates and prepares all consumers defined in the API document.
    */
   protected async _createAllConsumers() {
+    /* A response that can not be sent fails before the broker is contacted */
+    for (const controller of this.document.getMqApi().controllers.values()) {
+      for (const operation of controller.operations.values())
+        this._createResponder(operation);
+    }
     const admin = new Admin({
       ...this._config.client,
     });
@@ -526,7 +534,7 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
           await context.emitAsyncSafe('after-execute', context);
           await this.emitAsyncSafe('context-after-execute', context);
           if (target)
-            await this._sendResponse(target, responder!, result, context);
+            await this._sendResponse(target, responder, result, context);
         });
       } catch (e: any) {
         this._emitError(e, context);
@@ -539,17 +547,16 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
   }
 
   /**
-   * Prepares how an operation responds, or returns `undefined` for an operation without a
-   * response: the encoders of its response and the topics it sends to.
+   * Prepares how an operation responds: the encoders of its response and the topics it sends
+   * to. An operation without a response answers only a request (RPC), with an empty reply.
    *
    * @param operation - The operation.
    * @throws {@link TypeError} when the response channel is a pattern, which names no topic to
    * send to.
    */
-  protected _createResponder(operation: MQOperation): Responder | undefined {
+  protected _createResponder(operation: MQOperation): Responder {
     const response = operation.response;
-    if (!response) return;
-    const channels = response.channel
+    const channels = response?.channel
       ? Array.isArray(response.channel)
         ? response.channel
         : [response.channel]
@@ -562,7 +569,7 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
     }
     const topics = channels.map(String);
     const encodeHeaders = new Map<string, Validator>();
-    for (const h of response.headers) {
+    for (const h of response?.headers || []) {
       if (typeof h.name !== 'string') continue;
       encodeHeaders.set(
         h.name,
@@ -575,16 +582,16 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
     return {
       operation,
       /* A response goes as the response type, without its write-only fields */
-      encode: response.type?.generateCodec('encode', {
+      encode: response?.type?.generateCodec('encode', {
         scope: this.scope,
         ignoreWriteonlyFields: true,
       }),
-      encodeKey: response.keyType?.generateCodec('encode', {
+      encodeKey: response?.keyType?.generateCodec('encode', {
         scope: this.scope,
         ignoreWriteonlyFields: true,
       }),
       encodeHeaders,
-      requiredHeaders: response.headers
+      requiredHeaders: (response?.headers || [])
         .filter(h => h.required && typeof h.name === 'string')
         .map(h => String(h.name)),
       targetOf: (message: KafkaAdapter.Message) => {
@@ -608,8 +615,8 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
 
   /**
    * Sends the result of a handler as the response: the payload encoded as the response type,
-   * a message without a value for `undefined`, or an error response for an `OperationResult`
-   * with errors. The handler gives the key and headers in `context.responseKey` and
+   * a message without a value for `undefined` or for an operation without a response, or an
+   * error response for an `OperationResult` with errors. The handler gives the key and headers in `context.responseKey` and
    * `context.responseHeaders`.
    *
    * A reply to a request (RPC) is always JSON, since Kafka messages carry no content type. A
@@ -633,6 +640,8 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
         return this._sendErrorResponse(target, result.errors);
       payload = result.payload;
     }
+    /* An operation without a response declares nothing to reply with */
+    if (!responder.operation.response) payload = undefined;
     let key: string | undefined;
     const headers: Record<string, string> = {};
     try {
@@ -646,7 +655,7 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
         );
       }
       for (const [k, v] of Object.entries(context.responseHeaders)) {
-        if (v === undefined) continue;
+        if (v == null) continue;
         const encode = responder.encodeHeaders.get(k);
         headers[k] = toText(encode ? encode(v) : v)!;
       }

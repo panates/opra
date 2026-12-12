@@ -112,19 +112,36 @@ describeOrSkip('kafka:KafkaAdapter:rpc', () => {
     expect(errors).toStrictEqual([]);
   });
 
-  it('Should not reply from an operation without a response, nor show it the reply headers', async () => {
+  it('Should send an empty reply from an operation without a response, and not show it the reply headers', async () => {
     const key = 'watch-' + randomUUID();
-    const count = replies.length;
     await send('kafka-rpc-watch', key, 'x', {
       [KafkaAdapter.ReplyToHeader]: REPLY_TOPIC,
       [KafkaAdapter.CorrelationIdHeader]: key,
       'trace-id': 't1',
     });
+    let reply: StringMessage | undefined;
+    for (let i = 0; i < 100 && !reply; i++) {
+      reply = replies.find(
+        m => m.headers.get(KafkaAdapter.CorrelationIdHeader) === key,
+      );
+      if (!reply) await new Promise(r => setTimeout(r, 100));
+    }
+    expect(RpcController.headers.get(key)).toStrictEqual({ 'trace-id': 't1' });
+    expect(reply).toBeDefined();
+    // The handler returns a value, but the operation declares no response
+    expect(reply!.value ?? undefined).toBeUndefined();
+    expect(reply!.headers.get(KafkaAdapter.ErrorHeader)).toBeUndefined();
+    expect(errors).toStrictEqual([]);
+  });
+
+  it('Should not send a message from an operation without a response when nobody asked', async () => {
+    const key = 'watch-' + randomUUID();
+    const count = replies.length;
+    await send('kafka-rpc-watch', key, 'x');
     for (let i = 0; i < 100; i++) {
       if (RpcController.calls.has('watch:' + key)) break;
       await new Promise(r => setTimeout(r, 100));
     }
-    expect(RpcController.headers.get(key)).toStrictEqual({ 'trace-id': 't1' });
     await new Promise(r => setTimeout(r, 500));
     expect(replies.length).toStrictEqual(count);
     expect(errors).toStrictEqual([]);
@@ -221,6 +238,16 @@ describeOrSkip('kafka:KafkaAdapter:rpc', () => {
       }
     });
 
+    it('Should write an error message when a required response header is null', async () => {
+      const { sent } = await notify('null-header');
+      for (const m of sent) {
+        expect(m.headers.get(KafkaAdapter.ErrorHeader)).toStrictEqual('true');
+        expect(JSON.parse(m.value).errors[0].message).toMatch(
+          /needs the header "trace-id"/,
+        );
+      }
+    });
+
     it('Should write an error message when a required response header is missing', async () => {
       const { sent } = await notify('no-header');
       for (const m of sent) {
@@ -267,7 +294,9 @@ describeOrSkip('kafka:KafkaAdapter:rpc', () => {
       });
       const patternAdapter = new KafkaAdapter(document, {
         client: {
-          bootstrapBrokers: [kafkaBrokerHost],
+          // Nothing listens here: the check comes before the broker is contacted
+          bootstrapBrokers: ['localhost:1'],
+          retries: 0,
           clientId: 'kafka-rpc-test',
           autocreateTopics: true,
         },

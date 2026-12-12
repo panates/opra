@@ -188,6 +188,8 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
         args.stream = await consumer.consume(operationConfig.subscribe!);
         const topicMap = new Map<string, HandlerArguments[]>();
         args.stream.on('data', message => {
+          /* A closing adapter takes no new message */
+          if (this._status === 'closing' || this._status === 'idle') return;
           this.emitSafe('message', message);
           Promise.resolve()
             .then(async () => {
@@ -228,13 +230,23 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
   /**
    * Closes all active Kafka consumers and clears internal caches.
    * This effectively stops the service and returns it to the idle state.
+   * A consumer that fails to close is reported as an `error` event.
    */
   async close(force?: boolean) {
     this._status = 'closing';
+    /* Close the streams first: a consumer leaves its group only once its streams are closed,
+     * and one that fails to leave stays open and keeps delivering messages */
     await Promise.allSettled(
+      this._handlerArgs.map(args => args.stream?.close()),
+    );
+    const results = await Promise.allSettled(
       Array.from(this._consumers.values()).map(c => c.close(force)),
     );
+    for (const r of results)
+      if (r.status === 'rejected') this._emitError(r.reason);
     this._consumers.clear();
+    /* start() builds them again */
+    this._handlerArgs = [];
     const producer = this._producer;
     this._producer = undefined;
     await producer?.close(force).catch(noOp);
@@ -696,6 +708,9 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
   ) {
     try {
       if (!this._producer) {
+        /* A producer created now would outlive the adapter */
+        if (this._status === 'closing' || this._status === 'idle')
+          throw new Error('The adapter is closed');
         this._producer = new Producer({
           autocreateTopics: true,
           ...this._config.client,

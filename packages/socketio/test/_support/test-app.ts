@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import {
   ApiDocumentFactory,
   ApiField,
+  ArrayType,
   ComplexType,
   OperationResult,
   OpraSchema,
@@ -57,6 +58,23 @@ export class MailController {
     });
   }
 
+  @WSOperation({ event: 'echo', response: 'string' })
+  echo(
+    _ctx: SocketioContext,
+    @WsParam(String, { required: true }) text: string,
+  ) {
+    return text ?? 'nothing';
+  }
+
+  @WSOperation({ event: 'greet', response: 'string' })
+  greet(
+    _ctx: SocketioContext,
+    @WsParam(String) name?: string,
+    @WsParam(Number) times?: number,
+  ) {
+    return ('Hello ' + (name ?? 'nobody') + ' ').repeat(times ?? 1).trim();
+  }
+
   @WSOperation({ event: 'count' })
   count() {
     return new OperationResult({ message: 'Counted', affected: 3 });
@@ -73,6 +91,19 @@ export class MailController {
     throw new Error('Boom');
   }
 
+  @WSOperation({ event: 'send-mails', response: 'number' })
+  sendMails(
+    _ctx: SocketioContext,
+    @WsParam(ArrayType(Mail), { required: true }) mails: Mail[],
+  ) {
+    return mails.length;
+  }
+
+  @WSOperation({ event: /^ping:.+$/, description: 'Answers any ping event' })
+  ping(ctx: SocketioContext) {
+    return ctx.event;
+  }
+
   @WSOperation({ event: 'slow' })
   async slow() {
     await new Promise(resolve => setTimeout(resolve, 300));
@@ -80,11 +111,14 @@ export class MailController {
 }
 
 /**
- * Starts a Socket.IO server with the mail API on a free port.
+ * Creates the mail API document.
+ *
+ * @param controller - The controller instance, a new one when not given.
  */
-export async function startTestServer() {
-  const controller = new MailController();
-  const document = await ApiDocumentFactory.createDocument({
+export async function createTestDocument(
+  controller: MailController = new MailController(),
+) {
+  return ApiDocumentFactory.createDocument({
     spec: OpraSchema.SpecVersion,
     info: { title: 'MailApi', version: '1' },
     types: [Mail, MailResult],
@@ -95,6 +129,14 @@ export async function startTestServer() {
       controllers: [controller],
     },
   });
+}
+
+/**
+ * Starts a Socket.IO server with the mail API on a free port.
+ */
+export async function startTestServer() {
+  const controller = new MailController();
+  const document = await createTestDocument(controller);
   const adapter = new SocketioAdapter(document);
   const httpServer = http.createServer();
   adapter.listen(httpServer);

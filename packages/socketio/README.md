@@ -49,7 +49,9 @@ await adapter.close();
 
 A client sends an operation's event with its arguments and an acknowledgement callback. The
 acknowledgement is an `OperationResult`: `{ payload }` encoded as the operation's response type,
-or `{ errors: [issue] }` when the arguments do not decode or the handler throws. A handler may
+or `{ errors: [issue] }` when the arguments do not decode or the handler throws. A missing argument,
+or one sent as `null` (Socket.IO sends `undefined` as `null`), is not given; arguments beyond the
+declared ones are ignored. A handler may
 return an `OperationResult` itself to send other fields such as `message`. Without an
 acknowledgement callback the server sends nothing back, errors included.
 

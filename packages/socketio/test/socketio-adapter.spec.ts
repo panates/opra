@@ -47,6 +47,38 @@ describe('socketio:SocketioAdapter', () => {
     expect(out.errors[0].message).toMatch(/to/);
   });
 
+  it('Should send an error when a required argument is missing', async () => {
+    expect(await socket.emitWithAck('echo', 'hi')).toStrictEqual({
+      payload: 'hi',
+    });
+    const out = await socket.emitWithAck('echo');
+    expect(out.payload).toBeUndefined();
+    expect(out.errors?.length).toStrictEqual(1);
+  });
+
+  it('Should take an optional argument sent as null or left out', async () => {
+    // Socket.IO sends an undefined argument as null
+    expect(await socket.emitWithAck('greet', undefined, 2)).toStrictEqual({
+      payload: 'Hello nobody Hello nobody',
+    });
+    expect(await socket.emitWithAck('greet', 'Ann')).toStrictEqual({
+      payload: 'Hello Ann',
+    });
+    expect(await socket.emitWithAck('greet')).toStrictEqual({
+      payload: 'Hello nobody',
+    });
+  });
+
+  it('Should ignore arguments beyond the declared ones', async () => {
+    expect(await socket.emitWithAck('count', 'extra')).toStrictEqual({
+      message: 'Counted',
+      affected: 3,
+    });
+    expect(await socket.emitWithAck('greet', 'Ann', 1, 'extra')).toStrictEqual({
+      payload: 'Hello Ann',
+    });
+  });
+
   it('Should run a handler that emits to the socket', async () => {
     const notified = new Promise<any[]>(resolve =>
       socket.once('notified', (...args) => resolve(args)),

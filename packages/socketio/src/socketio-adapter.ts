@@ -192,8 +192,11 @@ export class SocketioAdapter extends PlatformAdapter<SocketioAdapter.Events> {
             event,
           });
           const callArgs: any[] = [context];
-          let i = 0;
-          for (const prm of inputParameters) {
+          /* Every declared argument is decoded, a missing one as undefined, so a required one
+           * fails; arguments beyond them are ignored */
+          for (let i = 0; i < reg.decoders.length; i++) {
+            // Socket.IO sends an undefined argument as null, so null means "not given"
+            const prm = inputParameters[i] ?? undefined;
             try {
               const v = reg.decoders[i](prm);
               const arg = reg.oprDef.arguments[i];
@@ -207,7 +210,6 @@ export class SocketioAdapter extends PlatformAdapter<SocketioAdapter.Events> {
               );
               throw err;
             }
-            i++;
           }
           await this.emitAsync('create-context', context);
 

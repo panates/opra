@@ -114,7 +114,16 @@ async function generateOperation(
       ...channels.map(x => `- ${codeSpan(String(x))}`),
     );
   }
-  if (operation.response?.type) {
+  /* On a platform with requests, an operation with a response is called with request() and
+   * resolves with the reply */
+  const isRequest = !!(platform.hasRequest && operation.response?.type);
+  if (isRequest) {
+    opDoc.raw(
+      'Waits for the reply of the consumer. To send without waiting, call ' +
+        codeSpan('this[kClient].publish()') +
+        '.',
+    );
+  } else if (operation.response?.type) {
     const to = operation.response.channel;
     opDoc.raw(
       `The consumer replies with ${codeSpan(operation.response.type.name || 'a message')}` +
@@ -204,23 +213,34 @@ async function generateOperation(
       (channelOption ? `, ${word}` : '') +
       ' and other fields of the message.',
   );
-  opDoc.tag('@returns', platform.returns);
+  opDoc.tag(
+    '@returns',
+    isRequest ? 'The payload of the reply.' : platform.returns,
+  );
   opDoc.tag(
     '@throws',
-    'A `ClientError` of `@opra/client` when publishing fails.',
+    isRequest
+      ? 'A `ClientError` of `@opra/client` when the consumer replies with errors, sending ' +
+          'fails or no reply comes in time.'
+      : 'A `ClientError` of `@opra/client` when publishing fails.',
   );
 
-  const resultType = `Promise<${platform.resultType}>`;
+  const resultType = `Promise<${
+    isRequest
+      ? await valueTypeDef.call(this, operation.response.type, file, 'output')
+      : platform.resultType
+  }>`;
+  const call = isRequest ? 'request' : 'publish';
 
   operationBlock.doc = '\n' + opDoc.toString();
   operationBlock.head = `${operation.name}(${args.join(', ')}): ${resultType} {`;
   if (channelOption) {
     operationBlock.body =
       `\n\tconst { channel = ${quoteString(names[0] as string)}, ...rest } = options ?? {};` +
-      `\nreturn this[kClient].publish(channel, payload, rest);`;
+      `\nreturn this[kClient].${call}(channel, payload, rest);`;
   } else {
     operationBlock.body =
-      `\n\treturn this[kClient].publish(` +
+      `\n\treturn this[kClient].${call}(` +
       `${channelArg ? 'channel' : quoteString(names[0] as string)}, payload, options);`;
   }
   operationBlock.tail = `\b\n}\n`;

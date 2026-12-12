@@ -632,6 +632,9 @@ importers:
       '@opra/kafka-client':
         specifier: workspace:^
         version: link:../kafka-client
+      '@opra/rabbitmq':
+        specifier: workspace:^
+        version: link:../rabbitmq
       '@opra/rabbitmq-client':
         specifier: workspace:^
         version: link:../rabbitmq-client

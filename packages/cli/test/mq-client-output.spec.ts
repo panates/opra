@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { ApiDocument, ApiDocumentFactory } from '@opra/common';
 import { expect } from 'expect';
 import * as kafkaApp from '../../kafka-client/test/_support/test-app.js';
+import { createRpcDocument } from '../../rabbitmq/test/_support/rpc-api/index.js';
 import * as rmqApp from '../../rabbitmq-client/test/_support/test-app.js';
 import { TsGenerator } from '../src/index.js';
 import { createMQTestDocument } from './_support/mq-test-document.js';
@@ -143,10 +144,26 @@ describe('cli:TsGenerator message queue API client output', () => {
       expect(method(controller, 'sendMail')).toMatch(
         /sendMail\(payload: Omit<DTO<Mail>, 'id'>, options: OpraRMQClient\.PublishOptions<\{/,
       );
-      expect(method(controller, 'sendMail')).toMatch(
-        /\}> & \{ headers: object \}\): Promise<void> \{/,
+      expect(method(controller, 'notice')).toMatch(
+        /\}> & \{ channel\?: 'notice-a' \| 'notice-b' \}\): Promise<void> \{/,
       );
       expect(controller).toMatch(/The headers, queue and other fields/);
+    });
+
+    it('Should call request() for an operation with a response, typed by it', () => {
+      const sendMail = method(controller, 'sendMail');
+      expect(sendMail).toMatch(
+        /\}> & \{ headers: object \}\): Promise<DTO<Mail>> \{/,
+      );
+      expect(sendMail).toMatch(
+        /return this\[kClient\]\.request\('mail-send', payload, options\);/,
+      );
+      expect(controller).toMatch(/Waits for the reply of the consumer\./);
+      expect(controller).toMatch(/@returns The payload of the reply\./);
+      // An operation without a response publishes
+      expect(method(controller, 'count')).toMatch(
+        /this\[kClient\]\.publish\('counter'/,
+      );
     });
   });
 
@@ -249,6 +266,52 @@ describe('cli:TsGenerator message queue API client output', () => {
       );
       expect({ ...ctx.content }).toStrictEqual({ to: 'a@b.c', subject });
       expect(ctx.headers).toStrictEqual({ 'trace-id': 't1', priority: 3 });
+    });
+  });
+
+  describe('requests against RabbitMQ', function () {
+    const tmpDir = path.join(import.meta.dirname, '.tmp-rmq-rpc-client');
+    let adapter: any;
+    let client: any;
+    let api: any;
+
+    before(async function () {
+      this.timeout(30000);
+      const document = await ApiDocumentFactory.createDocument(
+        JSON.parse(JSON.stringify((await createRpcDocument()).export())),
+      );
+      const { files } = await generate(document);
+      const RpcApi = await importApi(tmpDir, files, 'RpcApi');
+      const { OpraRMQClient } = await import('@opra/rabbitmq-client');
+      const { RabbitmqAdapter } = await import('@opra/rabbitmq');
+      adapter = new RabbitmqAdapter(await createRpcDocument(), {
+        connection: rmqApp.rabbitmqHost,
+        logger: { log() {}, error() {} } as any,
+      });
+      await adapter.start();
+      client = new OpraRMQClient({
+        url: rmqApp.rabbitmqHost,
+        rpc: { timeout: 5000 },
+      });
+      api = new RpcApi(client);
+    });
+
+    after(async function () {
+      this.timeout(20000);
+      await client?.close();
+      await adapter?.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    });
+
+    it('Should resolve with the reply through the generated client', async () => {
+      expect(await api.$rpc.sendMail({ to: 'a@b.c' })).toStrictEqual({
+        id: '1',
+        to: 'a@b.c',
+      });
+    });
+
+    it('Should reject with the errors the consumer replies with', async () => {
+      await expect(api.$rpc.result('error')).rejects.toThrow('In result');
     });
   });
 });

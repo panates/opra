@@ -36,6 +36,7 @@
   },
   "devDependencies": {
     "@opra/kafka-client": "workspace:^",
+    "@opra/rabbitmq": "workspace:^",
     "@opra/rabbitmq-client": "workspace:^",
     "@opra/socketio-client": "workspace:^",
     "expect": "^30.5.2",

@@ -49,7 +49,10 @@ export class OpraHttpError extends OpraException {
   );
   constructor(issue?: any, arg1?: Error | number, arg2?: number) {
     super(issue, arg1 instanceof Error ? arg1 : undefined);
-    this.status = (typeof arg1 === 'number' ? arg1 : Number(arg2)) || 500;
+    this.status =
+      (typeof arg1 === 'number' ? arg1 : Number(arg2)) ||
+      (issue instanceof Error ? getErrorStatus(issue) : undefined) ||
+      500;
   }
 
   /**
@@ -65,16 +68,21 @@ export class OpraHttpError extends OpraException {
 
   /**
    * Initializes the error from an `Error`, as {@link OpraException} does, and
-   * reads its `status` property or `getStatus()` method into `status`. The
-   * constructor then overwrites `status` with its `status` argument or `500`.
+   * reads its `status` property or `getStatus()` method into `status`. A
+   * `status` argument of the constructor takes precedence; without both, the
+   * status is `500`.
    *
    * @param issue - The error to read the values from.
    */
   protected initError(issue: Error) {
-    if (typeof (issue as any).status === 'number')
-      this.status = (issue as any).status;
-    else if (typeof (issue as any).getStatus === 'function')
-      this.status = (issue as any).getStatus();
+    const status = getErrorStatus(issue);
+    if (status) this.status = status;
     super.initError(issue);
   }
+}
+
+function getErrorStatus(error: Error): number | undefined {
+  const x = error as any;
+  if (typeof x.status === 'number') return x.status;
+  if (typeof x.getStatus === 'function') return x.getStatus();
 }

@@ -302,19 +302,16 @@ abstract class ComplexTypeBaseClass extends DataType {
             dataType = field.type;
             continue;
           }
-          if (dataType.additionalFields?.[0] === true) {
+          if (dataType.additionalFields === true) {
             item.additionalField = true;
             item.dataType = objectType;
             dataType = undefined;
             continue;
           }
-          if (
-            dataType.additionalFields?.[0] === 'type' &&
-            dataType.additionalFields?.[1] instanceof DataType
-          ) {
+          if (dataType.additionalFields instanceof DataType) {
             item.additionalField = true;
-            item.dataType = dataType.additionalFields[1];
-            dataType = dataType.additionalFields[1];
+            item.dataType = dataType.additionalFields;
+            dataType = dataType.additionalFields;
             continue;
           }
           throw new Error(
@@ -395,7 +392,7 @@ abstract class ComplexTypeBaseClass extends DataType {
     else if (Array.isArray(this.additionalFields)) {
       if (this.additionalFields.length < 2) additionalFields = 'error';
       else {
-        const message = additionalFields[1] as string;
+        const message = this.additionalFields[1] as string;
         additionalFields = validator((input, ctx, _this) =>
           ctx.fail(_this, message, input),
         );
@@ -438,15 +435,20 @@ abstract class ComplexTypeBaseClass extends DataType {
     );
     // Process fields
     let fieldName: string;
-    for (const field of this.fields('*')) {
+    for (const baseField of this.fields('*')) {
+      /* Ignore field if required scope(s) do not match field scopes */
+      if (!baseField.inScope(context.scope)) {
+        schema[baseField.name] = vg.isUndefined({ coerce: true });
+        continue;
+      }
+      /* The field as seen in the scope, with a matching Override() applied */
+      const field = baseField.forScope(context.scope);
       if (
-        /* Ignore field if required scope(s) do not match field scopes */
-        !field.inScope(context.scope) ||
-        (!(context.keepKeyFields && this.keyField) &&
-          /* Ignore field if readonly and ignoreReadonlyFields option true */
-          ((context.ignoreReadonlyFields && field.readonly) ||
-            /* Ignore field if writeonly and ignoreWriteonlyFields option true */
-            (context.ignoreWriteonlyFields && field.writeonly)))
+        !(context.keepKeyFields && this.keyField) &&
+        /* Ignore field if readonly and ignoreReadonlyFields option true */
+        ((context.ignoreReadonlyFields && field.readonly) ||
+          /* Ignore field if writeonly and ignoreWriteonlyFields option true */
+          (context.ignoreWriteonlyFields && field.writeonly))
       ) {
         schema[field.name] = vg.isUndefined({ coerce: true });
         continue;

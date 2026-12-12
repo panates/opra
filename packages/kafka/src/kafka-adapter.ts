@@ -4,6 +4,7 @@ import {
   MQApi,
   MQController,
   MQOperation,
+  OperationResult,
   OpraException,
   OpraSchema,
 } from '@opra/common';
@@ -16,7 +17,9 @@ import {
   type ConsumerOptions as _ConsumerOptions,
   type Message as _Message,
   type MessagesStream,
+  Producer,
   stringDeserializers,
+  stringSerializers,
 } from '@platformatic/kafka';
 import type { StrictOmit } from 'ts-gems';
 import { type Validator, vg } from 'valgen';
@@ -38,6 +41,12 @@ export type OperationArguments = {
   subscribe: ConsumeOptions<any, any, any, any>;
 }>;
 
+/** Where the reply to a request goes. */
+interface ReplyTarget {
+  topic: string;
+  correlationId?: string;
+}
+
 interface HandlerArguments {
   consumer: Consumer;
   controller: MQController;
@@ -56,10 +65,21 @@ interface HandlerArguments {
  */
 export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
   static readonly PlatformName = 'kafka';
+  /**
+   * The request header that names the topic to write the reply to. Only an operation that
+   * declares a response replies.
+   */
+  static readonly ReplyToHeader = 'opra-reply-to';
+  /** The header that pairs a reply with its request; the reply carries the request's value. */
+  static readonly CorrelationIdHeader = 'opra-correlation-id';
+  /** The header that marks a reply as an error reply, its value `{ errors: [...] }`. */
+  static readonly ErrorHeader = 'opra-error';
   protected _config: KafkaAdapter.Config;
   protected _controllerInstances = new Map<MQController, any>();
   protected _consumers = new Map<string, Consumer<any, any, any, any>>();
   protected _handlerArgs: HandlerArguments[] = [];
+  /** The producer that writes replies, created on the first reply. */
+  protected _producer?: Producer<string, string, string, string>;
   // declare protected _kafka: Kafka;
   protected _status: KafkaAdapter.Status = 'idle';
   readonly transform: OpraSchema.Transport = 'mq';
@@ -190,6 +210,9 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
       Array.from(this._consumers.values()).map(c => c.close(force)),
     );
     this._consumers.clear();
+    const producer = this._producer;
+    this._producer = undefined;
+    await producer?.close(force).catch(noOp);
     this._controllerInstances.clear();
     this._status = 'idle';
   }
@@ -391,6 +414,11 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
       scope: this.scope,
       ignoreReadonlyFields: true,
     });
+    /* A reply goes as the response type, without its write-only fields */
+    const encodeResponse = operation.response?.type?.generateCodec('encode', {
+      scope: this.scope,
+      ignoreWriteonlyFields: true,
+    });
     operation.headers.forEach(header => {
       let decode = this[kAssetCache].get<Validator>(header, 'decode');
       if (!decode) {
@@ -407,6 +435,17 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
       let key: any;
       let payload: any;
       const headers: any = {};
+      /* A request that asks for a reply names the topic to write it to. Every consumer group
+       * of a topic reads the request, so only an operation that declares a response replies */
+      const replyTo = operation.response
+        ? message.headers?.get(KafkaAdapter.ReplyToHeader)
+        : undefined;
+      const correlationId = message.headers?.get(
+        KafkaAdapter.CorrelationIdHeader,
+      );
+      const replyTarget: ReplyTarget | undefined = replyTo
+        ? { topic: replyTo, correlationId }
+        : undefined;
       try {
         /* Parse and decode `key` */
         if (message.key) {
@@ -419,6 +458,13 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
         /* Parse and decode `headers` */
         if (message.headers) {
           for (const [k, v] of message.headers.entries()) {
+            /* The reply headers stay on rawMessage: a handler that forwards its headers must
+             * not make another consumer reply to this request */
+            if (
+              k === KafkaAdapter.ReplyToHeader ||
+              k === KafkaAdapter.CorrelationIdHeader
+            )
+              continue;
             const header = operation.findHeader(k);
             const decode =
               this[kAssetCache].get<Validator>(header, 'decode') || vg.isAny();
@@ -427,6 +473,7 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
         }
       } catch (e) {
         this._emitError(e);
+        if (replyTarget) await this._replyError(replyTarget, e);
         return;
       }
       /* Create context */
@@ -452,17 +499,121 @@ export class KafkaAdapter extends PlatformAdapter<KafkaAdapter.Events> {
           await context.emitAsync('before-execute', context);
           await this.emitAsync('context-before-execute', context);
           /* Call operation handler */
-          await operationHandler.call(instance, context);
+          const result = await operationHandler.call(instance, context);
           await context.emitAsyncSafe('after-execute', context);
           await this.emitAsyncSafe('context-after-execute', context);
+          if (replyTarget)
+            await this._replyResult(replyTarget, result, encodeResponse);
         });
       } catch (e: any) {
         this._emitError(e, context);
+        if (replyTarget) await this._replyError(replyTarget, e);
       } finally {
         await context.emitAsyncSafe('finish', context);
         await this.emitAsyncSafe('context-finish', context);
       }
     };
+  }
+
+  /**
+   * Writes the result of a handler as the reply to a request: the payload encoded as the
+   * response type, a message without a value for `undefined`, or an error reply for an
+   * `OperationResult` with errors. The value is always JSON, since Kafka messages carry no
+   * content type.
+   *
+   * @param target - The reply topic and the correlation id of the request.
+   * @param result - The value the handler returned.
+   * @param encode - The encoder of the response type, if the operation has one.
+   */
+  protected async _replyResult(
+    target: ReplyTarget,
+    result: any,
+    encode?: Validator,
+  ) {
+    let payload = result;
+    if (result instanceof OperationResult) {
+      if (result.errors?.length) return this._replyError(target, result.errors);
+      payload = result.payload;
+    }
+    if (payload !== undefined && encode) payload = encode(payload);
+    await this._sendReply(
+      target,
+      payload === undefined ? undefined : JSON.stringify(payload),
+    );
+  }
+
+  /**
+   * Writes errors as the reply to a request: the `opra-error` header and an `{ errors }`
+   * value. Stacks are left out unless `NODE_ENV` is `dev` or `development`.
+   *
+   * @param target - The reply topic and the correlation id of the request.
+   * @param error - The error, or the errors, to send.
+   */
+  protected async _replyError(target: ReplyTarget, error: any) {
+    const errors = this._wrapExceptions(Array.isArray(error) ? error : [error]);
+    const dev =
+      process.env.NODE_ENV === 'dev' || process.env.NODE_ENV === 'development';
+    const issues = errors.map(e => {
+      // An Error's message is not enumerable; send the plain issue, as HTTP does
+      const issue: any = e.toJSON();
+      if (!dev) delete issue.stack;
+      return issue;
+    });
+    const body = this._getResultEncoder()({ errors: issues });
+    await this._sendReply(target, JSON.stringify(body), {
+      [KafkaAdapter.ErrorHeader]: 'true',
+    });
+  }
+
+  /**
+   * Writes a reply message with the reply producer. A failure is reported as an error
+   * event, not thrown: the request has been handled.
+   */
+  protected async _sendReply(
+    target: ReplyTarget,
+    value: string | undefined,
+    headers?: Record<string, string>,
+  ) {
+    try {
+      if (!this._producer) {
+        this._producer = new Producer({
+          autocreateTopics: true,
+          ...this._config.client,
+          serializers: stringSerializers,
+        });
+      }
+      await this._producer.send({
+        messages: [
+          {
+            topic: target.topic,
+            value,
+            headers: {
+              ...headers,
+              ...(target.correlationId !== undefined && {
+                [KafkaAdapter.CorrelationIdHeader]: target.correlationId,
+              }),
+            },
+          },
+        ],
+      });
+    } catch (e) {
+      this._emitError(e);
+    }
+  }
+
+  /** The encoder of `OperationResult`, created on first use. */
+  protected _getResultEncoder(): Validator {
+    let encode = this[kAssetCache].get<Validator>(this, 'operation-result');
+    if (!encode) {
+      encode = this.document.node
+        .getDataType(OperationResult)
+        .generateCodec('encode', {
+          scope: this.scope,
+          ignoreWriteonlyFields: true,
+        });
+      this[kAssetCache].set(this, 'operation-result', encode);
+    }
+    return encode;
   }
 
   /**

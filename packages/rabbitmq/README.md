@@ -51,6 +51,8 @@ await adapter.start();
 
 > For NestJS integration use [`@opra/nestjs-rabbitmq`](../nestjs-rabbitmq).
 
+[`@opra/rabbitmq-client`](../rabbitmq-client) publishes messages to the operations of this adapter.
+
 ## Node Compatibility
 
 - node >= 20.x

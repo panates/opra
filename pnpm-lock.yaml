@@ -1040,6 +1040,31 @@ importers:
         specifier: ^4.0.6
         version: 4.0.6
 
+  packages/kafka-client:
+    dependencies:
+      '@opra/client':
+        specifier: workspace:^
+        version: link:../client
+      '@opra/common':
+        specifier: workspace:^
+        version: link:../common
+      '@platformatic/kafka':
+        specifier: ^2.21.0
+        version: 2.21.0(supports-color@8.1.1)
+      tslib:
+        specifier: ^2.9.1
+        version: 2.9.1
+    devDependencies:
+      '@opra/core':
+        specifier: workspace:^
+        version: link:../core
+      '@opra/kafka':
+        specifier: workspace:^
+        version: link:../kafka
+      expect:
+        specifier: ^30.5.2
+        version: 30.5.2
+
   packages/mongodb:
     dependencies:
       '@jsopen/objects':
@@ -1446,6 +1471,31 @@ importers:
       ts-gems:
         specifier: ^4.0.6
         version: 4.0.6
+
+  packages/rabbitmq-client:
+    dependencies:
+      '@opra/client':
+        specifier: workspace:^
+        version: link:../client
+      '@opra/common':
+        specifier: workspace:^
+        version: link:../common
+      rabbitmq-client:
+        specifier: ^5.2.0
+        version: 5.2.0
+      tslib:
+        specifier: ^2.9.1
+        version: 2.9.1
+    devDependencies:
+      '@opra/core':
+        specifier: workspace:^
+        version: link:../core
+      '@opra/rabbitmq':
+        specifier: workspace:^
+        version: link:../rabbitmq
+      expect:
+        specifier: ^30.5.2
+        version: 30.5.2
 
   packages/socketio:
     dependencies:

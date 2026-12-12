@@ -22,8 +22,8 @@ Type-safe HTTP client for the OPRA framework
 Type-safe HTTP client for the [OPRA](https://oprajs.com) framework, and the shared base of the OPRA
 clients. Built from your API document — no manual client code required.
 
-For a WebSocket API served with `@opra/socketio`, use
-[`@opra/socketio-client`](../socketio-client).
+For other transports use [`@opra/socketio-client`](../socketio-client),
+[`@opra/kafka-client`](../kafka-client) or [`@opra/rabbitmq-client`](../rabbitmq-client).
 
 ## Features
 

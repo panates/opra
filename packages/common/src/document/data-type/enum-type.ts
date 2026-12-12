@@ -243,20 +243,22 @@ class EnumTypeClass extends DataType {
    * `attributes`.
    */
   generateCodec(): Validator {
-    const isEnum = vg.isEnum(Object.keys(this.attributes) as any);
     const numericKeys = new Set(
       Object.entries(this.attributes)
         .filter(([, info]) => info.type === 'number')
         .map(([key]) => key),
     );
-    if (!numericKeys.size) return isEnum;
+    if (!numericKeys.size)
+      return vg.isEnum(Object.keys(this.attributes) as any);
+    /* valgen matches values strictly, so a number value is checked as the number */
+    const isEnum = vg.isEnum(this.getValues() as any);
     // A number arrives as a string in a query or a header: it is turned into the number
     const toNumber = validator('enumValue', (input: any) =>
       typeof input === 'string' && numericKeys.has(input)
         ? Number(input)
         : input,
     );
-    return vg.pipe([isEnum, toNumber]);
+    return vg.pipe([toNumber, isEnum]);
   }
 
   /**

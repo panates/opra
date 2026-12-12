@@ -65,6 +65,22 @@ export class RpcController {
     return new OperationResult({ payload: { id: '2', secret: 's' } });
   }
 
+  /** Responds on two queues, with a required response header. */
+  @(MQOperation('string', { channel: 'rabbitmq-rpc-notify' })
+    .RabbitMQ({})
+    .Response(RpcMailResult, {
+      channel: ['rabbitmq-rpc-notified-1', 'rabbitmq-rpc-notified-2'],
+    })
+    .Header('trace-id', { type: 'string', required: true }))
+  notify(ctx: RabbitmqContext) {
+    RpcController.calls.push('notify:' + ctx.content);
+    if (ctx.content === 'fail')
+      throw new NotFoundError({ message: 'No notice' });
+    if (ctx.content !== 'no-header')
+      ctx.responseHeaders['trace-id'] = 't-' + ctx.content;
+    return { id: '3', to: ctx.content, secret: 's' };
+  }
+
   @(MQOperation('string', { channel: 'rabbitmq-rpc-manual' })
     .RabbitMQ({})
     .Response('string'))

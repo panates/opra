@@ -19,6 +19,11 @@ export class RabbitmqContext extends ExecutionContext<RabbitmqContext.Events> {
   readonly content: any;
   readonly headers: Record<string, any>;
   readonly reply: RabbitmqAdapter.ReplyFunction;
+  /**
+   * The headers of the response message, encoded with the response's header types. The
+   * handler sets them; a `required` response header must be set.
+   */
+  responseHeaders: Record<string, any> = {};
 
   /**
    * Initializes a new instance of the RabbitmqContext.

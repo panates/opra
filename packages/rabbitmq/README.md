@@ -53,20 +53,27 @@ await adapter.start();
 
 [`@opra/rabbitmq-client`](../rabbitmq-client) publishes messages to the operations of this adapter.
 
-## Replies
+## Responses
 
-A message with `replyTo`, such as one sent by `request()` of
-[`@opra/rabbitmq-client`](../rabbitmq-client), gets a reply:
+An operation that declares a response always sends it, or an error:
 
-- The handler's result, encoded as the operation's response type without its write-only
-  fields. A string goes as `text/plain`, other values as JSON, `undefined` as an empty body.
-  For an `OperationResult`, its `payload`.
-- When the handler throws, the payload can not be decoded or an `OperationResult` has errors,
-  an error reply: the `opra-error` header (`RabbitmqAdapter.ErrorHeader`) and an
-  `{ "errors": [...] }` body.
-- Nothing more when the handler has replied itself with `context.reply()`.
+- A message with `replyTo`, such as one sent by `request()` of
+  [`@opra/rabbitmq-client`](../rabbitmq-client), gets it as the reply. Any operation replies
+  to such a message, with the handler's result.
+- Every other message gets it on the queues of the response's `channel`, through the default
+  exchange. The adapter declares those queues (durable) before their first message, since the
+  default exchange drops a message to a queue that does not exist.
+- Without a `channel`, only a message with `replyTo` gets a response. A `channel` pattern
+  (`RegExp`) names no queue, and `start()` throws before connecting.
 
-A message without `replyTo` gets no reply; the handler's result is ignored.
+The response is the handler's result, encoded as the response type without its write-only
+fields: a string goes as `text/plain`, other values as JSON, `undefined` as an empty body, an
+`OperationResult` as its `payload`. The handler sets the response headers in
+`context.responseHeaders`, encoded with the declared header types. When the handler throws,
+the payload can not be decoded, an `OperationResult` has errors or a `required` response header
+is missing, the response is an error: the `opra-error` header (`RabbitmqAdapter.ErrorHeader`)
+and an `{ "errors": [...] }` body. A handler that replies itself with `context.reply()` gets no
+second reply.
 
 ## Node Compatibility
 

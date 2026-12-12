@@ -1,3 +1,9 @@
+import {
+  ApiDocumentFactory,
+  MQController,
+  MQOperation,
+  OpraSchema,
+} from '@opra/common';
 import { expect } from 'expect';
 import * as rabbit from 'rabbitmq-client';
 import { RabbitmqAdapter } from '../src/index.js';
@@ -12,6 +18,9 @@ describeOrSkip('rabbitmq:RabbitmqAdapter:rpc', () => {
   let publisher: rabbit.Publisher;
   let rpc: rabbit.RPCClient;
   const errors: any[] = [];
+  const notifiedQueues = ['rabbitmq-rpc-notified-1', 'rabbitmq-rpc-notified-2'];
+  const notified: { queue: string; message: rabbit.AsyncMessage }[] = [];
+  const notifiedConsumers: rabbit.Consumer[] = [];
 
   before(async function () {
     this.timeout(30000);
@@ -24,12 +33,23 @@ describeOrSkip('rabbitmq:RabbitmqAdapter:rpc', () => {
     connection = new rabbit.Connection(process.env.RABBITMQ_HOST);
     publisher = connection.createPublisher({ confirm: true });
     rpc = connection.createRPCClient({ confirm: true, timeout: 5000 });
+    for (const queue of notifiedQueues) {
+      const consumer = connection.createConsumer(
+        { queue, queueOptions: { durable: true } },
+        async message => {
+          notified.push({ queue, message });
+        },
+      );
+      await new Promise(resolve => consumer.once('ready', resolve));
+      notifiedConsumers.push(consumer);
+    }
   });
 
   after(async function () {
     this.timeout(20000);
     await publisher?.close();
     await rpc?.close();
+    for (const consumer of notifiedConsumers) await consumer.close();
     await connection?.close();
     await adapter?.close();
   });
@@ -112,5 +132,92 @@ describeOrSkip('rabbitmq:RabbitmqAdapter:rpc', () => {
     expect(res.rawBody.toString()).toStrictEqual('manual');
     await new Promise(r => setTimeout(r, 200));
     expect(errors).toStrictEqual([]);
+  });
+
+  describe('response channels', () => {
+    /** Publishes to `notify` and resolves with the messages it sent to its queues. */
+    const notify = async (content: string) => {
+      const start = notified.length;
+      await publisher.send('rabbitmq-rpc-notify', content);
+      for (let i = 0; i < 100; i++) {
+        const sent = notified.slice(start);
+        if (sent.length >= 2) return sent;
+        await new Promise(r => setTimeout(r, 50));
+      }
+      throw new Error('Nothing sent to the response channels');
+    };
+
+    it('Should send the result to every response channel, with its headers', async () => {
+      const sent = await notify('a@b.c');
+      expect(sent.map(m => m.queue).sort()).toStrictEqual(notifiedQueues);
+      for (const { message } of sent) {
+        expect(message.contentType).toStrictEqual('application/json');
+        expect(message.headers?.['trace-id']).toStrictEqual('t-a@b.c');
+        expect(message.headers?.[RabbitmqAdapter.ErrorHeader]).toBeUndefined();
+        // The write-only field is left out
+        expect(message.body).toStrictEqual({ id: '3', to: 'a@b.c' });
+      }
+    });
+
+    it('Should send an error message when the handler throws', async () => {
+      for (const { message } of await notify('fail')) {
+        expect(message.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual(
+          true,
+        );
+        expect(message.body.errors[0].message).toStrictEqual('No notice');
+      }
+    });
+
+    it('Should send an error message when a required response header is missing', async () => {
+      for (const { message } of await notify('no-header')) {
+        expect(message.headers?.[RabbitmqAdapter.ErrorHeader]).toStrictEqual(
+          true,
+        );
+        expect(message.body.errors[0].message).toMatch(
+          /needs the header "trace-id"/,
+        );
+      }
+    });
+
+    it('Should reply only to the requester of an RPC message', async () => {
+      const start = notified.length;
+      const res = await rpc.send('rabbitmq-rpc-notify', 'rpc');
+      expect(res.body).toStrictEqual({ id: '3', to: 'rpc' });
+      expect(res.headers?.['trace-id']).toStrictEqual('t-rpc');
+      await new Promise(r => setTimeout(r, 300));
+      expect(notified.length).toStrictEqual(start);
+    });
+
+    it('Should not start with a response channel pattern', async () => {
+      @MQController()
+      class PatternController {
+        @(MQOperation('string', { channel: 'rabbitmq-rpc-pattern' }).Response(
+          'string',
+          { channel: /^rabbitmq-out-.+$/ },
+        ))
+        out() {
+          return 'x';
+        }
+      }
+      const document = await ApiDocumentFactory.createDocument({
+        spec: OpraSchema.SpecVersion,
+        info: { title: 'PatternApi', version: '1' },
+        api: {
+          transport: 'mq',
+          platform: RabbitmqAdapter.PlatformName,
+          name: 'PatternApi',
+          controllers: [PatternController],
+        },
+      });
+      const patternAdapter = new RabbitmqAdapter(document, {
+        connection: process.env.RABBITMQ_HOST,
+        logger: { log() {}, error() {} },
+      });
+      await expect(patternAdapter.start()).rejects.toThrow(
+        /needs named queues/,
+      );
+      expect(patternAdapter.status).toStrictEqual('idle');
+      expect(patternAdapter.connection).toBeUndefined();
+    });
   });
 });

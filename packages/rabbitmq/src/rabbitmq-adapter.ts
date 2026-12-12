@@ -5,6 +5,7 @@ import {
   ApiDocument,
   MQApi,
   MQController,
+  MQOperation,
   OperationResult,
   OpraException,
   OpraSchema,
@@ -28,6 +29,19 @@ const globalErrorTypes = ['unhandledRejection', 'uncaughtException'];
 const signalTraps = ['SIGTERM', 'SIGINT', 'SIGUSR2'];
 const noOp = () => undefined;
 
+/** Sends a response: the reply of an RPC message, or a publish to the response channels. */
+type ResponseSender = (body: Buffer, envelope: Envelope) => Promise<any>;
+
+/** How an operation responds. */
+interface Responder {
+  operation: MQOperation;
+  /** The queues of the response channels. */
+  queues: string[];
+  encode?: Validator;
+  encodeHeaders: Map<string, Validator>;
+  requiredHeaders: string[];
+}
+
 /**
  * RabbitMQ platform adapter for Opra.
  *
@@ -42,6 +56,10 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
   protected _controllerInstances = new Map<MQController, any>();
   protected _connection?: rabbit.Connection;
   protected _consumers: rabbit.Consumer[] = [];
+  /** The publisher that sends to response channels, created on first use. */
+  protected _publisher?: rabbit.Publisher;
+  /** The response queues declared so far. */
+  protected _declaredQueues = new Set<string>();
   protected _status: RabbitmqAdapter.Status = 'idle';
   readonly transform: OpraSchema.Transport = 'mq';
   readonly platform = RabbitmqAdapter.PlatformName;
@@ -111,6 +129,8 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
    *
    * @returns A promise that resolves when the service has started.
    * @throws {@link Error} Throws if the connection or subscription fails.
+   * @throws {@link TypeError} when the response channel of an operation is a pattern, which
+   * names no queue to send to. The adapter does not connect.
    */
   async start() {
     if (this.status !== 'idle') return;
@@ -118,6 +138,14 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
     // const handlerArgs: HandlerArguments[] = [];
     const configBuilder = new ConfigBuilder(this.document, this._config);
     await configBuilder.build();
+    /* A response that can not be sent is a configuration error: refuse to start */
+    try {
+      for (const args of configBuilder.handlerArgs)
+        this._createResponder(args.operation);
+    } catch (e) {
+      this._status = 'idle';
+      throw e;
+    }
     this._connection = new rabbit.Connection(configBuilder.connectionOptions);
     try {
       /* Establish connection */
@@ -189,6 +217,10 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
       await Promise.allSettled(
         this._consumers.map(consumer => consumer.close()),
       );
+    const publisher = this._publisher;
+    this._publisher = undefined;
+    await publisher?.close().catch(noOp);
+    this._declaredQueues.clear();
     await this._connection?.close();
     this._connection = undefined;
     this._consumers = [];
@@ -220,11 +252,7 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
       scope: this.scope,
       ignoreReadonlyFields: true,
     });
-    /* A reply goes as the response type, without its write-only fields */
-    const encodeResponse = operation.response?.type?.generateCodec('encode', {
-      scope: this.scope,
-      ignoreWriteonlyFields: true,
-    });
+    const responder = this._createResponder(operation);
     operation.headers.forEach(header => {
       let decode = this[kAssetCache].get<Validator>(header, 'decode');
       if (!decode) {
@@ -253,6 +281,13 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
         replyCalled = true;
         return _reply(body, envelope);
       };
+      /* An RPC message, one with replyTo, gets the response as its reply; every other message
+       * gets it on the response channels */
+      const send: ResponseSender | undefined = message.replyTo
+        ? (body, envelope) => reply(body, envelope)
+        : responder.queues.length
+          ? (body, envelope) => this._publish(responder.queues, body, envelope)
+          : undefined;
       const headers: any = {};
       /* Create context */
       const context = new RabbitmqContext({
@@ -288,7 +323,7 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
         (context as any).content = content;
       } catch (e) {
         this._emitError(e, context);
-        if (message.replyTo) await this._replyError(reply, e);
+        if (send) await this._sendErrorResponse(send, e);
         return;
       }
       await this.emitAsync('create-context', context);
@@ -302,13 +337,11 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
           const result = await operationHandler.call(instance, context);
           await context.emitAsyncSafe('after-execute', result, context);
           await this.emitAsyncSafe('context-after-execute', result, context);
-          // Only an RPC message, one with replyTo, takes a reply
-          if (message.replyTo)
-            await this._replyResult(reply, result, encodeResponse);
+          if (send) await this._sendResponse(send, responder, result, context);
         });
       } catch (e: any) {
         this._emitError(e, context);
-        if (message.replyTo) await this._replyError(reply, e);
+        if (send) await this._sendErrorResponse(send, e);
       } finally {
         await context.emitAsyncSafe('finish', context);
         await this.emitAsyncSafe('context-finish', context);
@@ -366,47 +399,124 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
   }
 
   /**
-   * Replies to an RPC message with the result of its handler: the payload encoded as the
-   * response type, an empty body for `undefined`, or an error reply for an `OperationResult`
-   * with errors. Does nothing when the handler has replied itself.
+   * Prepares how an operation responds: the encoders of its response and the queues of its
+   * response channels.
    *
-   * @param reply - The reply function of the message.
-   * @param result - The value the handler returned.
-   * @param encode - The encoder of the response type, if the operation has one.
+   * @param operation - The operation.
+   * @throws {@link TypeError} when the response channel is a pattern, which names no queue to
+   * send to.
    */
-  protected async _replyResult(
-    reply: RabbitmqAdapter.ReplyFunction,
+  protected _createResponder(operation: MQOperation): Responder {
+    const response = operation.response;
+    const channels = response?.channel
+      ? Array.isArray(response.channel)
+        ? response.channel
+        : [response.channel]
+      : [];
+    if (channels.some(c => c instanceof RegExp)) {
+      throw new TypeError(
+        `The response of "${operation.name}" goes to a pattern (${channels.join(', ')}); ` +
+          'a response needs named queues to be sent to',
+      );
+    }
+    const encodeHeaders = new Map<string, Validator>();
+    for (const h of response?.headers || []) {
+      if (typeof h.name !== 'string') continue;
+      encodeHeaders.set(
+        h.name,
+        h.generateCodec('encode', {
+          scope: this.scope,
+          ignoreWriteonlyFields: true,
+        }),
+      );
+    }
+    return {
+      operation,
+      queues: channels.map(String),
+      /* A response goes as the response type, without its write-only fields */
+      encode: response?.type?.generateCodec('encode', {
+        scope: this.scope,
+        ignoreWriteonlyFields: true,
+      }),
+      encodeHeaders,
+      requiredHeaders: (response?.headers || [])
+        .filter(h => h.required && typeof h.name === 'string')
+        .map(h => String(h.name)),
+    };
+  }
+
+  /**
+   * Sends the result of a handler as the response: the payload encoded as the response type,
+   * an empty body for `undefined`, or an error response for an `OperationResult` with errors.
+   * The handler gives the headers in `context.responseHeaders`. Does nothing for an RPC
+   * message the handler has replied to itself.
+   *
+   * @param send - Sends the response: the reply of an RPC message, or a publish to the
+   * response channels.
+   * @param responder - The encoders of the response.
+   * @param result - The value the handler returned.
+   * @param context - The context of the message.
+   */
+  protected async _sendResponse(
+    send: ResponseSender,
+    responder: Responder,
     result: any,
-    encode?: Validator,
+    context: RabbitmqContext,
   ) {
     let payload = result;
     if (result instanceof OperationResult) {
-      if (result.errors?.length) return this._replyError(reply, result.errors);
+      if (result.errors?.length)
+        return this._sendErrorResponse(send, result.errors);
       payload = result.payload;
     }
-    if (payload !== undefined && encode) payload = encode(payload);
-    if (payload === undefined) return reply(Buffer.alloc(0));
+    const headers: Record<string, any> = {};
+    try {
+      if (payload !== undefined && responder.encode)
+        payload = responder.encode(payload);
+      for (const [k, v] of Object.entries(context.responseHeaders)) {
+        if (v === undefined) continue;
+        const encode = responder.encodeHeaders.get(k);
+        headers[k] = encode ? encode(v) : v;
+      }
+      const missing = responder.requiredHeaders.filter(h => !(h in headers));
+      if (missing.length) {
+        throw new TypeError(
+          `The response of "${responder.operation.name}" needs the header` +
+            `${missing.length > 1 ? 's' : ''} ${missing.map(h => `"${h}"`).join(', ')}`,
+        );
+      }
+    } catch (e) {
+      this._emitError(e, context);
+      return this._sendErrorResponse(send, e);
+    }
+    const envelope = Object.keys(headers).length ? { headers } : {};
+    if (payload === undefined) return send(Buffer.alloc(0), envelope);
     if (typeof payload === 'string')
-      return reply(payload, { contentType: 'text/plain' });
+      return send(Buffer.from(payload), {
+        ...envelope,
+        contentType: 'text/plain',
+      });
     if (Buffer.isBuffer(payload))
-      return reply(payload, { contentType: 'application/octet-stream' });
+      return send(payload, {
+        ...envelope,
+        contentType: 'application/octet-stream',
+      });
     // rabbitmq-client sends a string as text/plain; JSON goes as a Buffer
-    return reply(Buffer.from(JSON.stringify(payload)), {
+    return send(Buffer.from(JSON.stringify(payload)), {
+      ...envelope,
       contentType: 'application/json',
     });
   }
 
   /**
-   * Replies to an RPC message with errors: the `opra-error` header and an `{ errors }` body.
-   * Does nothing when the handler has replied itself.
+   * Sends errors as the response: the `opra-error` header and an `{ errors }` body. Stacks are
+   * left out unless `NODE_ENV` is `dev` or `development`. Does nothing for an RPC message the
+   * handler has replied to itself.
    *
-   * @param reply - The reply function of the message.
+   * @param send - Sends the response.
    * @param error - The error, or the errors, to send.
    */
-  protected async _replyError(
-    reply: RabbitmqAdapter.ReplyFunction,
-    error: any,
-  ) {
+  protected async _sendErrorResponse(send: ResponseSender, error: any) {
     const errors = this._wrapExceptions(Array.isArray(error) ? error : [error]);
     const dev =
       process.env.NODE_ENV === 'dev' || process.env.NODE_ENV === 'development';
@@ -417,10 +527,34 @@ export class RabbitmqAdapter extends PlatformAdapter<RabbitmqAdapter.Events> {
       return issue;
     });
     const body = this._getResultEncoder()({ errors: issues });
-    await reply(Buffer.from(JSON.stringify(body)), {
+    await send(Buffer.from(JSON.stringify(body)), {
       contentType: 'application/json',
       headers: { [RabbitmqAdapter.ErrorHeader]: true },
     }).catch(e => this._emitError(e));
+  }
+
+  /**
+   * Publishes a response to the queues of the response channels, through the default
+   * exchange. Each queue is declared (durable) before its first message, since the default
+   * exchange drops a message to a queue that does not exist. A failure is reported as an
+   * error event, not thrown: the message has been handled.
+   */
+  protected async _publish(queues: string[], body: Buffer, envelope: Envelope) {
+    try {
+      const connection = this._connection;
+      if (!connection) throw new Error('The adapter is not connected');
+      this._publisher =
+        this._publisher || connection.createPublisher({ confirm: true });
+      for (const queue of queues) {
+        if (!this._declaredQueues.has(queue)) {
+          await connection.queueDeclare({ queue, durable: true });
+          this._declaredQueues.add(queue);
+        }
+        await this._publisher.send({ ...envelope, routingKey: queue }, body);
+      }
+    } catch (e) {
+      this._emitError(e);
+    }
   }
 
   /** The encoder of `OperationResult`, created on first use. */

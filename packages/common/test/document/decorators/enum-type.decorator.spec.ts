@@ -28,14 +28,17 @@ describe('common:EnumType() decorator', () => {
         '1': {
           alias: 'A',
           description: 'A',
+          type: 'number',
         },
         '2': {
           alias: 'B',
           description: 'B',
+          type: 'number',
         },
         '3': {
           alias: 'C',
           description: 'C',
+          type: 'number',
         },
       },
     });

@@ -14,5 +14,10 @@ export namespace EnumType {
   export interface ValueInfo {
     alias?: string;
     description?: string;
+    /**
+     * `'number'` when the value is a number. The value is the key of `attributes`, and an object
+     * key is always a string, so a number is marked here; an unmarked value is a string.
+     */
+    type?: 'number';
   }
 }

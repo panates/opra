@@ -85,13 +85,14 @@ function generateReadme(document: ApiDocument): string {
  *  understand that syntax at all — the `:::` fences would just show up
  *  as literal text. Converted to a plain blockquote instead, which every
  *  Markdown renderer (including api-ui's) already understands. */
-const ADMONITION_OPEN_RE = /:::(\w+)([^\n]*)\n/y;
+const ADMONITION_TYPE_RE = /\w+/y;
 
 /* A scan rather than one regexp: `/:::(\w+)...\n([\s\S]*?)\n:::/g` searches
  * to the end of the text again for every opener that has no closing fence,
- * which is quadratic in a description full of them. Each search here starts
- * where the last one stopped, and a missing closing fence ends the scan,
- * since no later opener can have one either. */
+ * which is quadratic in a description full of them, and a title pattern that
+ * can also match the type's characters backtracks over a long type. Each
+ * search here starts where the last one stopped, and a missing line break or
+ * closing fence ends the scan, since no later opener can have one either. */
 function stripAdmonitions(text: string): string {
   let out = '';
   let pos = 0;
@@ -99,16 +100,19 @@ function stripAdmonitions(text: string): string {
   while (true) {
     const open = text.indexOf(':::', searchFrom);
     if (open < 0) break;
-    ADMONITION_OPEN_RE.lastIndex = open;
-    const m = ADMONITION_OPEN_RE.exec(text);
-    if (!m) {
+    ADMONITION_TYPE_RE.lastIndex = open + 3;
+    const typeMatch = ADMONITION_TYPE_RE.exec(text);
+    if (!typeMatch) {
       searchFrom = open + 1;
       continue;
     }
-    const bodyStart = ADMONITION_OPEN_RE.lastIndex;
+    const lineEnd = text.indexOf('\n', ADMONITION_TYPE_RE.lastIndex);
+    if (lineEnd < 0) break;
+    const bodyStart = lineEnd + 1;
     const close = text.indexOf('\n:::', bodyStart);
     if (close < 0) break;
-    const [, type, title] = m;
+    const type = typeMatch[0];
+    const title = text.slice(ADMONITION_TYPE_RE.lastIndex, lineEnd);
     const label = title.trim() || type.charAt(0).toUpperCase() + type.slice(1);
     const quotedBody = text
       .slice(bodyStart, close)

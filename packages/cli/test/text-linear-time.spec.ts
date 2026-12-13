@@ -44,6 +44,7 @@ describe('cli:text handling in linear time', () => {
     const t = Date.now();
     await readme(':::0' + '\t'.repeat(30000));
     await readme(':::a\nb'.repeat(20000));
+    await readme(':::0' + '0'.repeat(30000));
     expect(Date.now() - t).toBeLessThan(200);
   });
 });

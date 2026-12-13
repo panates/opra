@@ -277,9 +277,9 @@ export class BodyReader extends EventEmitter {
     const contentEncodings = (
       Array.isArray(contentEncoding)
         ? contentEncoding
-        : contentEncoding.split(/\s*,\s*/)
+        : contentEncoding.split(',')
     )
-      .map(s => s.toLowerCase())
+      .map(s => s.trim().toLowerCase())
       .reverse();
     return contentEncodings.reduce(
       (prev: nodeStream.Readable, encoding: string) => {
@@ -292,7 +292,7 @@ export class BodyReader extends EventEmitter {
           }
           case 'deflate':
           case 'x-deflate': {
-            const newStream = zlib.createDeflate();
+            const newStream = zlib.createInflate();
             prev.pipe(newStream);
             return newStream;
           }

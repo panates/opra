@@ -1,6 +1,75 @@
 # Changelog
 
-<!-- rman:documented-up-to f5d285f6f943558eb5a56407e93d601c46429d38 -->
+<!-- rman:documented-up-to 6b3df86d16bf321d3afed7ba3b8e2efda8123e8e -->
+
+## v1.37.0 (2026-12-13)
+
+### ✨ Features
+
+- **cli:** generate from a schema file or a module, and schema:export (54e581e)
+- **client:** OpraSocketClient for WebSocket APIs served with @opra/socketio (db9f0aa)
+- **cli:** generate a client for WebSocket APIs (58f1436)
+- **socketio-client:** move OpraSocketClient to its own package (2aa7d05)
+- **kafka-client:** OpraKafkaClient publishes to Kafka APIs served with @opra/kafka (b7c05c8)
+- **rabbitmq-client:** OpraRMQClient publishes to RabbitMQ APIs served with @opra/rabbitmq (662448b)
+- **cli:** generate a client for Kafka and RabbitMQ APIs (7907eeb)
+- **rabbitmq:** reply protocol for RPC messages (b220f50)
+- **rabbitmq-client:** request() waits for the reply of the consumer (2234365)
+- **cli:** generate request methods for RabbitMQ operations with a response (947a4f7)
+- **kafka:** reply to requests that name a reply topic (56b4bd9)
+- **kafka-client:** request() waits for the reply of the consumer (53df1af)
+- **cli:** generate request methods for Kafka operations with a response (456ac72)
+- **core:** ApiCatalog lists the APIs of a server and exports their schemas (63752c6)
+- **http:** publish the API catalog at $apis and $schema/{name} (9244f3e)
+- **nestjs:** one API catalog per application (35effd9)
+- **client:** fetch an API of the service's catalog (0460179)
+- **cli:** generate from an API of a service's catalog (670b3c6)
+
+### 🐛 Bug Fixes
+
+- **common:** codec and error fixes (85071e6)
+- **mongodb:** onError once, nested count, update and exists (f56fdf3)
+- **elastic:** call onError once for an error of the command (cc8f049)
+- **http:** MultipartReader.getAll returns each part once (fd1d2bf)
+- **angular:** build the ResponseHeader event from the response headers (75d58d0)
+- **common:** keep the number type of enum values (1d6876b)
+- **openapi:** write the values of a numeric enum as numbers (2c23ba4)
+- **client:** serialize query params the same way in both param() forms (461b974)
+- **cli:** generate valid TSDoc and correct API client code (a706876)
+- **common:** resolve a one-letter namespace in a type name (7f7291e)
+- **socketio:** acknowledge an OperationResult a handler returns (da47adc)
+- **common:** export the response, required arguments and event pattern of a WS operation (1768cfe)
+- **socketio:** decode every declared argument of an event (00d1121)
+- **cli:** name no single document in the header of the root index.ts (6831130)
+- **common:** read back an MQ schema with its RegExp channels, types and namespaces (a3ea0ff)
+- **rabbitmq:** reply only to messages that ask for a reply (251b139)
+- **kafka:** send responses to the response channels (8ef790a)
+- **rabbitmq:** send responses to the response channels (ace1be5)
+- **rabbitmq:** connect to the configured brokers (104533c)
+- **common:** check numeric enum values as numbers (4e5aec1)
+- **kafka:** close() stops the adapter even when a consumer fails to close (93b9576)
+- **kafka-client:** no unhandled rejection when a request times out while sending (d0337c6)
+- **rabbitmq:** decode deflate, brotli and base64 messages; align replies (4e25e8a)
+- **kafka:** reply to every request; check response channels first (51eaf23)
+- **rabbitmq-client:** request() options without correlationId and expiration (38a91f2)
+- **nestjs:** one rule for API name clashes in the catalog (dbbf357)
+- **cli:** -v prints the version; docs commands exit with 1 on errors (759350a)
+
+### 📚 Documentation
+
+- **common:** say where an MQ response goes (14166f0)
+- documented behaviour is a contract the runtime keeps (c0094b9)
+- align READMEs and TSDoc with the code for 1.37.0 (57fce48)
+
+### 🤖 Continuous Integration
+
+- stop a hung test run after 8 minutes (3a19f68)
+
+### 🧹 Chores
+
+- **deps:** update dependencies (132c915)
+
+---
 
 ## v1.36.6 (2026-12-09)
 

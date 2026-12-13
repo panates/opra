@@ -1,6 +1,19 @@
 # Changelog
 
-<!-- rman:documented-up-to 6b3df86d16bf321d3afed7ba3b8e2efda8123e8e -->
+<!-- rman:documented-up-to 213ce2f0f4c1ebe0ecc5c679a66900a445703069 -->
+
+## v1.37.1 (2026-12-13)
+
+### 🐛 Bug Fixes
+
+- **http:** decode deflate request bodies; parse Content-Encoding in linear time (09bcc55)
+- **common:** split HttpMediaType content types in linear time and trim them (09da6d1)
+
+### 🧹 Chores
+
+- **deps:** override css-what to ^8.1.0 (544afa8)
+
+---
 
 ## v1.37.0 (2026-12-13)
 

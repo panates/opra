@@ -85,21 +85,40 @@ function generateReadme(document: ApiDocument): string {
  *  understand that syntax at all — the `:::` fences would just show up
  *  as literal text. Converted to a plain blockquote instead, which every
  *  Markdown renderer (including api-ui's) already understands. */
-const ADMONITION_RE = /:::(\w+)[ \t]*(.*)\n([\s\S]*?)\n:::/g;
+const ADMONITION_OPEN_RE = /:::(\w+)([^\n]*)\n/y;
 
+/* A scan rather than one regexp: `/:::(\w+)...\n([\s\S]*?)\n:::/g` searches
+ * to the end of the text again for every opener that has no closing fence,
+ * which is quadratic in a description full of them. Each search here starts
+ * where the last one stopped, and a missing closing fence ends the scan,
+ * since no later opener can have one either. */
 function stripAdmonitions(text: string): string {
-  return text.replace(
-    ADMONITION_RE,
-    (_match, type: string, title: string, body: string) => {
-      const label =
-        title.trim() || type.charAt(0).toUpperCase() + type.slice(1);
-      const quotedBody = body
-        .split('\n')
-        .map(line => (line ? `> ${line}` : '>'))
-        .join('\n');
-      return `> **${label}**\n>\n${quotedBody}`;
-    },
-  );
+  let out = '';
+  let pos = 0;
+  let searchFrom = 0;
+  while (true) {
+    const open = text.indexOf(':::', searchFrom);
+    if (open < 0) break;
+    ADMONITION_OPEN_RE.lastIndex = open;
+    const m = ADMONITION_OPEN_RE.exec(text);
+    if (!m) {
+      searchFrom = open + 1;
+      continue;
+    }
+    const bodyStart = ADMONITION_OPEN_RE.lastIndex;
+    const close = text.indexOf('\n:::', bodyStart);
+    if (close < 0) break;
+    const [, type, title] = m;
+    const label = title.trim() || type.charAt(0).toUpperCase() + type.slice(1);
+    const quotedBody = text
+      .slice(bodyStart, close)
+      .split('\n')
+      .map(line => (line ? `> ${line}` : '>'))
+      .join('\n');
+    out += text.slice(pos, open) + `> **${label}**\n>\n${quotedBody}`;
+    pos = searchFrom = close + 4;
+  }
+  return out + text.slice(pos);
 }
 
 function generateLicense(license: OpraSchema.LicenseInfo): string {

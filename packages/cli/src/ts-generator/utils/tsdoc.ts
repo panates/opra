@@ -122,7 +122,7 @@ export function joinUrl(base: string | undefined, urlPath: string): string {
 
 function toLines(s?: string): string[] {
   if (!s) return [];
-  const lines = s.split('\n').map(l => l.replace(/\s+$/, ''));
+  const lines = s.split('\n').map(l => l.trimEnd());
   // Drop blank lines at both ends, and collapse runs of blank lines
   while (lines.length && !lines[0]) lines.shift();
   while (lines.length && !lines[lines.length - 1]) lines.pop();

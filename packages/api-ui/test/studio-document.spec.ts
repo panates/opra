@@ -122,6 +122,19 @@ describe('api-ui:StudioDocument', () => {
     ).toStrictEqual(saved);
   });
 
+  it('Should refuse a key that would reach Object.prototype', async () => {
+    for (const [key, field] of [
+      [['__proto__'], 'polluted'],
+      [['constructor', 'prototype'], 'polluted'],
+      [['types'], '__proto__'],
+    ] as [string[], string][]) {
+      await expect(studio.set('en', key, field, 'yes')).rejects.toThrow(
+        TypeError,
+      );
+    }
+    expect(({} as any).polluted).toBeUndefined();
+  });
+
   it('Should create a missing path rather than dropping the edit', async () => {
     // The source may never have declared the text at all — that is the whole
     // point of writing it here.

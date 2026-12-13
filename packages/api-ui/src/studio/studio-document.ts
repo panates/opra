@@ -30,6 +30,9 @@ function leafPaths(bundle: TranslationBundle): string[] {
   return out;
 }
 
+/** Names that would reach `Object.prototype` when used as a property key. */
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 /**
  * One document `docs:studio` can write the prose of — the root, or a
  * reference reached from it.
@@ -104,6 +107,12 @@ export class StudioDocument {
     field: string,
     value: string,
   ): Promise<void> {
+    /* The key and the field come from the request body. A segment like
+     * `__proto__` would walk into Object.prototype and write there. */
+    for (const name of [...key, field]) {
+      if (UNSAFE_KEYS.has(name))
+        throw new TypeError(`"${name}" is not allowed in a translation key`);
+    }
     const bundle = await this.bundle(lang);
     let node = bundle;
     for (const segment of key) {

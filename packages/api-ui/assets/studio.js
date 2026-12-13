@@ -589,7 +589,10 @@
 
     var editor = window.CodeMirror(editPane, {
       value: current,
-      mode: 'markdown',
+      // `xml: false`: the xml mode is not vendored, and the markdown mode's
+      // inline-HTML check uses a regexp that backtracks exponentially on
+      // some tag-like lines (CodeQL js/redos in vendor/codemirror-markdown.js).
+      mode: { name: 'markdown', xml: false },
       lineWrapping: true,
       viewportMargin: Infinity,
       extraKeys: shortcuts,

@@ -11,8 +11,13 @@ import {
 } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { ApiDocumentFactory } from '@opra/common';
+import { ApiCatalog } from '@opra/core';
 import { KafkaAdapter, type KafkaContext } from '@opra/kafka';
-import { MQControllerFactory } from '@opra/nestjs';
+import {
+  addToApiCatalog,
+  MQControllerFactory,
+  OpraApiCatalogModule,
+} from '@opra/nestjs';
 import { OPRA_KAFKA_MODULE_CONFIG } from './constants.js';
 import type { OpraKafkaModule } from './opra-kafka.module.js';
 
@@ -77,11 +82,17 @@ export class OpraKafkaCoreModule
     const token = moduleOptions.id || KafkaAdapter;
     const adapterProvider = {
       provide: token,
-      inject: [MQControllerFactory, ModuleRef, OPRA_KAFKA_MODULE_CONFIG],
+      inject: [
+        MQControllerFactory,
+        ModuleRef,
+        OPRA_KAFKA_MODULE_CONFIG,
+        ApiCatalog,
+      ],
       useFactory: async (
         controllerFactory: MQControllerFactory,
         moduleRef: ModuleRef,
         config: OpraKafkaModule.ApiConfig,
+        catalog: ApiCatalog,
       ) => {
         const controllers = controllerFactory
           .exploreControllers()
@@ -114,7 +125,9 @@ export class OpraKafkaCoreModule
               return x;
             })
           : undefined;
-        return new KafkaAdapter(document, { ...config, interceptors });
+        const adapter = new KafkaAdapter(document, { ...config, interceptors });
+        if (config.publishSchema) addToApiCatalog(catalog, adapter);
+        return adapter;
       },
     };
     return {
@@ -130,7 +143,7 @@ export class OpraKafkaCoreModule
           useExisting: token,
         },
       ],
-      imports: [...(moduleOptions?.imports || [])],
+      imports: [OpraApiCatalogModule, ...(moduleOptions?.imports || [])],
       exports: [...(moduleOptions?.exports || []), adapterProvider],
     };
   }

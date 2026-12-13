@@ -6,7 +6,10 @@ together under one version (lockstep, `v*` tags).
 ## Layout
 
 - `packages/common`: the schema, decorators and `ApiDocument`. `packages/core`, `packages/http`:
-  the server side. `packages/client`, `packages/angular`: the clients.
+  the server side. `packages/client`, `packages/angular`: the HTTP clients; `packages/client` also
+  holds the base the transport clients share. `packages/socketio-client`,
+  `packages/kafka-client`, `packages/rabbitmq-client`: the clients of `@opra/socketio`,
+  `@opra/kafka` and `@opra/rabbitmq`.
 - Transports: `kafka`, `rabbitmq`, `socketio` and their `nestjs-*` modules, plus `nestjs` and
   `nestjs-http`. Data adapters: `mongodb`, `sqb`, `elastic`. Tools: `cli`, `openapi`, `api-ui`,
   `testing`.
@@ -14,6 +17,15 @@ together under one version (lockstep, `v*` tags).
   TypeScript build.
 - `examples/` and `examples/_lib/` are workspace members that are never published.
 - `support/test/global-setup.ts` prepares the test databases when mocha runs from the root.
+
+## Documented behaviour is a contract
+
+What an API document declares, and what the TSDoc of a public API says, is a contract the
+runtime keeps. An adapter or client that ignores a documented field (an MQ response and its
+`channel`, a `required` header) or a `@throws` the code does not keep is a bug: fix the code to
+match the documentation, and note the behaviour change in the release notes. Do not quietly
+change the documentation to match the code. Where the documented behaviour itself is unsafe (a
+response sent back to the channel it came from loops), raise it with the maintainer.
 
 ## Tests
 

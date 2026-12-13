@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import './augmentation/18n.augmentation.js';
 
+export * from './api-catalog.js';
 export * from './asset-cache.js';
 export * from './constants.js';
 export * from './execution-bundle.js';

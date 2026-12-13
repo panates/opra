@@ -27,11 +27,13 @@ export interface MQOperation extends DataTypeContainer {
 export interface MQOperationResponse {
   /** Description of the response. */
   description?: string;
-  /** The channel or channels the response is sent to. */
+  /** The channel or channels the response is sent to. A request that names its own reply
+   *  address (RPC) gets the response there instead; without a channel, only such a request
+   *  gets one. A pattern (`RegExp`) names no channel to send to, and adapters refuse it. */
   channel?: string | RegExp | (string | RegExp)[];
   /** Type of the message payload. */
   type: string | DataType;
-  /** Type of the message key. */
+  /** Type of the message key, on platforms with keys such as Kafka. */
   keyType?: string | DataType;
   /** Headers of the message. */
   headers?: MQHeader[];

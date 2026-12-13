@@ -358,7 +358,10 @@ export class MultipartReader extends AsyncEventEmitter {
    * ```
    */
   async getAll(): Promise<MultipartReader.Item[]> {
-    const items: MultipartReader.Item[] = [...this._items];
+    // The parts read so far, without those still queued: getNext() returns those below
+    const items: MultipartReader.Item[] = this._items.filter(
+      x => !this._stack.includes(x),
+    );
     let item: MultipartReader.Item | undefined;
     while (!this._cancelled && (item = await this.getNext())) {
       items.push(item);

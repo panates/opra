@@ -1,8 +1,9 @@
 import path from 'node:path';
-import { ApiDocument, BUILTIN, HttpApi } from '@opra/common';
+import { ApiDocument, BUILTIN, HttpApi, MQApi, WSApi } from '@opra/common';
 import colors from 'ansi-colors';
 import { pascalCase } from 'putil-varhelpers';
 import type { TsGenerator } from '../ts-generator.js';
+import { getMQPlatformClient } from './generate-mq-api.js';
 
 /**
  * Generates the document and its references.
@@ -46,11 +47,15 @@ export async function generateDocument(
     document = await client.fetchDocument({
       documentId: document,
       lang: this.lang,
+      api: this.api,
     });
   }
-  this._document = document;
   let out = this._documentsMap.get(document.id);
+  // A document generated already keeps its own generator. Setting `_document` before this
+  // check made the caller's generator take the document over, so its later types were written
+  // into the caller's files (a built-in type into a reference's simple-types.ts).
   if (out) return out;
+  this._document = document;
   out = {
     document,
     generator: this,
@@ -111,6 +116,26 @@ export async function generateDocument(
 
   if (document.api instanceof HttpApi) {
     await this.generateHttpApi(document.api);
+  } else if (document.api instanceof WSApi) {
+    await this.generateWsApi(document.api);
+  } else if (
+    document.api instanceof MQApi &&
+    getMQPlatformClient(document.api)
+  ) {
+    await this.generateMQApi(document.api);
+  } else if (document.api) {
+    // The data types above are generated for any API
+    const api = document.api as { name?: string; transport: string };
+    this.emit(
+      'warn',
+      colors.yellow(
+        document.api instanceof MQApi
+          ? `No client is generated for the message queue API "${api.name}": ` +
+              `no client package serves the "${document.api.platform}" platform, only Kafka and RabbitMQ.`
+          : `No client is generated for the "${api.transport}" API "${api.name}": ` +
+              'only HTTP, WebSocket, Kafka and RabbitMQ APIs are supported.',
+      ),
+    );
   }
   return out;
 }

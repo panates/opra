@@ -189,4 +189,86 @@ describe('common:EnumType', () => {
       description: 'Male',
     });
   });
+
+  describe('numeric values', () => {
+    enum Level {
+      LOW = 1,
+      HIGH = 2,
+    }
+    enum Codes {
+      ONE = '1',
+      TWO = '2',
+    }
+    enum Mixed {
+      ONE = 1,
+      TWO = 'two',
+    }
+    const Numbers = [10, 20];
+
+    let numericDoc: ApiDocument;
+
+    before(async () => {
+      EnumType(Level, { name: 'Level' });
+      EnumType(Codes, { name: 'Codes' });
+      EnumType(Mixed, { name: 'Mixed' });
+      // A new enum object that also takes the values of its base
+      const MoreLevels = EnumType({ TOP: 3 }, Level, { name: 'MoreLevels' });
+      EnumType(Numbers, { name: 'Numbers' });
+      const built = await ApiDocumentFactory.createDocument({
+        spec: OpraSchema.SpecVersion,
+        types: [Level, Codes, Mixed, MoreLevels, Numbers],
+      });
+      // Through the schema, as a client reads it: no enum object is left
+      numericDoc = await ApiDocumentFactory.createDocument(
+        JSON.parse(JSON.stringify(built.export())),
+      );
+    });
+
+    it('Should mark number values in the schema and keep the mark through it', () => {
+      expect(
+        numericDoc.node.getEnumType('Level').toJSON().attributes,
+      ).toStrictEqual({
+        1: { alias: 'LOW', type: 'number' },
+        2: { alias: 'HIGH', type: 'number' },
+      });
+      expect(
+        numericDoc.node.getEnumType('Codes').toJSON().attributes,
+      ).toStrictEqual({
+        1: { alias: 'ONE' },
+        2: { alias: 'TWO' },
+      });
+    });
+
+    it('Should return the values with their types', () => {
+      expect(numericDoc.node.getEnumType('Level').getValues()).toStrictEqual([
+        1, 2,
+      ]);
+      expect(numericDoc.node.getEnumType('Codes').getValues()).toStrictEqual([
+        '1',
+        '2',
+      ]);
+      expect(numericDoc.node.getEnumType('Mixed').getValues()).toStrictEqual([
+        1,
+        'two',
+      ]);
+      expect(
+        numericDoc.node.getEnumType('MoreLevels').getValues(),
+      ).toStrictEqual([1, 2, 3]);
+    });
+
+    it('Should accept every value of an array of numbers', () => {
+      const dt = numericDoc.node.getEnumType('Numbers');
+      expect(dt.getValues()).toStrictEqual([10, 20]);
+      expect(dt.generateCodec()(20)).toStrictEqual(20);
+    });
+
+    it('Should decode a number given as a string to the number', () => {
+      const decode = numericDoc.node.getEnumType('Level').generateCodec();
+      expect(decode('2')).toStrictEqual(2);
+      expect(decode(2)).toStrictEqual(2);
+      expect(() => decode('5')).toThrow();
+      const decodeCodes = numericDoc.node.getEnumType('Codes').generateCodec();
+      expect(decodeCodes('1')).toStrictEqual('1');
+    });
+  });
 });

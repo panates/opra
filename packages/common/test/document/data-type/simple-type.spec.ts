@@ -1,4 +1,4 @@
-import { ApiDocument } from '@opra/common';
+import { ApiDocument, SimpleType } from '@opra/common';
 import { expect } from 'expect';
 import { TestHttpApiDocument } from '../../_support/test-http-api/index.js';
 
@@ -41,5 +41,26 @@ describe('common:SimpleType', () => {
         },
       },
     });
+  });
+
+  it('Should generateCodec() find a codec generator more than one base up', async () => {
+    const stringType = doc.node.getSimpleType('string');
+    // Neither `middle` nor `leaf` has its own generators: they come from `string`
+    const middle = new SimpleType(
+      doc.node as any,
+      {
+        kind: 'SimpleType',
+        base: stringType,
+      } as any,
+    );
+    const leaf = new SimpleType(
+      doc.node as any,
+      {
+        kind: 'SimpleType',
+        base: middle,
+      } as any,
+    );
+    expect(leaf.generateCodec('decode')(123)).toStrictEqual('123');
+    expect(leaf.generateCodec('encode')(123)).toStrictEqual('123');
   });
 });

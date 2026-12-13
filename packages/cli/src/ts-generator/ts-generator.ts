@@ -17,7 +17,11 @@ import {
 import { generateDocument } from './generators/generate-document.js';
 import { generateHttpApi } from './generators/generate-http-api.js';
 import { generateHttpController } from './generators/generate-http-controller.js';
+import { generateMQApi } from './generators/generate-mq-api.js';
+import { generateMQController } from './generators/generate-mq-controller.js';
 import { generateProjectFiles } from './generators/generate-project-files.js';
+import { generateWsApi } from './generators/generate-ws-api.js';
+import { generateWsController } from './generators/generate-ws-controller.js';
 import { TsFile } from './ts-file.js';
 
 export namespace TsGenerator {
@@ -29,6 +33,10 @@ export namespace TsGenerator {
      *  URL/document-id (the default) rather than passing an already-built
      *  `ApiDocument` straight to `generateFiles()`. */
     serviceUrl?: string;
+    /** The name of an API the service publishes at `$schema/{api}` (see `$apis`), such as the
+     *  Kafka API of the same server. The document is fetched from there, and the `@see` links
+     *  of the generated code point there. The service's own `$schema` when omitted. */
+    api?: string;
     /** The output directory for the generated files. Only meaningful for
      *  `generate()`'s own disk-writing step — `generateFiles()` alone
      *  never reads it. Defaults to `cwd`. */
@@ -68,6 +76,14 @@ export namespace TsGenerator {
      *  `?lang=` on the service's own `$schema` endpoint). Only meaningful
      *  when generating from a `serviceUrl`. */
     lang?: string;
+    /**
+     * Scope to generate the types for: fields out of the scope are left out, and a field's
+     * `Override()` for the scope applies. A schema fetched from a service is already exported
+     * for the service's scope; set it when passing a document built in memory.
+     *
+     * @defaultValue every field, in no scope
+     */
+    scope?: string;
   }
 
   /** One generated source file, purely in memory — what `generateFiles()`
@@ -165,6 +181,10 @@ export class TsGenerator extends EventEmitter {
   declare protected _generateUnionTypeCode: typeof _generateUnionTypeCode;
   declare protected generateHttpApi: typeof generateHttpApi;
   declare protected generateHttpController: typeof generateHttpController;
+  declare protected generateMQApi: typeof generateMQApi;
+  declare protected generateMQController: typeof generateMQController;
+  declare protected generateWsApi: typeof generateWsApi;
+  declare protected generateWsController: typeof generateWsController;
   declare protected _documentRoot: string;
   declare protected _typesRoot: string;
   declare protected _typesNamespace: string;
@@ -183,6 +203,7 @@ export class TsGenerator extends EventEmitter {
   protected _filesMap: WeakMap<Object, TsFile>;
   protected _generatedFiles?: TsGenerator.GeneratedFile[];
   readonly serviceUrl?: string;
+  readonly api?: string;
   readonly lang?: string;
   /** Raw, as given to the constructor — resolved against `cwd` (with
    *  its own `process.cwd()` fallback) lazily, only by `generate()`'s
@@ -193,8 +214,17 @@ export class TsGenerator extends EventEmitter {
   readonly options: {
     importExt: boolean;
     referenceNamespaces?: boolean;
+    scope?: string;
   };
   fileHeader: string;
+
+  /**
+   * The path of the schema the document is read from, relative to `serviceUrl`: `$schema`, or
+   * `$schema/{api}` for an API of the service's catalog.
+   */
+  get schemaPath(): string {
+    return this.api ? '$schema/' + encodeURIComponent(this.api) : '$schema';
+  }
 
   /**
    * Initializes a new TsGenerator instance.
@@ -204,6 +234,7 @@ export class TsGenerator extends EventEmitter {
   constructor(init: TsGenerator.Options) {
     super();
     this.serviceUrl = init.serviceUrl;
+    this.api = init.api;
     this.lang = init.lang;
     this.cwd = init.cwd;
     this.outDir = init.outDir;
@@ -212,6 +243,7 @@ export class TsGenerator extends EventEmitter {
     this.options = {
       importExt: !!init.importExt,
       referenceNamespaces: init.referenceNamespaces,
+      scope: init.scope,
     };
     this._documentsMap = new Map();
     this._documentRoot = './';
@@ -342,10 +374,11 @@ export class TsGenerator extends EventEmitter {
       throw new Error(`File "${filePath}" already exists`);
     }
     file = new TsFile(filePath);
+    /* The root index re-exports every document of the package, so it names none; it used to
+     * name the document that happened to create it first, the built-in types */
+    const docInfo = filePath === '/index.ts' ? '' : this._fileHeaderDocInfo;
     file.code.header =
-      this.fileHeader +
-      (this._fileHeaderDocInfo ? '\n' + this._fileHeaderDocInfo : '') +
-      '\n\n';
+      this.fileHeader + (docInfo ? '\n' + docInfo : '') + '\n\n';
     this._files[file.filename] = file;
     return file;
   }
@@ -371,5 +404,9 @@ export class TsGenerator extends EventEmitter {
     TsGenerator.prototype._generateUnionTypeCode = _generateUnionTypeCode;
     TsGenerator.prototype.generateHttpApi = generateHttpApi;
     TsGenerator.prototype.generateHttpController = generateHttpController;
+    TsGenerator.prototype.generateMQApi = generateMQApi;
+    TsGenerator.prototype.generateMQController = generateMQController;
+    TsGenerator.prototype.generateWsApi = generateWsApi;
+    TsGenerator.prototype.generateWsController = generateWsController;
   }
 }

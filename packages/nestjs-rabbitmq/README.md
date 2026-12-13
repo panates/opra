@@ -44,8 +44,7 @@ import { OpraRabbitmqModule } from '@opra/nestjs-rabbitmq';
   imports: [
     OpraRabbitmqModule.forRoot({
       name: 'MyMQAPI',
-      url: 'amqp://localhost',
-      queues: [{ name: 'orders', prefetch: 10 }],
+      connection: 'amqp://guest:guest@localhost:5672',
       controllers: [OrdersController],
       providers: [OrdersService],
     }),
@@ -59,12 +58,18 @@ export class AppModule {}
 ```typescript
 OpraRabbitmqModule.forRootAsync({
   useFactory: (config: ConfigService) => ({
-    url: config.get('RABBITMQ_URL'),
+    connection: config.get('RABBITMQ_URL'),
     controllers: [OrdersController],
   }),
   inject: [ConfigService],
 });
 ```
+
+### Publishing the schema
+
+With `publishSchema: true`, the module adds its API to the application's `ApiCatalog`, and
+`OpraHttpModule` publishes it at `GET $schema/{name}` (listed at `GET $apis`). It is off by
+default, because the schema names the channels of the API.
 
 ## Node Compatibility
 

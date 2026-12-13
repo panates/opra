@@ -820,37 +820,39 @@ export class MongoEntityService<
     command: MongoEntityService.CommandInfo,
     commandFn: () => any,
   ): Promise<any> {
+    // An error of the command itself was reported to onError by
+    // super._executeCommand; only the after hooks are covered here
+    const result = await super._executeCommand(command, async () => {
+      /* Call before[X] hooks */
+      if (command.crud === 'create')
+        await this._beforeCreate(
+          command as MongoEntityService.CreateCommand<T>,
+        );
+      else if (command.crud === 'delete' && command.byId) {
+        await this._beforeDelete(
+          command as MongoEntityService.DeleteCommand<T>,
+        );
+      } else if (command.crud === 'delete' && !command.byId) {
+        await this._beforeDeleteMany(
+          command as MongoEntityService.DeleteCommand<T>,
+        );
+      } else if (command.crud === 'replace') {
+        await this._beforeReplace(
+          command as MongoEntityService.ReplaceCommand<T>,
+        );
+      } else if (command.crud === 'update' && command.byId) {
+        await this._beforeUpdate(
+          command as MongoEntityService.UpdateOneCommand<T>,
+        );
+      } else if (command.crud === 'update' && !command.byId) {
+        await this._beforeUpdateMany(
+          command as MongoEntityService.UpdateManyCommand<T>,
+        );
+      }
+      /* Call command function */
+      return commandFn();
+    });
     try {
-      const result = await super._executeCommand(command, async () => {
-        /* Call before[X] hooks */
-        if (command.crud === 'create')
-          await this._beforeCreate(
-            command as MongoEntityService.CreateCommand<T>,
-          );
-        else if (command.crud === 'delete' && command.byId) {
-          await this._beforeDelete(
-            command as MongoEntityService.DeleteCommand<T>,
-          );
-        } else if (command.crud === 'delete' && !command.byId) {
-          await this._beforeDeleteMany(
-            command as MongoEntityService.DeleteCommand<T>,
-          );
-        } else if (command.crud === 'replace') {
-          await this._beforeReplace(
-            command as MongoEntityService.ReplaceCommand<T>,
-          );
-        } else if (command.crud === 'update' && command.byId) {
-          await this._beforeUpdate(
-            command as MongoEntityService.UpdateOneCommand<T>,
-          );
-        } else if (command.crud === 'update' && !command.byId) {
-          await this._beforeUpdateMany(
-            command as MongoEntityService.UpdateManyCommand<T>,
-          );
-        }
-        /* Call command function */
-        return commandFn();
-      });
       /* Call after[X] hooks */
       if (command.crud === 'create')
         await this._afterCreate(

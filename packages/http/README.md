@@ -52,6 +52,35 @@ await adapter.initialize();
 app.listen(3000);
 ```
 
+## Publishing the schemas of other APIs
+
+An adapter publishes its document at `GET $schema`. A server often runs other APIs too (Kafka,
+RabbitMQ, Socket.IO) that have no HTTP endpoint of their own. Put their documents in an
+`ApiCatalog` of `@opra/core` and give it to the adapter:
+
+```typescript
+import { ApiCatalog } from '@opra/core';
+
+const catalog = new ApiCatalog();
+catalog.register(kafkaAdapter.document, { scope: kafkaAdapter.scope });
+new ExpressAdapter(app, apiDocument, { catalog });
+```
+
+`ExpressAdapter` adds its own API to the catalog (and takes it out on `close()`) and serves:
+
+- `GET $apis`: the list of the APIs, each with its name, transport, platform, title, version and
+  description, and the URL of its schema.
+- `GET $schema/{name}`: the schema of an API, in the scope it was registered with. `?id=` and
+  `?lang=` work as on `$schema`. An unknown name answers 404, an unknown `id` 400.
+
+`GET $schema` still serves the adapter's own document. With `schema: false` none of them is
+served. The constructor throws a `TypeError` when the catalog holds another API of the same name.
+
+A server without an `ExpressAdapter` (one that listens on HTTP only for health checks) can serve
+the same routes with `createApiCatalogHandler(catalog)`, as Express middleware or as a
+`node:http` request listener. There `GET $schema` serves the only API of a catalog that holds
+one; with more, it answers 404 and names them.
+
 ## Node Compatibility
 
 - node >= 20.x

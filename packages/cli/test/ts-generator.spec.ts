@@ -150,6 +150,25 @@ describe('cli:TsGenerator', () => {
     });
   });
 
+  describe('referenced documents', () => {
+    it('Should write a built-in type only into the built-in types file', async () => {
+      // `Record` uses `datetime` twice. The first one used to make the models document's
+      // generator take over the built-in document, so the second went to its own file.
+      const { TestHttpApiDocument } =
+        await import('../../common/test/_support/test-http-api/index.js');
+      const doc = await TestHttpApiDocument.create();
+      const files = await new TsGenerator({ outDir: '/unused' }).generateFiles(
+        doc,
+      );
+      const declaring = files.filter(f =>
+        /export type datetime\b/.test(f.content),
+      );
+      expect(declaring.map(f => f.filename)).toStrictEqual([
+        '/references/OpraBuiltInTypes/simple-types.ts',
+      ]);
+    });
+  });
+
   describe('generate()', () => {
     let outDir: string;
 

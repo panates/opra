@@ -19,7 +19,11 @@ Type-safe HTTP client for the OPRA framework
 
 ---
 
-Type-safe HTTP client for the [OPRA](https://oprajs.com) framework. Built from your API document — no manual client code required.
+Type-safe HTTP client for the [OPRA](https://oprajs.com) framework, and the shared base of the OPRA
+clients. Built from your API document — no manual client code required.
+
+For other transports use [`@opra/socketio-client`](../socketio-client),
+[`@opra/kafka-client`](../kafka-client) or [`@opra/rabbitmq-client`](../rabbitmq-client).
 
 ## Features
 
@@ -27,6 +31,7 @@ Type-safe HTTP client for the [OPRA](https://oprajs.com) framework. Built from y
 - **`HttpClientBase`** — Extensible base class for custom client implementations
 - **`FetchBackend`** — Configurable fetch backend with default headers and options
 - **Interceptors** — Request/response middleware pipeline
+- **`ClientError`, `kClient`, `runInterceptorChain`** — The base the transport clients share
 - **Type-safe requests** — All calls are typed from the server API document
 
 ## Installation
@@ -61,9 +66,20 @@ const client = new OpraHttpClient(baseUrl, {
 });
 ```
 
+### Reading a schema
+
+`fetchDocument()` reads the document of the service from `$schema`. A service that publishes an
+API catalog lists its APIs at `$apis` (`fetchApiList()`), and `fetchDocument({ api: 'Events' })`
+reads the schema of one of them from `$schema/Events`.
+
+```typescript
+const apis = await client.fetchApiList(); // [{ name, transport, platform, title, version, ... }]
+const document = await client.fetchDocument({ api: apis[0].name });
+```
+
 ## Node Compatibility
 
-- node >= 20.x
+- node >= 22.x
 
 ## License
 

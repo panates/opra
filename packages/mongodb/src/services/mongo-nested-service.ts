@@ -752,11 +752,13 @@ export class MongoNestedService<
       ]);
       const filter = MongoAdapter.prepareFilter([
         await this._getNestedFilter(command),
-        documentFilter,
         command.options?.filter,
       ]);
       command.options = { ...command.options, filter };
-      return !!(await this._findById(command));
+      return !!(await this._findById({
+        ...command,
+        options: { ...command.options, documentFilter },
+      }));
     });
   }
 
@@ -1112,6 +1114,7 @@ export class MongoNestedService<
     ]);
     const limit = options?.limit || this.defaultLimit;
     const dataStages: mongodb.Document[] = [];
+    const countStages: mongodb.Document[] = [];
     const stages: mongodb.Document[] = [
       { $match: matchFilter },
       { $unwind: { path: '$' + this.fieldName } },
@@ -1119,7 +1122,7 @@ export class MongoNestedService<
       {
         $facet: {
           data: dataStages,
-          count: [{ $count: 'totalMatches' }],
+          count: countStages,
         },
       },
     ];
@@ -1132,8 +1135,10 @@ export class MongoNestedService<
         options?.filter,
         options?.nestedFilter,
       ]);
+      countStages.push({ $match: optionsFilter });
       dataStages.push({ $match: optionsFilter });
     }
+    countStages.push({ $count: 'totalMatches' });
     /* Sort */
     if (options?.sort) {
       const sort = MongoAdapter.prepareSort(options.sort);
@@ -1171,8 +1176,8 @@ export class MongoNestedService<
       const facetResult = await cursor.toArray();
       const outputCodec = this._getOutputCodec('find');
       return {
-        count: facetResult[0].count[0].totalMatches || 0,
-        items: facetResult[0].data.map((r: any) => outputCodec(r)),
+        count: facetResult[0]?.count[0]?.totalMatches || 0,
+        items: (facetResult[0]?.data || []).map((r: any) => outputCodec(r)),
       };
     } finally {
       if (!cursor.closed) await cursor.close();
@@ -1283,7 +1288,7 @@ export class MongoNestedService<
           nestedId,
           options: { ...options, sort: undefined },
         };
-        const out = this._findById(findCommand);
+        const out = await this._findById(findCommand);
         if (out) return out;
       }
       throw new ResourceNotAvailableError(
@@ -1459,33 +1464,35 @@ export class MongoNestedService<
     command: MongoEntityService.CommandInfo,
     commandFn: () => any,
   ): Promise<any> {
+    // An error of the command itself was reported to onError by
+    // super._executeCommand; only the after hooks are covered here
+    const result = await super._executeCommand(command, async () => {
+      /* Call before[X] hooks */
+      if (command.crud === 'create')
+        await this._beforeCreate(
+          command as MongoNestedService.CreateCommand<T>,
+        );
+      else if (command.crud === 'update' && command.byId) {
+        await this._beforeUpdate(
+          command as MongoNestedService.UpdateOneCommand<T>,
+        );
+      } else if (command.crud === 'update' && !command.byId) {
+        await this._beforeUpdateMany(
+          command as MongoNestedService.UpdateManyCommand<T>,
+        );
+      } else if (command.crud === 'delete' && command.byId) {
+        await this._beforeDelete(
+          command as MongoNestedService.DeleteCommand<T>,
+        );
+      } else if (command.crud === 'delete' && !command.byId) {
+        await this._beforeDeleteMany(
+          command as MongoNestedService.DeleteCommand<T>,
+        );
+      }
+      /* Call command function */
+      return commandFn();
+    });
     try {
-      const result = await super._executeCommand(command, async () => {
-        /* Call before[X] hooks */
-        if (command.crud === 'create')
-          await this._beforeCreate(
-            command as MongoNestedService.CreateCommand<T>,
-          );
-        else if (command.crud === 'update' && command.byId) {
-          await this._beforeUpdate(
-            command as MongoNestedService.UpdateOneCommand<T>,
-          );
-        } else if (command.crud === 'update' && !command.byId) {
-          await this._beforeUpdateMany(
-            command as MongoNestedService.UpdateManyCommand<T>,
-          );
-        } else if (command.crud === 'delete' && command.byId) {
-          await this._beforeDelete(
-            command as MongoNestedService.DeleteCommand<T>,
-          );
-        } else if (command.crud === 'delete' && !command.byId) {
-          await this._beforeDeleteMany(
-            command as MongoNestedService.DeleteCommand<T>,
-          );
-        }
-        /* Call command function */
-        return commandFn();
-      });
       /* Call after[X] hooks */
       if (command.crud === 'create')
         await this._afterCreate(

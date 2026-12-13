@@ -62,6 +62,39 @@ describe('client:OpraClient', () => {
     expect(body).toEqual({ user: 'john', token: '123456' });
   });
 
+  it('Should leave out undefined params and serialize the others for the server', async () => {
+    await client
+      .request('auth/login', {
+        params: {
+          user: 'john',
+          limit: undefined,
+          skip: null,
+          projection: ['a', 'b'],
+          since: new Date('2024-01-02T03:04:05.000Z'),
+          filter: { a: 1 },
+        } as any,
+      })
+      .getBody();
+    const url = new URL(app.lastRequest.url, 'http://x');
+    expect(url.searchParams.has('limit')).toStrictEqual(false);
+    expect(url.searchParams.has('skip')).toStrictEqual(false);
+    expect(url.searchParams.get('projection')).toStrictEqual('a,b');
+    expect(url.searchParams.get('since')).toStrictEqual(
+      '2024-01-02T03:04:05.000Z',
+    );
+    expect(url.searchParams.get('filter')).toStrictEqual('{"a":1}');
+  });
+
+  it('Should serialize a param the same way when given by name', async () => {
+    await client
+      .request('auth/login')
+      .param('projection', ['a', 'b'])
+      .param('user', 'john')
+      .getBody();
+    const url = new URL(app.lastRequest.url, 'http://x');
+    expect(url.searchParams.get('projection')).toStrictEqual('a,b');
+  });
+
   it('Should return Response object if observe=response or undefined', async () => {
     const resp = await client
       .request('auth/login', { params: { user: 'john' } })

@@ -19,6 +19,12 @@ import { Observable } from 'rxjs';
 import { isReadableStreamLike } from 'rxjs/internal/util/isReadableStreamLike';
 import type { StrictOmit } from 'ts-gems';
 
+function toFetchHeaders(source: HttpHeaders): Headers {
+  const headers = new Headers();
+  source.keys().forEach(k => headers.set(k, source.get(k) || ''));
+  return headers;
+}
+
 /**
  * Angular specific implementation of {@link HttpBackend} using Angular's HttpClient.
  *
@@ -93,7 +99,7 @@ export class AngularBackend extends HttpBackend {
             // Emit 'ResponseHeader' event
             const headersResponse = _this.createResponse({
               url: request.url,
-              headers: requestInit.headers,
+              headers: toFetchHeaders(event.headers),
               status: event.status,
               statusText: event.statusText,
               hasBody:
@@ -129,13 +135,9 @@ export class AngularBackend extends HttpBackend {
           }
 
           if (event.type === Angular.HttpEventType.Response) {
-            const headers = new Headers();
-            event.headers
-              .keys()
-              .forEach(k => headers.set(k, event.headers.get(k) || ''));
             const response = _this.createResponse({
               url: request.url,
-              headers,
+              headers: toFetchHeaders(event.headers),
               status: event.status,
               statusText: event.statusText,
               hasBody: !!event.body,

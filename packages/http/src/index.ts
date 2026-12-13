@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 
+export * from './api-catalog-handler.js';
 export * from './express-adapter.js';
 export * from './http-adapter.js';
 export * from './http-bundle.js';

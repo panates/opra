@@ -75,6 +75,13 @@ export namespace OpraRabbitmqModule {
     scope?: string;
     /** Logger to be used */
     logger?: Logger;
+    /**
+     * Whether to add the schema of this API to the application's `ApiCatalog`, which
+     * `OpraHttpModule` publishes at `GET $apis` and `GET $schema/{name}`. Off by default: the
+     * schema names the channels of the API.
+     * @defaultValue false
+     */
+    publishSchema?: boolean;
   }
 }
 

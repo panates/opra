@@ -12,7 +12,12 @@ import {
 } from '@nestjs/common';
 import { HttpAdapterHost, ModuleRef } from '@nestjs/core';
 import { ApiDocumentFactory } from '@opra/common';
-import { WSControllerFactory } from '@opra/nestjs';
+import { ApiCatalog } from '@opra/core';
+import {
+  addToApiCatalog,
+  OpraApiCatalogModule,
+  WSControllerFactory,
+} from '@opra/nestjs';
 import { SocketioAdapter, type SocketioContext } from '@opra/socketio';
 import { OPRA_SOCKETIO_MODULE_OPTIONS } from './constants.js';
 import type { OpraSocketioModule } from './opra-socketio.module.js';
@@ -87,11 +92,17 @@ export class OpraSocketioCoreModule
     const token = moduleOptions.token || SocketioAdapter;
     const adapterProvider = {
       provide: token,
-      inject: [WSControllerFactory, ModuleRef, OPRA_SOCKETIO_MODULE_OPTIONS],
+      inject: [
+        WSControllerFactory,
+        ModuleRef,
+        OPRA_SOCKETIO_MODULE_OPTIONS,
+        ApiCatalog,
+      ],
       useFactory: async (
         controllerFactory: WSControllerFactory,
         moduleRef: ModuleRef,
         config: OpraSocketioModule.ApiConfig,
+        catalog: ApiCatalog,
       ) => {
         const controllers = controllerFactory
           .exploreControllers()
@@ -124,7 +135,12 @@ export class OpraSocketioCoreModule
               return x;
             })
           : undefined;
-        return new SocketioAdapter(document, { ...config, interceptors });
+        const adapter = new SocketioAdapter(document, {
+          ...config,
+          interceptors,
+        });
+        if (config.publishSchema) addToApiCatalog(catalog, adapter);
+        return adapter;
       },
     };
     return {
@@ -140,7 +156,7 @@ export class OpraSocketioCoreModule
           useExisting: token,
         },
       ],
-      imports: [...(moduleOptions?.imports || [])],
+      imports: [OpraApiCatalogModule, ...(moduleOptions?.imports || [])],
       exports: [...(moduleOptions?.exports || []), adapterProvider],
     };
   }

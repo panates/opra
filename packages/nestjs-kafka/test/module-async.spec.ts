@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { APP_GUARD, ModuleRef } from '@nestjs/core';
 import { APP_INTERCEPTOR } from '@nestjs/core/constants.js';
 import { Test } from '@nestjs/testing';
+import { ApiCatalog } from '@opra/core';
 import { KafkaAdapter } from '@opra/kafka';
 import { Producer, stringSerializers } from '@platformatic/kafka';
 import { expect } from 'expect';
@@ -55,6 +56,7 @@ describeOrSkip('nestjs-kafka:OpraKafkaModule - async', () => {
               retries: 0,
             },
             name: 'test',
+            publishSchema: true,
             types: [Cat, Dog],
           }),
         }),
@@ -95,6 +97,13 @@ describeOrSkip('nestjs-kafka:OpraKafkaModule - async', () => {
   after(async () => {
     producer.close(true);
     await nestApplication?.close().catch(() => undefined);
+  });
+
+  it('Should add its API to the catalog when publishSchema is on', async () => {
+    const catalog = nestApplication.get(ApiCatalog);
+    expect(catalog.list()).toMatchObject([
+      { name: 'test', transport: 'mq', platform: 'kafka' },
+    ]);
   });
 
   it('Should register adapter', async () => {

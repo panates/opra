@@ -119,6 +119,29 @@ describeOrSkip('mongodb:MongoNestedService', () => {
     });
   });
 
+  describe('mongodb:exists()', () => {
+    it('Should apply the documentFilter to the document, not to the item', async () => {
+      const ctx = createContext(app.adapter);
+      expect(
+        await service.for(ctx, { documentFilter: '_id=2' }).exists(2, 1),
+      ).toStrictEqual(true);
+      expect(
+        await service.for(ctx, { documentFilter: '_id=2' }).exists(1, 1),
+      ).toStrictEqual(false);
+    });
+  });
+
+  describe('mongodb:onError', () => {
+    it('Should call onError once for an error of the command', async () => {
+      const ctx = createContext(app.adapter);
+      const onError = sinon.spy();
+      const svc = service.for(ctx, { onError });
+      sinon.stub(svc as any, '_findById').rejects(new Error('db error'));
+      await expect(() => svc.findById(1, 1)).rejects.toThrow('db error');
+      expect(onError.callCount).toStrictEqual(1);
+    });
+  });
+
   describe('mongodb:count()', () => {
     it('Should count number of elements in array field', async () => {
       const ctx = createContext(app.adapter);
@@ -464,8 +487,14 @@ describeOrSkip('mongodb:MongoNestedService', () => {
         filter: { rank: { $gt: 5 } },
       });
       expect(result).toBeDefined();
-      expect(result.items.length).toBeGreaterThan(0);
-      expect(result.count).toBeGreaterThan(5);
+      expect(result.items.length).toStrictEqual(5);
+      expect(result.count).toStrictEqual(5);
+    });
+
+    it('Should return count 0 and no items if the document does not exist', async () => {
+      const ctx = createContext(app.adapter);
+      const result = await service.for(ctx).findManyWithCount(9999);
+      expect(result).toStrictEqual({ count: 0, items: [] });
     });
 
     it('Should run in interceptor', async () => {
@@ -605,6 +634,15 @@ describeOrSkip('mongodb:MongoNestedService', () => {
   });
 
   describe('mongodb:update()', () => {
+    it('Should throw if the updated item can not be read back', async () => {
+      const ctx = createContext(app.adapter);
+      const svc = service.for(ctx);
+      sinon.stub(svc as any, '_findById').resolves(undefined);
+      await expect(() =>
+        svc.update(4, 1, { title: faker.lorem.text() }),
+      ).rejects.toThrow(ResourceNotAvailableError);
+    });
+
     it('Should update object in the array field', async () => {
       const ctx = createContext(app.adapter);
       const doc = { title: faker.lorem.text() };

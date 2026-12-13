@@ -12,7 +12,10 @@ import {
 } from '@nestjs/common';
 import { APP_FILTER, HttpAdapterHost, ModuleRef } from '@nestjs/core';
 import { ApiDocumentFactory } from '@opra/common';
+import { ApiCatalog } from '@opra/core';
 import { HttpAdapter, HttpContext } from '@opra/http';
+import { addToApiCatalog, OpraApiCatalogModule } from '@opra/nestjs';
+import { asMutable } from 'ts-gems';
 import { OPRA_HTTP_ADAPTER, OPRA_HTTP_API_CONFIG } from './constants.js';
 import { OpraExceptionFilter } from './opra-exception-filter.js';
 import type { OpraHttpModule } from './opra-http.module.js';
@@ -83,11 +86,12 @@ export class OpraHttpCoreModule implements OnModuleDestroy, NestModule {
 
     const adapterProvider = {
       provide: token,
-      inject: [ModuleRef, HttpAdapterHost, OPRA_HTTP_API_CONFIG],
+      inject: [ModuleRef, HttpAdapterHost, OPRA_HTTP_API_CONFIG, ApiCatalog],
       useFactory: async (
         moduleRef: ModuleRef,
         httpAdapterHost: HttpAdapterHost,
         apiConfig: OpraHttpModule.ApiConfig,
+        catalog: ApiCatalog,
       ) => {
         // `HttpAdapter.scope` is a required `string` (defaulted to "api"
         // in its own constructor) — only override that default when the
@@ -111,6 +115,12 @@ export class OpraHttpCoreModule implements OnModuleDestroy, NestModule {
               controllers: moduleOptions.controllers as any,
             },
           });
+        /* The application's catalog: every Opra module adds its API to it, and this adapter
+         * publishes it at $apis and $schema/{name} */
+        asMutable(opraNestAdapter).catalog = catalog;
+        /* Two modules may share an API name (v1 and v2 of one API): the first one is listed,
+         * and each still serves its own $schema */
+        if (opraNestAdapter.schema) addToApiCatalog(catalog, opraNestAdapter);
         if (moduleOptions.interceptors) {
           opraNestAdapter.interceptors = moduleOptions.interceptors.map(x => {
             if (isConstructor(x)) {
@@ -157,7 +167,7 @@ export class OpraHttpCoreModule implements OnModuleDestroy, NestModule {
           useClass: OpraExceptionFilter,
         },
       ],
-      imports: [...(moduleOptions?.imports || [])],
+      imports: [OpraApiCatalogModule, ...(moduleOptions?.imports || [])],
       exports: [...(moduleOptions?.exports || []), adapterProvider],
     };
   }

@@ -1,11 +1,13 @@
 import { Readable } from 'node:stream';
 import { ApiDocument, OpraSchema } from '@opra/common';
-import { ExpressAdapter } from '@opra/http';
+import { ApiCatalog } from '@opra/core';
+import { createApiCatalogHandler, ExpressAdapter } from '@opra/http';
 import cookieParser from 'cookie-parser';
 import { expect } from 'expect';
 import express, { type Express } from 'express';
 import MultipartStream from 'multipart-stream';
 import supertest from 'supertest';
+import { createEventsDocument } from '../../core/test/_support/events-document.js';
 import {
   createTestApi,
   CustomersController,
@@ -39,6 +41,8 @@ describe('http:ExpressAdapter', () => {
 
     expect(paths).toEqual([
       '/\\$schema | GET',
+      '/\\$apis | GET',
+      '/\\$schema/:name | GET',
       '/\\$bundle | POST',
       '/ping | GET',
       '/Auth/login | GET',
@@ -260,5 +264,161 @@ describe('http:ExpressAdapter ($schema/$openapi/apiUi options)', () => {
     } finally {
       await adapter.close();
     }
+  });
+});
+
+describe('http:ExpressAdapter ($apis and $schema/{name})', () => {
+  let document: ApiDocument;
+
+  before(async () => {
+    document = await createTestApi();
+  });
+
+  it('Should list its own API and the APIs of the catalog', async () => {
+    const catalog = new ApiCatalog();
+    catalog.register(await createEventsDocument(), { scope: 'internal' });
+    const app = express();
+    const adapter = new ExpressAdapter(app, document, {
+      basePath: 'api',
+      catalog,
+    });
+    try {
+      const resp = await supertest(app).get('/api/$apis');
+      expect(resp.status).toStrictEqual(200);
+      expect(resp.body.apis.map(x => [x.name, x.transport, x.schema])).toEqual([
+        ['Events', 'mq', '$schema/Events'],
+        [document.api!.name, 'http', '$schema/' + document.api!.name],
+      ]);
+      expect(resp.body.apis[0]).toMatchObject({
+        platform: 'kafka',
+        title: 'Event API',
+        version: '2.1',
+      });
+    } finally {
+      await adapter.close();
+    }
+  });
+
+  it('Should send the schema of an API in the scope it was registered with', async () => {
+    const catalog = new ApiCatalog();
+    const events = await createEventsDocument();
+    catalog.register(events, { scope: 'internal' });
+    const app = express();
+    const adapter = new ExpressAdapter(app, document, { catalog });
+    try {
+      const resp = await supertest(app).get('/$schema/Events');
+      expect(resp.status).toStrictEqual(200);
+      expect(resp.body.api).toMatchObject({ transport: 'mq', name: 'Events' });
+      expect(Object.keys(resp.body.types.Notice.fields)).toContain('secret');
+      // A referenced document comes from the same path
+      const id = resp.body.references.shared.id;
+      const shared = await supertest(app).get('/$schema/Events?id=' + id);
+      expect(shared.status).toStrictEqual(200);
+      expect(Object.keys(shared.body.types)).toStrictEqual(['Address']);
+      const badId = await supertest(app).get('/$schema/Events?id=nope');
+      expect(badId.status).toStrictEqual(400);
+      const unknown = await supertest(app).get('/$schema/Nothing');
+      expect(unknown.status).toStrictEqual(404);
+      expect(unknown.body.errors[0].message).toMatch(/No API named "Nothing"/);
+    } finally {
+      await adapter.close();
+    }
+  });
+
+  it('Should keep $schema as the document of the adapter', async () => {
+    const catalog = new ApiCatalog();
+    catalog.register(await createEventsDocument());
+    const app = express();
+    const adapter = new ExpressAdapter(app, document, { catalog });
+    try {
+      const resp = await supertest(app).get('/$schema');
+      expect(resp.text).toStrictEqual(
+        JSON.stringify(document.export({ scope: 'api' })),
+      );
+      const own = await supertest(app).get('/$schema/' + document.api!.name);
+      expect(own.text).toStrictEqual(resp.text);
+    } finally {
+      await adapter.close();
+    }
+  });
+
+  it('Should publish neither its API nor the catalog when schema:false', async () => {
+    const catalog = new ApiCatalog();
+    const app = express();
+    const adapter = new ExpressAdapter(app, document, {
+      catalog,
+      schema: false,
+    });
+    try {
+      expect(catalog.size).toStrictEqual(0);
+      expect((await supertest(app).get('/$apis')).status).toStrictEqual(404);
+      expect(
+        (await supertest(app).get('/$schema/' + document.api!.name)).status,
+      ).toStrictEqual(404);
+    } finally {
+      await adapter.close();
+    }
+  });
+
+  it('Should take its API out of the catalog when closed', async () => {
+    const catalog = new ApiCatalog();
+    const first = new ExpressAdapter(express(), document, { catalog });
+    await first.close();
+    expect(catalog.size).toStrictEqual(0);
+    // A new adapter of the same API can take its place
+    const second = new ExpressAdapter(express(), await createTestApi(), {
+      catalog,
+    });
+    try {
+      expect(catalog.size).toStrictEqual(1);
+    } finally {
+      await second.close();
+    }
+  });
+
+  it('Should refuse a catalog that publishes another API of the same name', async () => {
+    const catalog = new ApiCatalog();
+    catalog.register(await createTestApi());
+    expect(() => new ExpressAdapter(express(), document, { catalog })).toThrow(
+      /already published/,
+    );
+  });
+});
+
+describe('http:createApiCatalogHandler', () => {
+  it('Should publish the catalog on an app without an adapter', async () => {
+    const catalog = new ApiCatalog();
+    const events = await createEventsDocument();
+    catalog.register(events, { scope: 'internal' });
+    const app = express();
+    app.use('/health', createApiCatalogHandler(catalog));
+    app.get('/health', (_req, res) => {
+      res.send('ok');
+    });
+    const list = await supertest(app).get('/health/$apis');
+    expect(list.status).toStrictEqual(200);
+    expect(list.body.apis.map(x => x.schema)).toStrictEqual(['$schema/Events']);
+    const schema = await supertest(app).get('/health/$schema/Events');
+    expect(schema.text).toStrictEqual(catalog.exportSchema('Events'));
+    // The only API is also $schema
+    const only = await supertest(app).get('/health/$schema');
+    expect(only.text).toStrictEqual(schema.text);
+    // Other requests go on
+    expect((await supertest(app).get('/health')).text).toStrictEqual('ok');
+    expect(
+      (await supertest(app).get('/health/$schema/Nothing')).status,
+    ).toStrictEqual(404);
+  });
+
+  it('Should ask for a name when the catalog has several APIs', async () => {
+    const catalog = new ApiCatalog();
+    catalog.register(await createEventsDocument('Events'));
+    catalog.register(await createEventsDocument('Audit'));
+    const handler = createApiCatalogHandler(catalog);
+    const resp = await supertest((req, res) => handler(req, res)).get(
+      '/$schema',
+    );
+    expect(resp.status).toStrictEqual(404);
+    expect(resp.body.errors[0].message).toMatch(/Events, Audit/);
   });
 });

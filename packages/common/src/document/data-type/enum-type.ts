@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { omitUndefined } from '@jsopen/objects';
 import { asMutable, type Combine, type Type } from 'ts-gems';
-import { type Validator, vg } from 'valgen';
+import { type Validator, validator, vg } from 'valgen';
 import { cloneObject } from '../../helpers/index.js';
 import { OpraSchema } from '../../schema/index.js';
 import type { ApiDocument } from '../api-document.js';
@@ -24,7 +24,7 @@ export namespace EnumType {
   /**
    * An enum given as an array of accepted values.
    */
-  export type EnumArray = readonly string[];
+  export type EnumArray = readonly (string | number)[];
 
   /**
    * Metadata of an enum type, as stored by the `EnumType()` factory.
@@ -243,7 +243,39 @@ class EnumTypeClass extends DataType {
    * `attributes`.
    */
   generateCodec(): Validator {
-    return vg.isEnum(Object.keys(this.attributes) as any);
+    const numericKeys = new Set(
+      Object.entries(this.attributes)
+        .filter(([, info]) => info.type === 'number')
+        .map(([key]) => key),
+    );
+    if (!numericKeys.size)
+      return vg.isEnum(Object.keys(this.attributes) as any);
+    /* valgen matches values strictly, so a number value is checked as the number */
+    const isEnum = vg.isEnum(this.getValues() as any);
+    // A number arrives as a string in a query or a header: it is turned into the number
+    const toNumber = validator('enumValue', (input: any) =>
+      typeof input === 'string' && numericKeys.has(input)
+        ? Number(input)
+        : input,
+    );
+    return vg.pipe([toNumber, isEnum]);
+  }
+
+  /**
+   * Returns the value of an entry of `attributes`: a number for a value marked `type: 'number'`,
+   * otherwise the key.
+   *
+   * @param key - The key of the entry.
+   */
+  getValue(key: string): string | number {
+    return this.attributes[key]?.type === 'number' ? Number(key) : key;
+  }
+
+  /**
+   * Returns the accepted values, numbers as numbers.
+   */
+  getValues(): (string | number)[] {
+    return Object.keys(this.attributes).map(key => this.getValue(key));
   }
 
   /**
@@ -306,10 +338,13 @@ function EnumTypeFactory(enumSource: object, ...args: any[]) {
       out = [...base, ...enumSource];
     }
     attributes = {};
+    // Unlike an enum object, an array has no reverse mappings to skip: every item is a value
     enumSource.forEach(k => {
-      if (!isNaN(Number(k))) return;
       const description = options?.meanings?.[k];
-      attributes[k] = omitUndefined({ description });
+      attributes[k] = omitUndefined({
+        description,
+        type: typeof k === 'number' ? ('number' as const) : undefined,
+      });
     });
   } else {
     if (base) {
@@ -322,13 +357,19 @@ function EnumTypeFactory(enumSource: object, ...args: any[]) {
     Object.keys(enumSource).forEach(k => {
       if (!isNaN(Number(k))) return;
       const description = options?.meanings?.[k];
-      attributes[enumSource[k]] = omitUndefined({ alias: k, description });
+      const value = enumSource[k];
+      attributes[value] = omitUndefined({
+        alias: k,
+        description,
+        type: typeof value === 'number' ? ('number' as const) : undefined,
+      });
     });
   }
   const metadata: EnumType.Metadata = {
     kind: OpraSchema.EnumType.Kind,
     attributes,
-    base: options?.base,
+    // The base given as the second argument is the base too, not only merged into the object
+    base: options?.base ?? base,
     name: options?.name,
     description: options?.description,
   };

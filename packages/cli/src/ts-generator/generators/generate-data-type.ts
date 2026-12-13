@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { updateErrorMessage } from '@jsopen/objects';
 import {
+  ApiField,
   ArrayType,
   ComplexType,
   DataType,
@@ -14,7 +15,7 @@ import {
 import { CodeBlock } from '../../code-block.js';
 import { TsFile } from '../ts-file.js';
 import type { TsGenerator } from '../ts-generator.js';
-import { wrapJSDocString } from '../utils/string-utils.js';
+import { codeSpan, escapeTsDocText, joinUrl, TsDoc } from '../utils/tsdoc.js';
 
 const internalTypeNames = [
   'any',
@@ -74,8 +75,13 @@ export async function generateDataType(
           currentFile.addImport('@opra/common', [typeName], true);
         return { kind: 'internal', typeName: dataType.name };
       }
-      if (internalTypeNames.includes(typeName))
-        return { kind: 'internal', typeName: dataType.name };
+      if (internalTypeNames.includes(typeName)) {
+        // A bigint is sent as a string in JSON
+        return {
+          kind: 'internal',
+          typeName: typeName === 'bigint' ? 'string' : typeName,
+        };
+      }
       let file = this._filesMap.get(dataType);
       if (file) {
         if (currentFile) currentFile.addImport(file.filename, [typeName], true);
@@ -113,12 +119,24 @@ export async function generateDataType(
       indexTs.addExport(typesIndexTs.filename, undefined, this._typesNamespace);
 
       const codeBlock = (file.code['type_' + typeName] = new CodeBlock());
-      codeBlock.header_start = `/**\n`;
-      codeBlock.header = ` * ${wrapJSDocString(dataType.description || '')}\n`;
-      codeBlock.header += ` * @url ${path.posix.join(doc.url || this.serviceUrl || '', '$schema', '#types/' + typeName)}\n`;
-      codeBlock.header_end = `*/\n`;
+      // Placeholder, so the comment is written before the type
+      codeBlock.doc = '';
       codeBlock.type_start = `export `;
       await this._generateTypeCode(file, dataType, codeBlock, 'root');
+      const tsDoc = new TsDoc().text(dataType.description);
+      if (dataType instanceof SimpleType)
+        addConstraints(tsDoc, dataType.properties);
+      addExamples(tsDoc, dataType.examples);
+      tsDoc.tag(
+        '@see',
+        codeSpan(
+          joinUrl(
+            doc.url || this.serviceUrl,
+            (doc.url ? '$schema' : this.schemaPath) + '/#types/' + typeName,
+          ),
+        ),
+      );
+      codeBlock.doc = tsDoc.toString();
       codeBlock.type_end = '\n\n';
       typesIndexTs.addExport(file.filename);
 
@@ -264,9 +282,11 @@ export async function _generateComplexTypeCode(
 ): Promise<void> {
   let out = intent === 'root' ? `interface ${dataType.name} ` : '';
 
-  const ownFields = [...dataType.fields('*')].filter(
-    f => f.origin === dataType,
-  );
+  const scope = this.options.scope;
+  // In a scope, a field's `Override()` for it replaces the field's own settings
+  const ownFields = [...dataType.fields(scope || '*')]
+    .filter(f => f.origin === dataType)
+    .map(f => f.forScope(scope));
 
   if (dataType.base) {
     const base = await this.generateDataType(
@@ -298,42 +318,20 @@ export async function _generateComplexTypeCode(
     const fieldCode = new CodeBlock();
     if (i++) out += '\n';
 
-    // Print JSDoc
-    fieldCode.header_start = '/**\n';
-    fieldCode.header = '';
-    if (field.description)
-      fieldCode.header += ` * ${wrapJSDocString(field.description)}\n`;
-    fieldCode.header_attr = '';
-    if (field.default)
-      fieldCode.header_attr += ` * @default ` + field.default + '\n';
-    // if (field.format)
-    //   jsDoc += ` * @format ` + field.format + '\n';
-    if (field.exclusive) fieldCode.header_attr += ` * @exclusive\n`;
-    if (field.readonly) fieldCode.header_attr += ` * @readonly\n`;
-    if (field.writeonly) fieldCode.header_attr += ` * @writeonly\n`;
-    if (field.deprecated) {
-      fieldCode.header_attr +=
-        ` * @deprecated ` +
-        (typeof field.deprecated === 'string' ? field.deprecated : '') +
-        '\n';
-    }
-    fieldCode.header_end = ' */\n';
-
-    if (field.type instanceof SimpleType && field.type.properties) {
-      for (const [k, v] of Object.entries(field.type.properties)) {
-        if (v != null) fieldCode.header += ` * @attribute ${k} ${v}\n`;
-      }
-    }
+    fieldCode.doc = generateFieldDoc(field);
 
     // Print field name
     fieldCode.def = '';
     if (field.readonly) fieldCode.def += 'readonly ';
-    fieldCode.def += `${field.name}${field.required ? '' : '?'}: `;
+    fieldCode.def += `${propertyName(field.name)}${field.required ? '' : '?'}: `;
 
     let typ: string;
-    if (field.fixed) {
+    if (field.fixed != null) {
       const t = typeof field.fixed;
-      typ = `${t === 'number' || t === 'boolean' || t === 'bigint' ? field.fixed : "'" + field.fixed + "'"}\n`;
+      typ =
+        t === 'number' || t === 'boolean'
+          ? String(field.fixed)
+          : quoteString(String(field.fixed));
     } else {
       const x = await this.generateDataType(field.type, 'typeDef', currentFile);
       typ = x.kind === 'embedded' ? x.code : x.typeName;
@@ -345,7 +343,22 @@ export async function _generateComplexTypeCode(
     } else fieldCode.def += typ + ';\n';
     out += fieldCode.toString();
   }
-  if (dataType.additionalFields) out += '[key: string]: any;\n';
+  /* `true` and a DataType accept extra fields; `['error', ...]` rejects them. An index signature
+   * must allow the type of every declared field, so a DataType is noted in the comment only. */
+  if (dataType.additionalFields === true) out += '[key: string]: any;\n';
+  else if (dataType.additionalFields instanceof DataType) {
+    const x = await this.generateDataType(
+      dataType.additionalFields,
+      'typeDef',
+      currentFile,
+    );
+    out +=
+      new TsDoc()
+        .raw(
+          `Additional fields have the type ${codeSpan(x.kind === 'embedded' ? x.code : x.typeName)}.`,
+        )
+        .toString() + '[key: string]: any;\n';
+  }
   codeBlock.typeDef = out + '\b}';
 }
 
@@ -366,19 +379,12 @@ export async function _generateEnumTypeCode(
 ): Promise<void> {
   if (intent === 'root') {
     let out = `enum ${dataType.name} {\n\t`;
-    for (const [value, info] of Object.entries(dataType.attributes)) {
-      // Print JSDoc
-      let jsDoc = '';
-      if (dataType.attributes[value].description)
-        jsDoc += ` * ${dataType.attributes[value].description}\n`;
-
-      if (jsDoc) out += `/**\n${jsDoc} */\n`;
-
+    for (const [key, info] of Object.entries(dataType.attributes)) {
+      const value = enumValue(dataType, key);
+      out += new TsDoc().text(info.description).toString();
       out +=
-        `${info.alias || value} = ` +
-        (typeof value === 'number'
-          ? value
-          : "'" + String(value).replace("'", "\\'") + "'");
+        `${enumMemberName(info.alias || key)} = ` +
+        (typeof value === 'number' ? value : quoteString(value));
       out += ',\n\n';
     }
     codeBlock.typeDef = out + '\b}';
@@ -388,7 +394,10 @@ export async function _generateEnumTypeCode(
   codeBlock.typeDef =
     '(' +
     Object.keys(dataType.attributes)
-      .map(t => `'${t}'`)
+      .map(key => {
+        const value = enumValue(dataType, key);
+        return typeof value === 'number' ? String(value) : quoteString(value);
+      })
       .join(' | ') +
     ')';
 }
@@ -436,12 +445,12 @@ export async function _generateMappedTypeCode(
   if (partial === true) out += 'Partial<';
   else if (partial) {
     out += 'PartialSome<';
-    currentFile.addExport('ts-gems', ['PartialSome']);
+    currentFile.addImport('ts-gems', ['PartialSome'], true);
   }
-  if (required === true) out += 'Partial<';
+  if (required === true) out += 'Required<';
   else if (required) {
     out += 'RequiredSome<';
-    currentFile.addExport('ts-gems', ['RequiredSome']);
+    currentFile.addImport('ts-gems', ['RequiredSome'], true);
   }
   if (pick) out += 'Pick<';
   else if (omit) out += 'Omit<';
@@ -454,6 +463,18 @@ export async function _generateMappedTypeCode(
         .map(x => `'${x}'`)
         .join(' | ') +
       '>';
+  }
+  // `required` is inside `partial`, so it closes first
+  if (required) {
+    if (Array.isArray(required)) {
+      out +=
+        ', ' +
+        required
+          .filter(x => !!x)
+          .map(x => `'${x}'`)
+          .join(' | ');
+    }
+    out += '>';
   }
   if (partial) {
     if (Array.isArray(partial)) {
@@ -517,14 +538,11 @@ export async function _generateSimpleTypeCode(
   codeBlock: CodeBlock,
   intent?: Intent,
 ): Promise<void> {
-  if (intent !== 'typeDef' && dataType.properties) {
-    for (const [k, v] of Object.entries(dataType.properties)) {
-      if (v != null) codeBlock.header += ` * @attribute ${k} ${v}\n`;
-    }
-  }
-
   let out = intent === 'root' ? `type ${dataType.name} = ` : '';
-  const nameMapping = dataType.nameMappings.js || 'any';
+  // The client sends and receives JSON, so the JSON mapping comes first: a `filter` is a string
+  // there, though the server decodes it to an object
+  const nameMapping =
+    dataType.nameMappings.json || dataType.nameMappings.js || 'any';
   out += nameMapping === 'Date' ? 'string' : nameMapping;
   codeBlock.typeDef = intent === 'root' ? out + ';' : out;
 }
@@ -561,4 +579,119 @@ export async function _generateUnionTypeCode(
   if (intent === 'root')
     codeBlock.typeDef = `type ${dataType.name} = ${outArray.join(' | ')}`;
   else codeBlock.typeDef = outArray.join(' | ');
+}
+
+/**
+ * Builds the comment of a field.
+ *
+ * @param field - The field.
+ */
+function generateFieldDoc(field: ApiField): string {
+  const tsDoc = new TsDoc().text(field.description);
+  if (field.type instanceof SimpleType)
+    addConstraints(tsDoc, field.type.properties);
+  if (field.exclusive) {
+    tsDoc.raw(
+      'Exclusive: returned only when the projection asks for it by name.',
+    );
+  }
+  if (field.writeonly) {
+    tsDoc.raw('Write-only: accepted in requests, never returned.');
+  }
+  addExamples(tsDoc, field.examples);
+  if (field.default !== undefined)
+    tsDoc.tag('@defaultValue', codeSpan(field.default));
+  if (field.deprecated) {
+    tsDoc.tag(
+      '@deprecated',
+      typeof field.deprecated === 'string'
+        ? escapeTsDocText(field.deprecated)
+        : 'This field may be removed in a later version.',
+    );
+  }
+  if (field.readonly) tsDoc.tag('@readonly');
+  return tsDoc.toString();
+}
+
+/**
+ * Adds the constraints of a simple type (its `properties`, such as `pattern` or `maxLength`)
+ * as a list.
+ *
+ * @param tsDoc - The comment to add to.
+ * @param properties - The properties of the simple type.
+ */
+function addConstraints(tsDoc: TsDoc, properties?: Record<string, any>) {
+  if (!properties) return;
+  const lines = Object.entries(properties)
+    .filter(([, v]) => v != null)
+    .map(([k, v]) => `- ${k}: ${codeSpan(v)}`);
+  if (lines.length) tsDoc.raw('Constraints:', ...lines);
+}
+
+/**
+ * Adds `@example` blocks.
+ *
+ * @param tsDoc - The comment to add to.
+ * @param examples - An array of values or of `{ description, value }` objects, or an object
+ *   that maps names to either.
+ */
+function addExamples(tsDoc: TsDoc, examples?: any) {
+  if (!examples) return;
+  const items: any[] = Array.isArray(examples)
+    ? examples
+    : Object.values(examples);
+  for (const item of items) {
+    const isInfo =
+      item &&
+      typeof item === 'object' &&
+      !Array.isArray(item) &&
+      'value' in item;
+    const value = isInfo ? item.value : item;
+    const description = isInfo ? item.description : undefined;
+    tsDoc.tag(
+      '@example',
+      (description ? escapeTsDocText(description) + '\n' : '') +
+        codeSpan(value),
+    );
+  }
+}
+
+/**
+ * Writes a string as a single-quoted TypeScript string literal.
+ *
+ * @param s - The string.
+ */
+export function quoteString(s: string): string {
+  return "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+}
+
+/**
+ * Writes a property name, quoted when it is not a valid identifier.
+ *
+ * @param name - The property name.
+ */
+export function propertyName(name: string): string {
+  return /^[A-Za-z_$][\w$]*$/.test(name) ? name : quoteString(name);
+}
+
+/**
+ * The value of an enum entry: a number when the schema marks it `type: 'number'`, otherwise the
+ * key. A schema from a server older than this mark gives every value as a string.
+ *
+ * @param dataType - The enum type.
+ * @param key - The key of the entry in `attributes`.
+ */
+function enumValue(dataType: EnumType, key: string): string | number {
+  return dataType.attributes[key]?.type === 'number' ? Number(key) : key;
+}
+
+/**
+ * Writes the name of an enum member. A name that is not an identifier is quoted, and a name that
+ * is a number, which TypeScript does not allow, gets a `_` in front.
+ *
+ * @param name - The member name.
+ */
+function enumMemberName(name: string): string {
+  if (/^-?\d/.test(name)) return '_' + name.replace(/\W/g, '_');
+  return propertyName(name);
 }

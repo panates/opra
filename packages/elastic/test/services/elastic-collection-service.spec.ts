@@ -56,6 +56,28 @@ describeOrSkip('elastic:ElasticCollectionService', () => {
   after(async () => app?.close());
   afterEach(() => sinon.restore());
 
+  describe('elastic:onError', () => {
+    it('Should call onError once for an error of the command', async () => {
+      const ctx = createContext(app.adapter);
+      const onError = sinon.spy();
+      const svc = service.for(ctx, { onError });
+      sinon.stub(svc as any, '_findAll').rejects(new Error('db error'));
+      sinon.stub(svc as any, '_findMany').rejects(new Error('db error'));
+      await expect(() => svc.findMany()).rejects.toThrow('db error');
+      expect(onError.callCount).toStrictEqual(1);
+    });
+
+    it('Should call onError for an error of an after hook', async () => {
+      const ctx = createContext(app.adapter);
+      const onError = sinon.spy();
+      const svc = service.for(ctx, { onError });
+      sinon.stub(svc as any, '_delete').resolves({ deleted: 0 });
+      sinon.stub(svc as any, '_afterDelete').rejects(new Error('after hook'));
+      await expect(() => svc.delete('999999')).rejects.toThrow('after hook');
+      expect(onError.callCount).toStrictEqual(1);
+    });
+  });
+
   describe('elastic:options', () => {
     it('Should keep the constructor options', async () => {
       const ctx = createContext(app.adapter);

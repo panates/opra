@@ -73,8 +73,11 @@ OPRA is a monorepo. Pick what you need:
 | [`@opra/nestjs-rabbitmq`](packages/nestjs-rabbitmq) | NestJS + RabbitMQ transport |
 | [`@opra/nestjs-socketio`](packages/nestjs-socketio) | NestJS + Socket.io transport |
 | [`@opra/kafka`](packages/kafka) | Standalone Kafka transport |
+| [`@opra/kafka-client`](packages/kafka-client) | Client of Kafka APIs |
 | [`@opra/rabbitmq`](packages/rabbitmq) | Standalone RabbitMQ transport |
+| [`@opra/rabbitmq-client`](packages/rabbitmq-client) | Client of RabbitMQ APIs |
 | [`@opra/socketio`](packages/socketio) | Standalone Socket.io transport |
+| [`@opra/socketio-client`](packages/socketio-client) | Client of Socket.io APIs |
 | [`@opra/mongodb`](packages/mongodb) | MongoDB data service base |
 | [`@opra/elastic`](packages/elastic) | Elasticsearch data service base |
 | [`@opra/sqb`](packages/sqb) | SQL (SQB) data service base |

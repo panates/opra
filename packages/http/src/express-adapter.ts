@@ -27,6 +27,8 @@ import { HttpResponse } from './interfaces/http-response.interface.js';
  * The adapter mounts a router at `basePath` with these routes:
  *
  * - `GET $schema`: the document schema, while `Options.schema` is on (the default).
+ * - `GET $apis` and `GET $schema/{name}`: the list of the APIs in `Options.catalog` and the
+ *   schema of each, while `Options.schema` is on.
  * - `GET $openapi`: the OpenAPI document, while `Options.openapi` is on.
  * - `$docs` (or `apiUi.path`): the API reference page, while `Options.apiUi` is on.
  * - `POST $bundle`: batch requests, always. See `HttpAdapter.handleBundle()`.
@@ -47,6 +49,7 @@ export class ExpressAdapter extends HttpAdapter {
    * @param document - The API document. Its `api` must be an `HttpApi`.
    * @param options - Options for the adapter.
    * @throws `TypeError` if the document does not expose an HTTP API.
+   * @throws `TypeError` if `Options.catalog` already publishes another API of the same name.
    *
    * @example
    * ```ts
@@ -70,6 +73,7 @@ export class ExpressAdapter extends HttpAdapter {
     if (!(document.api instanceof HttpApi))
       throw new TypeError(`The document does not expose an HTTP Api`);
     this._document = document;
+    if (this.schema) this.catalog.register(document, { scope: this.scope });
     for (const c of this.api.controllers.values()) this._createControllers(c);
     this._initRouter();
   }
@@ -82,8 +86,8 @@ export class ExpressAdapter extends HttpAdapter {
   }
 
   /**
-   * Closes the adapter and releases the controller instances it created. Call it during a
-   * graceful shutdown.
+   * Closes the adapter, releases the controller instances it created and takes its API out of
+   * the catalog. Call it during a graceful shutdown.
    *
    * @returns A promise that resolves when the adapter is closed.
    *
@@ -107,6 +111,10 @@ export class ExpressAdapter extends HttpAdapter {
     };
     for (const c of this.api.controllers.values()) await processInstance(c);
     this._controllerInstances.clear();
+    /* Take its API out of a catalog it shares with other adapters */
+    const name = this.document.api!.name;
+    if (this.catalog.get(name)?.document === this.document)
+      this.catalog.unregister(name);
   }
 
   /**
@@ -139,6 +147,19 @@ export class ExpressAdapter extends HttpAdapter {
       router.get('/\\$schema', (_req, _res, next) => {
         this.createContext(_req, _res)
           .then(ctx => this.sendDocumentSchema(ctx).catch(next))
+          .catch(next);
+      });
+      /* The APIs of the catalog: the list, and the schema of each */
+      router.get('/\\$apis', (_req, _res, next) => {
+        this.createContext(_req, _res)
+          .then(ctx => this.sendApiList(ctx).catch(next))
+          .catch(next);
+      });
+      router.get('/\\$schema/:name', (_req, _res, next) => {
+        this.createContext(_req, _res)
+          .then(ctx =>
+            this.sendApiSchema(ctx, String(_req.params.name)).catch(next),
+          )
           .catch(next);
       });
     }

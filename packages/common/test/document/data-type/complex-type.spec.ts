@@ -97,6 +97,39 @@ describe('common:ComplexType', () => {
     expect(x).toStrictEqual('address.countryCode');
   });
 
+  it('Should parseFieldPath() accept unknown fields when additionalFields is true', async () => {
+    const dt = doc.node.getComplexType('customer');
+    const original = dt.additionalFields;
+    (dt as any).additionalFields = true;
+    try {
+      const x = dt.parseFieldPath('extra.sub');
+      expect(x.map(p => p.fieldName)).toStrictEqual(['extra', 'sub']);
+      expect(x[0].additionalField).toStrictEqual(true);
+    } finally {
+      (dt as any).additionalFields = original;
+    }
+  });
+
+  it('Should parseFieldPath() give unknown fields the additionalFields type', async () => {
+    const dt = doc.node.getComplexType('customer');
+    const addressType = doc.node.getComplexType('address');
+    const original = dt.additionalFields;
+    (dt as any).additionalFields = addressType;
+    try {
+      const x = dt.parseFieldPath('extra.countrycode');
+      expect(x[0].additionalField).toStrictEqual(true);
+      expect(x[0].dataType).toBe(addressType);
+      expect(x[1].fieldName).toStrictEqual('countryCode');
+    } finally {
+      (dt as any).additionalFields = original;
+    }
+  });
+
+  it('Should parseFieldPath() reject unknown fields otherwise', async () => {
+    const dt = doc.node.getComplexType('customer');
+    expect(() => dt.parseFieldPath('extra')).toThrow('Unknown field');
+  });
+
   it('Should toJSON() return schema', async () => {
     const dt = doc.node.getComplexType('country');
     expect(dt).toBeDefined();
@@ -264,6 +297,35 @@ describe('common:ComplexType', () => {
       expect(x.largeContent(1)).toStrictEqual('1');
       expect(x.text(1)).toStrictEqual('1');
       expect(x.rank(1)).toStrictEqual(1);
+    });
+
+    it('Should apply a field.Override() for the codec scope', async () => {
+      // `createdAt` is readonly, `.Override('db', { readonly: false })` makes it writable in "db"
+      const dt = doc.node.getComplexType('Customer');
+      const value = { createdAt: '2024-01-02T10:00:00Z' };
+      const noScope = dt.generateCodec('decode', {
+        ignoreReadonlyFields: true,
+        partial: true,
+      });
+      expect(noScope(value).createdAt).toBeUndefined();
+      const dbScope = dt.generateCodec('decode', {
+        scope: 'db',
+        ignoreReadonlyFields: true,
+        partial: true,
+      });
+      expect(dbScope(value).createdAt).toBeDefined();
+    });
+
+    it('Should reject additional fields with the message of additionalFields: ["error", message]', async () => {
+      const dt = doc.node.getComplexType('Customer');
+      const original = dt.additionalFields;
+      (dt as any).additionalFields = ['error', 'No extra fields'];
+      try {
+        const fn = dt.generateCodec('decode', { partial: true });
+        expect(() => fn({ unknownField: 1 })).toThrow('No extra fields');
+      } finally {
+        (dt as any).additionalFields = original;
+      }
     });
 
     it('Should generate decoder', async () => {

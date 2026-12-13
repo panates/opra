@@ -29,7 +29,7 @@
     "@opra/common": "workspace:^",
     "@opra/openapi": "workspace:^",
     "esbuild": "^0.28.2",
-    "fastify": "^5.12.8"
+    "fastify": "^5.12.9"
   },
   "peerDependenciesMeta": {
     "fastify": {
@@ -48,7 +48,7 @@
     "esbuild": "^0.28.2",
     "expect": "^30.5.2",
     "express": "^5.3.0",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.9",
     "minisearch": "^7.2.0",
     "reflect-metadata": "^0.2.2",
     "supertest": "^7.3.2"

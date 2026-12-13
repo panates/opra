@@ -31,6 +31,21 @@ export namespace OpraClientBase {
     /** URL parameters */
     params?: URLSearchParamsInit;
   };
+
+  /** An API in the list a service publishes at `$apis`. */
+  export interface ApiListItem {
+    /** The name the API is published under. */
+    name: string;
+    /** `'http'`, `'mq'` or `'ws'`. */
+    transport: string;
+    /** The platform of an MQ or WS API, such as `'kafka'`. */
+    platform?: string;
+    title?: string;
+    version?: string;
+    description?: string;
+    /** The URL of its schema, relative to `$apis`: `$schema/{name}`. */
+    schema: string;
+  }
 }
 
 /**
@@ -82,7 +97,10 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
    *
    * @remarks
    * Documents referenced by the fetched one are fetched too, recursively, and
-   * the whole set is loaded into one {@link ApiDocument}.
+   * the whole set is loaded into one {@link ApiDocument}. With `api`, the document of
+   * that API is fetched from `$schema/{api}` instead, as a server publishes the
+   * APIs of its catalog (`GET $apis` lists them); its references are fetched from
+   * there too.
    *
    * @example
    * ```ts
@@ -103,10 +121,19 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
      * referenced document as well, so the texts never mix languages.
      */
     lang?: string;
+    /**
+     * Name of an API the service publishes at `$schema/{api}`, such as the
+     * Kafka or Socket.IO API of the same server. The service's own document
+     * when omitted.
+     */
+    api?: string;
   }): Promise<ApiDocument> {
     const documentMap: Record<string, any> = {};
+    const schemaPath = options?.api
+      ? '$schema/' + encodeURIComponent(options.api)
+      : '$schema';
     const getDocument = async (documentId?: string) => {
-      const req = this.request('$schema', {
+      const req = this.request(schemaPath, {
         headers: new Headers({ accept: 'application/json' }),
       });
       if (documentId) req.param('id', documentId);
@@ -142,6 +169,36 @@ export abstract class HttpClientBase<TRequestOptions = {}, TResponseExt = {}> {
       updateErrorMessage(e, 'Error loading api document.\n' + e.message);
       throw e;
     });
+  }
+
+  /**
+   * Fetches the list of the APIs the service publishes, from its `$apis` endpoint:
+   * the HTTP API of the service and the other APIs of the same server (Kafka,
+   * RabbitMQ, Socket.IO) whose schemas it publishes. Fetch one of them with
+   * `fetchDocument({ api: name })`.
+   *
+   * @param options - `lang`, the language of the titles and descriptions.
+   * @returns The APIs.
+   * @throws Error if the list cannot be fetched; the message names the service URL.
+   */
+  async fetchApiList(options?: {
+    lang?: string;
+  }): Promise<OpraClientBase.ApiListItem[]> {
+    const req = this.request('$apis', {
+      headers: new Headers({ accept: 'application/json' }),
+    });
+    if (options?.lang) req.param('lang', options.lang);
+    const body = await req.getBody().catch(e => {
+      updateErrorMessage(
+        e,
+        'Error fetching the api list from url (' +
+          this.serviceUrl +
+          ').\n' +
+          e.message,
+      );
+      throw e;
+    });
+    return Array.isArray(body?.apis) ? body.apis : [];
   }
 
   /**

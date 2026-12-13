@@ -68,6 +68,16 @@ OpraHttpModule.forRootAsync({
 });
 ```
 
+### Schemas of the other APIs of the application
+
+The module publishes the application's `ApiCatalog` at `GET $apis` (the list of the APIs) and
+`GET $schema/{name}` (the schema of each). It adds its own API unless `schema` is `false`.
+`OpraKafkaModule`, `OpraRabbitmqModule` and `OpraSocketioModule` add theirs when their
+`publishSchema` option is on. When two modules have the same API name, the catalog lists the
+one added first, and the other logs a warning (an HTTP module still serves its own `$schema`).
+A client generator reads them from this server (`oprimp generate <url> <outDir> --api <name>`). To add a document of your own, inject `ApiCatalog` from `@opra/core`. `schema: false`
+turns the routes off, and `schemaIsPublic` covers them as it covers `$schema`.
+
 ## Node Compatibility
 
 - node >= 20.x

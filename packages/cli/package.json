@@ -35,8 +35,16 @@
     "@swc-node/register": "^1.12.1"
   },
   "devDependencies": {
+    "@opra/core": "workspace:^",
+    "@opra/http": "workspace:^",
+    "@opra/kafka": "workspace:^",
+    "@opra/kafka-client": "workspace:^",
+    "@opra/rabbitmq": "workspace:^",
+    "@opra/rabbitmq-client": "workspace:^",
+    "@opra/socketio-client": "workspace:^",
     "expect": "^30.5.2",
-    "reflect-metadata": "^0.2.2"
+    "reflect-metadata": "^0.2.2",
+    "socket.io-client": "^4.8.4"
   },
   "type": "module",
   "module": "./index.js",

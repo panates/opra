@@ -84,6 +84,15 @@ describe('nestjs-http:OpraHttpModule - schemaIsPublic', () => {
       expect(r.status).toStrictEqual(200);
     });
 
+    it('Should let an anonymous request read $apis and $schema/{name}', async () => {
+      expect((await request(server).get('/v1/$apis')).status).toStrictEqual(
+        200,
+      );
+      expect(
+        (await request(server).get('/v1/$schema/test')).status,
+      ).toStrictEqual(200);
+    });
+
     it('Should let an anonymous request read $openapi', async () => {
       const r = await request(server).get('/v1/$openapi');
       expect(r.status).toStrictEqual(200);
@@ -150,6 +159,12 @@ describe('nestjs-http:OpraHttpModule - schemaIsPublic', () => {
       expect((await request(server).get('/v1/$docs')).status).toStrictEqual(
         401,
       );
+      expect((await request(server).get('/v1/$apis')).status).toStrictEqual(
+        401,
+      );
+      expect(
+        (await request(server).get('/v1/$schema/test')).status,
+      ).toStrictEqual(401);
     });
   });
 });

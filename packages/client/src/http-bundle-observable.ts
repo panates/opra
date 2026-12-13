@@ -15,6 +15,7 @@ import { HttpRequestObservable } from './http-request-observable.js';
 import { HttpResponse } from './http-response.js';
 import { serializeHttpRequest } from './http-utils.js';
 import { HttpEventType } from './interfaces/http-event.js';
+import { setQueryParams } from './query-value.js';
 
 /**
  * Fully drains a Node-style Readable into a single Buffer.
@@ -327,8 +328,9 @@ export class HttpBundleObservable<TRequestOptions = {}> extends Observable<
   }
 
   /**
-   * Sets several query parameters of the `$bundle` request. Each value is
-   * converted with `String()`.
+   * Sets several query parameters of the `$bundle` request. Values are
+   * converted as in the single-parameter form; a `null` or `undefined` value
+   * removes the parameter.
    *
    * @remarks
    * `transaction()` uses it to add `transaction=true`.
@@ -341,8 +343,9 @@ export class HttpBundleObservable<TRequestOptions = {}> extends Observable<
       URLSearchParamsInit | Record<string, string | number | boolean | Date>,
   ): this;
   /**
-   * Sets a query parameter of the `$bundle` request. Object and array values
-   * are serialized as JSON; `null` or `undefined` removes the parameter.
+   * Sets a query parameter of the `$bundle` request. A `Date` is sent as an
+   * ISO string, an array as its items joined with commas and any other object
+   * as JSON; `null` or `undefined` removes the parameter.
    *
    * @example
    * ```ts
@@ -356,22 +359,9 @@ export class HttpBundleObservable<TRequestOptions = {}> extends Observable<
    */
   param(name: string, value: any): this;
   param(arg0: string | URLSearchParamsInit, value?: any): this {
-    if (value && typeof value === 'object') {
-      value = JSON.stringify(value);
-    }
     const target = this[kContext].url.searchParams;
-    if (typeof arg0 === 'object') {
-      if (typeof arg0.forEach === 'function') {
-        arg0.forEach((v: any, k: any) => target.set(String(k), String(v)));
-      } else {
-        Object.entries(arg0).forEach(entry =>
-          target.set(String(entry[0]), String(entry[1])),
-        );
-      }
-      return this;
-    }
-    if (value == null) target.delete(arg0);
-    else target.set(arg0, String(value));
+    if (typeof arg0 === 'object') setQueryParams(target, arg0);
+    else setQueryParams(target, { [arg0]: value });
     return this;
   }
 

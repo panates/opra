@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { APP_GUARD, ModuleRef } from '@nestjs/core';
 import { APP_INTERCEPTOR } from '@nestjs/core/constants.js';
 import { Test } from '@nestjs/testing';
+import { ApiCatalog } from '@opra/core';
 import { SocketioAdapter } from '@opra/socketio';
 import { expect } from 'expect';
 import * as socketiocl from 'socket.io-client';
@@ -30,6 +31,7 @@ describe('nestjs-socketio:OpraSocketioModule - sync', () => {
       imports: [
         OpraSocketioModule.forRoot({
           name: 'test',
+          publishSchema: true,
           controllers: [Game1Controller, Game2Controller],
           providers: [Game1Service, Game2Service],
           types: [Player],
@@ -75,6 +77,12 @@ describe('nestjs-socketio:OpraSocketioModule - sync', () => {
   after(async () => {
     client?.close();
     await nestApplication?.close().catch(() => undefined);
+  });
+
+  it('Should add its API to the catalog when publishSchema is on', async () => {
+    expect(nestApplication.get(ApiCatalog).list()).toMatchObject([
+      { name: 'test', transport: 'ws' },
+    ]);
   });
 
   it('Should register adapter', async () => {

@@ -14,6 +14,7 @@ import {
   type MQOperationDecorator,
   MQOperationDecoratorFactory,
 } from '../decorators/mq-operation.decorator.js';
+import { patternFromJSON } from '../utils/parse-regexp.util.js';
 import type { MQController } from './mq-controller.js';
 import type { MQHeader } from './mq-header.js';
 import type { MQOperationResponse } from './mq-operation-response.js';
@@ -147,7 +148,8 @@ export const MQOperation = function (this: MQOperation, ...args: any[]) {
   _this.types = _this.node[kDataTypeMap] = new DataTypeMap();
   _this.name = initArgs.name;
   _this.description = initArgs.description;
-  _this.channel = initArgs.channel;
+  // A schema writes a RegExp channel as /source/flags text
+  _this.channel = patternFromJSON(initArgs.channel)!;
   if (initArgs?.type) {
     _this.type =
       initArgs?.type instanceof DataType
@@ -241,18 +243,25 @@ class MQOperationClass extends DocumentElement {
    * @param options - Export options.
    */
   toJSON(options?: ApiDocument.ExportOptions): OpraSchema.MQOperation {
+    /* A named type is written with the namespace of its document, an embedded one in place */
+    const typeRef = (type: DataType): any =>
+      type.name ? this.node.getDataTypeNameWithNs(type) : type.toJSON(options);
+    let types: Record<string, OpraSchema.DataType> | undefined;
+    if (this.types.size) {
+      types = {};
+      for (const v of this.types.values()) {
+        if (v.inScope(options?.scope)) types[v.name!] = v.toJSON(options);
+      }
+    }
     const out = applyTranslations(
       this,
       omitUndefined<OpraSchema.MQOperation>({
         kind: OpraSchema.MQOperation.Kind,
         description: this.description,
         channel: this.channel,
-        type: this.type.name ? this.type.name : this.type.toJSON(options),
-        keyType: this.keyType
-          ? this.keyType.name
-            ? this.keyType.name
-            : this.keyType.toJSON(options)
-          : undefined,
+        types,
+        type: typeRef(this.type),
+        keyType: this.keyType ? typeRef(this.keyType) : undefined,
         response: this.response?.toJSON(options),
       }),
       options,

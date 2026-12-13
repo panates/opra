@@ -29,6 +29,8 @@ Core NestJS integration for the [OPRA](https://oprajs.com) framework. Bridges OP
 - **`RpcParamsFactory`** — Parameter extraction and validation from NestJS execution context
 - **`@Public()`** — Decorator to mark endpoints as publicly accessible
 - **`OpraNestUtils`** — Shared utilities for NestJS adapter packages
+- **`OpraApiCatalogModule`** — The one `ApiCatalog` of an application, which the Opra modules add
+  their APIs to and `@opra/nestjs-http` publishes at `GET $apis` and `GET $schema/{name}`
 
 ## Installation
 

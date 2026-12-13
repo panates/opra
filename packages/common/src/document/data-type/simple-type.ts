@@ -270,7 +270,7 @@ abstract class SimpleTypeClass extends DataType {
             element: options?.documentElement || this.owner,
             scope: options?.scope,
           });
-        t = this.base;
+        t = t.base;
       }
       return isAny;
     }
@@ -282,7 +282,7 @@ abstract class SimpleTypeClass extends DataType {
           element: options?.documentElement || this.owner,
           scope: options?.scope,
         });
-      t = this.base;
+      t = t.base;
     }
     return isAny;
   }

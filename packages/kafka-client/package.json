@@ -1,6 +1,6 @@
 {
   "name": "@opra/kafka-client",
-  "version": "1.37.1",
+  "version": "1.37.2",
   "private": true,
   "description": "Opra client for Kafka APIs served with @opra/kafka",
   "author": "Panates",

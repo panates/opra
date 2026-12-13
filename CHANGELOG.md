@@ -1,6 +1,22 @@
 # Changelog
 
-<!-- rman:documented-up-to 213ce2f0f4c1ebe0ecc5c679a66900a445703069 -->
+<!-- rman:documented-up-to 152f6769e6363722a9fca26a794b8ac5efdf18e5 -->
+
+## v1.37.2 (2026-12-13)
+
+### 🐛 Bug Fixes
+
+- **api-ui:** refuse studio translation keys that reach Object.prototype (60c4ef2)
+- **api-ui:** escape backslashes in quoted TOML example keys (f150064)
+- **api-ui:** create the studio editor's markdown mode without xml (9d5c8e6)
+- **cli:** handle document texts in linear time (0c6f072)
+- **cli:** read the admonition type and title without backtracking (4e7d621)
+
+### 🧪 Tests
+
+- **common:** a field named __proto__ cannot reach the translation bundle (3ec7409)
+
+---
 
 ## v1.37.1 (2026-12-13)
 

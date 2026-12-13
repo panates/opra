@@ -45,7 +45,7 @@ export const HttpMediaType = function (
     let arr = Array.isArray(initArgs.contentType)
       ? initArgs.contentType
       : [initArgs.contentType];
-    arr = arr.map(x => x.split(/\s*,\s*/)).flat();
+    arr = arr.flatMap(x => x.split(',').map(s => s.trim()));
     _this.contentType = arr.length > 1 ? arr : arr[0];
   }
   _this.description = initArgs.description;

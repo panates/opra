@@ -299,6 +299,20 @@ describe('common:translations', () => {
     );
   });
 
+  it('Should not write through a key named __proto__', async () => {
+    const doc = await ApiDocumentFactory.createDocument({
+      spec: OpraSchema.SpecVersion,
+      info: { title: 'Evil', version: '1' },
+      types: JSON.parse(
+        '{"Evil":{"kind":"ComplexType","description":"Evil type",' +
+          '"fields":{"__proto__":{"type":"string","description":"polluted"}}}}',
+      ),
+    } as any);
+    const { bundle } = extractTranslations(doc);
+    expect(({} as any).description).toBeUndefined();
+    expect((bundle as any).types.Evil.description).toStrictEqual('Evil type');
+  });
+
   it('Should report keys that have no stable identifier behind them', async () => {
     const doc = await createDocument();
     const { unstable } = extractTranslations(doc);

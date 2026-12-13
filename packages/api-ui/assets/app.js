@@ -3040,7 +3040,8 @@
    *  headers — valid TOML, and far simpler to generate correctly for an
    *  arbitrarily-nested example than tracking table paths would be. */
   function tomlKey(k) {
-    return /^[A-Za-z0-9_-]+$/.test(k) ? k : '"' + k.replace(/"/g, '\\"') + '"';
+    // A quoted key is a basic string, escaped exactly like a string value.
+    return /^[A-Za-z0-9_-]+$/.test(k) ? k : tomlValue(String(k));
   }
   function tomlValue(v) {
     if (v === null || v === undefined) return null;

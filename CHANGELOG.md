@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 152f6769e6363722a9fca26a794b8ac5efdf18e5 -->
+<!-- rman:documented-up-to 6b32e091ea9fde6e477c2d36de04d7bb801ade29 -->
+
+## v1.37.3 (2026-12-14)
+
+### 🐛 Bug Fixes
+
+- **sqb:** let a service subclass with a public field stand for the base class (c7c50e0)
+
+---
 
 ## v1.37.2 (2026-12-13)
 

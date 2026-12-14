@@ -62,6 +62,20 @@ describeOrSkip('sqb:SqbCollectionService', () => {
       expect(s.scope).toStrictEqual('admin');
       expect(s.onError).toStrictEqual(onError);
     });
+
+    it('Should accept a subclass with a public field where the base type is expected', async () => {
+      // `db` and `resourceName` took a `this`-typed argument, so a subclass
+      // that added a public member was not assignable to the base type
+      // (TS2345). This test is a compile-time check as much as a runtime one.
+      class CustomerService extends SqbCollectionService<TempCustomer> {
+        constructor(readonly extra: string) {
+          super(TempCustomer, { db: app.db, resourceName: () => 'Customer' });
+        }
+      }
+      const asBase = (s: SqbCollectionService<TempCustomer>) => s;
+      const service = asBase(new CustomerService('x'));
+      expect(service.getResourceName()).toStrictEqual('Customer');
+    });
   });
 
   describe('sqb:withTransaction()', () => {

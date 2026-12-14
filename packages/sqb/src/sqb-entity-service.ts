@@ -347,9 +347,10 @@ export class SqbEntityService<
 
   /**
    * Override for the resource name exposed in error messages and API metadata.
-   * Accepts a static string or a function that returns one.
+   * Accepts a static string or a function that receives the service and
+   * returns one.
    */
-  resourceName?: string | ((_this: this) => string);
+  resourceName?: string | ((_this: any) => string);
 
   /**
    * Filter(s) automatically applied to every query for this service.

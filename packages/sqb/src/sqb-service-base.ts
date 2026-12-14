@@ -29,10 +29,13 @@ export namespace SqbServiceBase {
  */
 export class SqbServiceBase extends ServiceBase {
   /**
-   * The SQB client or connection used by this service.
+   * The SQB client or connection used by this service, or a function that
+   * receives the service and returns one.
    */
+  /* `_this` is not typed `this`: a `this`-typed argument made a subclass with
+     an extra public member unassignable to the base class */
   db?:
-    (SqbClient | SqbConnection) | ((_this: this) => SqbClient | SqbConnection);
+    (SqbClient | SqbConnection) | ((_this: any) => SqbClient | SqbConnection);
 
   /**
    * Constructs a new instance.

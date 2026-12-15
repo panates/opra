@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { Readable } from 'node:stream';
 import { expect } from 'expect';
 import MultipartStream from 'multipart-stream';
@@ -325,5 +327,90 @@ describe('http:MultipartReader', () => {
     } finally {
       process.off('uncaughtException', onUncaught);
     }
+  });
+
+  it('Should not end the process when a part is refused while a file is arriving', async () => {
+    // #149: the response went out before the body ended, multipasta then
+    // reported EndNotReached twice - once for the stream, once for the file
+    // part - and the second error had no listener, so the process ended.
+    const uncaught: any[] = [];
+    const onUncaught = (e: any) => uncaught.push(e);
+    process.on('uncaughtException', onUncaught);
+    const mediaType: any = {
+      findMultipartField: (name: string) =>
+        name === 'file' ? { generateCodec: () => (v: any) => v } : undefined,
+    };
+    let reader: MultipartReader | undefined;
+    const server = http.createServer(async (req, res) => {
+      // As in the report: the body starts arriving before the reader exists
+      await new Promise(resolve => setTimeout(resolve, 0));
+      reader = new MultipartReader(req as any, {}, mediaType);
+      try {
+        res.end(String((await reader.getAll()).length));
+      } catch (e: any) {
+        res.statusCode = 400;
+        res.end(e.message);
+      }
+    });
+    await new Promise<void>(resolve =>
+      server.listen(0, '127.0.0.1', () => resolve()),
+    );
+    try {
+      const { port } = server.address() as AddressInfo;
+      const form = new FormData();
+      form.append('x', '1');
+      form.append('file', new Blob([Buffer.alloc(300 * 1024, 1)]), 'big.bin');
+      const response = await fetch(`http://127.0.0.1:${port}/`, {
+        method: 'POST',
+        body: form,
+      }).catch(() => undefined);
+      expect(response?.status).toStrictEqual(400);
+      expect(await response!.text()).toStrictEqual(
+        'Unknown multipart field (x)',
+      );
+      await new Promise(resolve => setTimeout(resolve, 200));
+      expect(uncaught).toStrictEqual([]);
+    } finally {
+      process.off('uncaughtException', onUncaught);
+      server.closeAllConnections();
+      await new Promise(resolve => server.close(resolve));
+      await reader?.purge().catch(() => undefined);
+    }
+  });
+
+  it('Should reject buffer() of a file whose part was cut off', async () => {
+    // The write of a part that never ended used to leave buffer() waiting
+    const full = await makeRequest([
+      {
+        headers: {
+          'Content-Disposition': 'form-data; name="f"; filename="f.bin"',
+          'Content-Type': 'application/octet-stream',
+        },
+        body: Buffer.alloc(64 * 1024, 1),
+      },
+    ]);
+    const body = Buffer.concat(await (full as any).toArray());
+    const cut = body.subarray(0, 32 * 1024);
+    const req = IncomingMessageHost.create({
+      method: 'POST',
+      url: '/upload',
+      headers: {
+        'content-type': full.headers['content-type'] as string,
+        'content-length': String(cut.length),
+      },
+      body: cut,
+    });
+    const reader = new MultipartReader(req as any);
+    const item = (await reader.getNext()) as MultipartReader.File;
+    expect(item.kind).toBe('file');
+    const result = await Promise.race([
+      item.buffer().then(
+        () => 'resolved',
+        () => 'rejected',
+      ),
+      new Promise(resolve => setTimeout(() => resolve('timeout'), 1000)),
+    ]);
+    expect(result).toStrictEqual('rejected');
+    await reader.purge();
   });
 });

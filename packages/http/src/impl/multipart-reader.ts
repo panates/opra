@@ -10,6 +10,8 @@ import { isNotNullish, ValidationError } from 'valgen';
 import type { HttpRequest } from '../interfaces/http-request.interface.js';
 import { LocalFile } from './local-file.js';
 
+const noOp = () => undefined;
+
 /**
  * multipasta reports a parse failure as a plain `{ _tag }` object, which would surface as a 500.
  * A reached limit is answered `413`; any other parse failure is the client's malformed body, `400`.
@@ -129,7 +131,11 @@ export class MultipartReader extends AsyncEventEmitter {
     });
     this._stream = stream;
 
-    stream.once('error', (e: any) => {
+    /* `on`, not `once`: a body that ends early makes multipasta report an
+       error for the stream and again for the file part being read (#149).
+       A second error with no listener would end the process. */
+    stream.on('error', (e: any) => {
+      if (this._error) return;
       this._cancelled = true;
       this._finished = true;
       e = multipartError(e);
@@ -170,9 +176,21 @@ export class MultipartReader extends AsyncEventEmitter {
 
       // Build a "ready" promise that resolves when the write is fully flushed.
       // buffer() / text() await this so callers always read a complete file.
-      const ready = new Promise<void>(resolve =>
-        writeStream.once('finish', resolve),
-      );
+      // It rejects when the part or the write fails, so they do not wait forever.
+      const ready = new Promise<void>((resolve, reject) => {
+        writeStream.once('finish', resolve);
+        const onError = (e: unknown) => {
+          file.unpipe(writeStream);
+          writeStream.destroy();
+          reject(multipartError(e));
+        };
+        /* Without a listener here, an error of the part would be raised on
+           the parser stream a second time */
+        file.on('error', onError);
+        writeStream.on('error', onError);
+      });
+      // Read only through buffer() / text(); not an unhandled rejection
+      ready.catch(noOp);
 
       // Emit the item immediately (preserves part order) — the write may
       // still be in progress, but reading is deferred via ready.
@@ -190,10 +208,12 @@ export class MultipartReader extends AsyncEventEmitter {
       this.emit('item', item);
 
       this._pendingWrites++;
-      ready.then(() => {
-        this._pendingWrites--;
-        this._checkFinished();
-      });
+      ready
+        .finally(() => {
+          this._pendingWrites--;
+          this._checkFinished();
+        })
+        .catch(noOp);
     });
   }
 
@@ -433,7 +453,7 @@ export class MultipartReader extends AsyncEventEmitter {
 /**
  * A file part of a multipart request, stored in a temporary file. It is what
  * {@link MultipartReader.File} names; `text()` and `buffer()` wait until the file is fully
- * written.
+ * written, and reject when the part ends before its data does or the file cannot be written.
  */
 export class MultipartFile extends LocalFile {
   /** Always `'file'`; tells a file part from a field part. */

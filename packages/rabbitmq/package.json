@@ -1,6 +1,6 @@
 {
   "name": "@opra/rabbitmq",
-  "version": "1.37.3",
+  "version": "1.37.4",
   "private": true,
   "description": "Opra RabbitMQ adapter",
   "author": "Panates",

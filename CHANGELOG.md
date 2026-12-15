@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 6b32e091ea9fde6e477c2d36de04d7bb801ade29 -->
+<!-- rman:documented-up-to e65a41f1474fdaa9186677a1068f0ca3342a5bff -->
+
+## v1.37.4 (2026-12-15)
+
+### 🐛 Bug Fixes
+
+- **http:** a refused multipart part no longer ends the process (2f873ce)
+
+---
 
 ## v1.37.3 (2026-12-14)
 

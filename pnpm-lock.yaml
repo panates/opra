@@ -1117,7 +1117,7 @@ importers:
         specifier: ^30.5.2
         version: 30.5.2
       mongodb:
-        specifier: ^6.0.0 || ^7.0.0
+        specifier: ^7.10.1
         version: 7.10.1
       sinon:
         specifier: ^22.1.0

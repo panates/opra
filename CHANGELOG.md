@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to e65a41f1474fdaa9186677a1068f0ca3342a5bff -->
+<!-- rman:documented-up-to b68802ba19926789497fe398c69b98a4f83d7194 -->
+
+## v1.37.5 (2026-12-17)
+
+### 🐛 Bug Fixes
+
+- **cli:** a self-referencing type no longer imports its own file (df099c4)
+
+### 🧹 Chores
+
+- **deps:** nestjs 12.7.2, sqb 6.10.0, platformatic kafka 2.22.0, mongodb 7.10.1, fastify 5.12.10 (a91c54c)
+
+---
 
 ## v1.37.4 (2026-12-15)
 

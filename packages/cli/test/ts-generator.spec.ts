@@ -20,6 +20,15 @@ class Cat {
   declare name: string;
 }
 
+@ComplexType()
+class TreeNode {
+  @ApiField({ required: true })
+  declare name: string;
+
+  @ApiField({ type: () => TreeNode, isArray: true })
+  declare children?: TreeNode[];
+}
+
 @HttpController({ path: 'Cats' })
 class CatsController {
   @HttpOperation.GET()
@@ -130,6 +139,20 @@ describe('cli:TsGenerator', () => {
       const license = files.find(f => f.filename === '/LICENSE');
       expect(license).toBeDefined();
       expect(license!.content).toBe('MIT license text');
+    });
+
+    it('Should not import a self-referencing type into its own file', async () => {
+      const treeDoc = await ApiDocumentFactory.createDocument({
+        spec: OpraSchema.SpecVersion,
+        info: { title: 'TestApi', version: 'v1' },
+        types: [TreeNode],
+      });
+      const generator = new TsGenerator({ outDir: '/unused' });
+      const files = await generator.generateFiles(treeDoc);
+      const treeFile = files.find(f => f.filename.endsWith('/TreeNode.ts'));
+      expect(treeFile).toBeDefined();
+      expect(treeFile!.content).toContain('children?: TreeNode[]');
+      expect(treeFile!.content).not.toMatch(/import[^;]*\bTreeNode\b/);
     });
 
     it('Should fall back to a name/url stub when the license has no full text', async () => {

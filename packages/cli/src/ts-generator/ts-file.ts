@@ -35,7 +35,8 @@ export class TsFile {
   }
 
   /**
-   * Adds an import statement to the file.
+   * Adds an import statement to the file. An import of this file itself is
+   * ignored: its items are already in scope.
    *
    * @param filename - The module to import from.
    * @param items - The specific items to import.
@@ -43,6 +44,11 @@ export class TsFile {
    */
   addImport(filename: string, items?: string[], typeImport?: boolean) {
     if (isLocalFile(filename)) {
+      if (
+        stripExtension(path.resolve(this.dirname, filename)) ===
+        stripExtension(path.resolve(this.filename))
+      )
+        return;
       filename = path.relative(
         this.dirname,
         path.resolve(this.dirname, filename),
@@ -140,6 +146,10 @@ export class TsFile {
       flattenText(String(this.code))
     );
   }
+}
+
+function stripExtension(s: string): string {
+  return s.replace(/(\.d\.ts|\.ts|\.js)$/, '');
 }
 
 function isLocalFile(s: string): boolean {

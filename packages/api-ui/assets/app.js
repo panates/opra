@@ -7747,12 +7747,15 @@
         t('header.openapiSchema'),
       ),
     );
-    exportMenu.appendChild(
-      el('div', { class: 'group-label', id: 'opra-view-tsclient-label' }, [
-        t('header.downloadGroup'),
-      ]),
-    );
-    exportMenu.appendChild(typescriptClientMenuItem(exportMenu));
+    // Not offered by a server that cannot make one (see `ApiUiOptions`).
+    if (ui.clientGenerator !== false) {
+      exportMenu.appendChild(
+        el('div', { class: 'group-label', id: 'opra-view-tsclient-label' }, [
+          t('header.downloadGroup'),
+        ]),
+      );
+      exportMenu.appendChild(typescriptClientMenuItem(exportMenu));
+    }
     var exportBtn = el(
       'button',
       {

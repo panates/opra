@@ -251,10 +251,9 @@
   }
 
   /** Inserts a fenced construct — a code block, a callout — on lines of its
-   *  own, with a blank line on either side. The blank lines are not
-   *  cosmetic: `mdToHtml` ends a paragraph at a callout but not at a code
-   *  fence, and either way prose that runs straight into a fence is the one
-   *  thing markdown authors get wrong most often. */
+   *  own, with a blank line on either side. `mdToHtml` ends a
+   *  paragraph at either one without them, but other markdown readers of the
+   *  same text do not all do so. */
   function applyBlock(cm, open, close, placeholder) {
     var had = cm.getSelection();
     var body = had || placeholder || '';

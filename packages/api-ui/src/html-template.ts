@@ -74,10 +74,13 @@ export function renderApiUiHtml(
     scope,
     scopes,
     lang,
-    languages,
+    languageUrls,
     docLanguages,
     basePath,
+    defaultGroupBy,
   } = options;
+  const languages =
+    options.languages ?? (languageUrls && Object.keys(languageUrls));
   /* The interface's own language is resolved separately from the document's:
    * `ApiDocument#resolveLanguage` yields `undefined` for a document carrying
    * no translations at all — the common case — and the chrome would then
@@ -123,12 +126,15 @@ export function renderApiUiHtml(
     // come back in the default language while the page reads in another.
     lang,
     languages: languages && languages.length > 1 ? languages : undefined,
+    // Each language's own address, for a page no server answers `?lang=` of.
+    languageUrls,
     // Which of `languages` the *document* itself is written in, so the
     // selector can group them apart from the ones that only localize the
     // interface (see `languageSelector` in `assets/app.js`).
     docLanguages,
     dir,
     basePath,
+    defaultGroupBy,
     // The query parameter that switches this page between reading and
     // writing, and the only thing either direction needs: the header's edit
     // button adds it, the studio's way back removes it. Absent unless the

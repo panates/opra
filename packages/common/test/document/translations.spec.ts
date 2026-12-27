@@ -209,6 +209,22 @@ describe('common:translations', () => {
     expect(api.sections[0].description).toStrictEqual('Section (en)');
   });
 
+  it('Should translate the title of a section and keep its name', async () => {
+    const doc = await createDocument({
+      translations: {
+        tr: { api: { sections: { Customers: { title: 'Müşteriler' } } } },
+      },
+    });
+    const section = (lang?: string) =>
+      (doc.export({ lang }) as any).api.sections[0];
+    expect(section('tr')).toStrictEqual({
+      name: 'Customers',
+      title: 'Müşteriler',
+      description: 'Section (source)',
+    });
+    expect(section().title).toBeUndefined();
+  });
+
   it('Should fall back tr-TR -> tr -> default -> first available', async () => {
     const doc = await createDocument({
       translations: { en: enTranslations, tr: trTranslations },

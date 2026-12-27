@@ -116,6 +116,9 @@ export namespace OpenApi {
 
   export interface TagObject {
     name: string;
+    /** The title to show instead of `name`. OpenAPI 3.0 and 3.1 have no
+     *  field for it; this extension is the one API reference tools read. */
+    'x-displayName'?: string;
     description?: string;
   }
 

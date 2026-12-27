@@ -69,6 +69,24 @@ export interface ApiUiOptions {
    *  list you actually want to offer; the selector is hidden entirely when
    *  fewer than two remain, the same way the scope selector is. */
   languages?: string[];
+  /**
+   * The address of each language's own page, keyed by language. The language
+   * selector then goes to that address, keeping the operation or model being
+   * read, instead of reloading the page with `?lang=`. Set it when no server
+   * answers `?lang=`, such as for a page written to a file.
+   *
+   * A relative address is resolved against the directory the page is in. A
+   * language without an address here still uses `?lang=`. When `languages` is
+   * omitted, the selector offers the languages listed here.
+   *
+   * `ApiUiFactory.renderStatic` fills it in for the files it makes.
+   *
+   * @example
+   * ```ts
+   * { en: '/en/api/', tr: '/tr/api/' }
+   * ```
+   */
+  languageUrls?: Record<string, string>;
   /** Which of `languages` the document itself is documented in, so the
    *  selector can group them apart from the interface-only ones. Filled in
    *  automatically by `expressApiUi`. */
@@ -175,6 +193,16 @@ export interface ApiUiOptions {
    *  the real request; only worth passing explicitly when rendering
    *  outside of that (e.g. writing a static file to a known sub-path). */
   basePath?: string;
+  /**
+   * How the sidebar groups the operations when the reader opens the page for
+   * the first time: by controller (`'structure'`) or by the sections of the
+   * API (`'sections'`). The reader can switch between them, and that choice
+   * is remembered and wins over this one. A document that declares no
+   * sections is always grouped by controller.
+   *
+   * @defaultValue `'structure'`
+   */
+  defaultGroupBy?: 'structure' | 'sections';
   /** Logo shown at the top-left of the header. Defaults to OPRA's own
    *  logo; pass `null` to show none. */
   logo?: ApiUiLogo | null;

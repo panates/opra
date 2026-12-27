@@ -24,11 +24,11 @@
     "@opra/common": "workspace:^",
     "@opra/core": "workspace:^",
     "@opra/http": "workspace:^",
-    "mongodb": "^7.10.1"
+    "mongodb": ">=7.8.0 <8"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
-    "mongodb": "^6.0.0 || ^7.0.0",
+    "mongodb": "^7.10.1",
     "expect": "^30.5.2",
     "sinon": "^22.1.0",
     "ts-gems": "^4.0.6"

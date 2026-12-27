@@ -2,7 +2,10 @@ import { omitUndefined } from '@jsopen/objects';
 import type { ApiDocument, HttpApi } from '@opra/common';
 import { OpenApiGenerateContext } from './context.js';
 import { mapDataTypeRef } from './mappers/data-type.mapper.js';
-import { mapHttpControllers } from './mappers/http-controller.mapper.js';
+import {
+  makeOperationIdsUnique,
+  mapHttpControllers,
+} from './mappers/http-controller.mapper.js';
 import type { OpenApi } from './types/openapi.types.js';
 
 /**
@@ -18,6 +21,10 @@ export namespace OpenApiDocumentFactory {
     version?: '3.0' | '3.1';
     /** Only include types/fields/parameters visible in this scope. */
     scope?: string;
+    /** Language to resolve documentation texts in, with the same rules as
+     *  `ApiDocument#export({ lang })`. The texts written in the source are
+     *  used when omitted. */
+    lang?: string;
   }
 
   /**
@@ -48,6 +55,10 @@ export namespace OpenApiDocumentFactory {
    * Generates an OpenAPI 3.0 or 3.1 document from an Opra `ApiDocument`.
    * The `ApiDocument`'s `api.transport` must be `'http'` — OPRA's MQ/WS
    * transports have no OpenAPI equivalent.
+   *
+   * The `operationId` of an operation is its name. When several operations
+   * have the same name, each of them gets the names of its controllers in
+   * front instead, such as `Customers_get`, since the ids must be unique.
    *
    * @param document - The OPRA API document. Its API must be an HTTP API.
    * @param options - Generation options.
@@ -102,7 +113,9 @@ export namespace OpenApiDocumentFactory {
     const ctx = new OpenApiGenerateContext(options);
 
     const paths: Record<string, OpenApi.PathItemObject> = {};
-    mapHttpControllers(api.controllers.values(), ctx, paths);
+    const qualifiedIds = new Map<OpenApi.OperationObject, string>();
+    mapHttpControllers(api.controllers.values(), ctx, paths, qualifiedIds);
+    makeOperationIdsUnique(paths, qualifiedIds);
 
     // Every named type registered on the document becomes a
     // `components.schemas` entry, even one no HTTP operation happens to
@@ -112,7 +125,7 @@ export namespace OpenApiDocumentFactory {
       mapDataTypeRef(dataType, ctx);
     }
 
-    const info = document.info || {};
+    const info = document.exportInfo({ lang: ctx.lang });
     const out: OpenApi.Document = {
       openapi: ctx.version === '3.1' ? '3.1.0' : '3.0.3',
       info: omitUndefined({
@@ -130,14 +143,32 @@ export namespace OpenApiDocumentFactory {
       paths,
     };
     if (api.servers?.length) {
-      out.servers = api.servers.map(s =>
-        omitUndefined({ url: s.url, description: s.description }),
+      out.servers = api.servers.map((s, i) =>
+        omitUndefined({
+          url: s.url,
+          description: ctx.translate(
+            api,
+            { description: s.description },
+            ['description'],
+            ['servers', s.docKey || s.url || String(i)],
+          ).description,
+        }),
       );
     } else if (api.url) out.servers = [{ url: api.url }];
     if (api.sections?.length) {
-      out.tags = api.sections.map(g =>
-        omitUndefined({ name: g.name, description: g.description }),
-      );
+      out.tags = api.sections.map(g => {
+        const texts = ctx.translate(
+          api,
+          { title: g.title, description: g.description },
+          ['title', 'description'],
+          ['sections', g.docKey || g.name],
+        );
+        return omitUndefined({
+          name: g.name,
+          'x-displayName': texts.title || undefined,
+          description: texts.description,
+        });
+      });
     }
     if (Object.keys(ctx.schemas).length)
       out.components = { schemas: ctx.schemas };

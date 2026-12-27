@@ -108,7 +108,14 @@ export namespace ApiUiSchemaBuilder {
         transport: 'http',
         url: api.url,
         servers: mapPlainList(api, api.servers, 'servers', s => s.url, ctx),
-        sections: mapPlainList(api, api.sections, 'sections', s => s.name, ctx),
+        sections: mapPlainList(
+          api,
+          api.sections,
+          'sections',
+          s => s.name,
+          ctx,
+          ['title', 'description'],
+        ),
         controllers,
       });
     }
@@ -261,12 +268,15 @@ class BuildContext {
  * no matter what `?lang=` asked for) and keeps `docKey` — an authoring aid,
  * never part of what is published — out of the shipped tree.
  */
-function mapPlainList<T extends { description?: string; docKey?: string }>(
+function mapPlainList<
+  T extends { title?: string; description?: string; docKey?: string },
+>(
   api: HttpApi,
   items: T[] | undefined,
   container: string,
   keyOf: (item: T) => string | undefined,
   ctx: BuildContext,
+  fields: TranslatableField[] = ['description'],
 ): T[] | undefined {
   if (!items?.length) return undefined;
   return items.map((item, i) => {
@@ -274,7 +284,7 @@ function mapPlainList<T extends { description?: string; docKey?: string }>(
     return ctx.translate(
       api,
       rest as T,
-      ['description'],
+      fields,
       [container, docKey || keyOf(item) || String(i)],
       // A server's `url` is environment-dependent, so keying documentation
       // by it is fragile unless a `docKey` says otherwise; a section's `name`

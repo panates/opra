@@ -198,7 +198,12 @@ describe('api-ui:ApiUiSchemaBuilder (translations)', () => {
         tr: {
           api: {
             servers: { prod: { description: 'Üretim' } },
-            sections: { Pets: { description: 'Evcil hayvan yönetimi' } },
+            sections: {
+              Pets: {
+                title: 'Evcil hayvanlar',
+                description: 'Evcil hayvan yönetimi',
+              },
+            },
             controllers: {
               Notes: {
                 operations: { findMany: { title: 'Notları listele' } },
@@ -219,6 +224,8 @@ describe('api-ui:ApiUiSchemaBuilder (translations)', () => {
     expect(schema.api.sections[0].description).toStrictEqual(
       'Evcil hayvan yönetimi',
     );
+    expect(schema.api.sections[0].title).toStrictEqual('Evcil hayvanlar');
+    expect(schema.api.sections[0].name).toStrictEqual('Pets');
   });
 
   it('Should never ship docKey, which is an authoring aid', () => {

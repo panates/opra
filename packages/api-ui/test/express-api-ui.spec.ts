@@ -473,6 +473,14 @@ describe('api-ui:expressApiUi studio', () => {
     expect(res.text).toContain('"studioParam":"edit"');
   });
 
+  it('Should save to an address under its own mount path', async () => {
+    const page = await supertest(app).get('/reference/?edit=1&lang=en');
+    const url = (name: string) =>
+      new RegExp(`"${name}":"([^"]+)"`).exec(page.text)![1];
+    expect(url('saveUrl')).toStrictEqual('/reference/_studio/save');
+    expect(url('addLanguageUrl')).toStrictEqual('/reference/_studio/language');
+  });
+
   it('Should serve the studio when the request asks for it', async () => {
     const res = await supertest(app).get('/reference?edit=1');
     expect(res.status).toBe(200);

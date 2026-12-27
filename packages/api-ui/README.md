@@ -43,6 +43,30 @@ import { expressApiUi } from '@opra/api-ui';
 app.use('/reference', expressApiUi(apiDocument, { pageTitle: 'My API' }));
 ```
 
+### Static site
+
+`ApiUiFactory.renderStatic` makes every file of a reference that needs no server: the page in each language, and the files its "Export" menu asks for. Write them to a directory and publish it.
+
+```ts
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { ApiUiFactory } from '@opra/api-ui';
+
+const files = await ApiUiFactory.renderStatic(apiDocument, {
+  languages: ['en', 'tr'],
+  defaultGroupBy: 'sections',
+});
+for (const file of files) {
+  const target = path.join('dist/reference', file.path);
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  await fs.writeFile(target, file.contents);
+}
+```
+
+With more than one language, each one gets its own directory (`en/`, `tr/`) and nothing is written at the root, so redirect the root to the language you prefer. Making the export files needs `@opra/openapi`, `@opra/cli` and `esbuild`.
+
+To publish a page you made with `render()`, pass `languageUrls` (such as `{ en: '/en/', tr: '/tr/' }`) to tell the language selector where the other languages are.
+
 Unlike Swagger UI or Scalar, this package renders Opra's own native schema directly — controllers (with nested sub-controllers), operations, and data types (complex, simple, enum, union, mixin, mapped) — with no conversion to OpenAPI and no external UI dependency. The whole client-side renderer is a small, dependency-free vanilla JS/CSS bundle inlined into the page.
 
 The reference UI is organized as separate pages (not one long scrolling document): an overview page, one page per controller, one page per operation, and one page per named model, all linked from a sidebar tree that mirrors the controller hierarchy and groups models by kind.

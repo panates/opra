@@ -250,6 +250,41 @@ button.studio-lang:hover {
   outline-color: var(--accent);
 }
 
+/* The sections' own texts on the overview page (see `renderSectionTexts` in
+   app.js): the section's name, then one line per text. */
+.section-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.section-texts > a {
+  color: var(--accent);
+  align-self: flex-start;
+}
+
+.section-text {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.section-text-field {
+  flex: 0 0 90px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.section-text-value,
+.section-text > .studio-editor {
+  flex: 1;
+  min-width: 0;
+}
+
 /* Still on screen while its editor is open below it. */
 .studio-editing {
   opacity: 0.5;

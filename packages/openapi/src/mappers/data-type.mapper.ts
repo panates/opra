@@ -55,7 +55,10 @@ function mapField(
   }
 
   const extra: OpenApi.SchemaObject = {};
-  if (field.description) extra.description = field.description;
+  const { description } = ctx.translate(field, {
+    description: field.description,
+  });
+  if (description) extra.description = description;
   if (field.default !== undefined) extra.default = field.default;
   if (field.readonly) extra.readOnly = true;
   if (field.writeonly) extra.writeOnly = true;
@@ -168,8 +171,10 @@ export function mapDataType(
     );
     schema = {};
   }
-  if (dataType.description && !schema.description)
-    schema.description = dataType.description;
+  const { description } = ctx.translate(dataType, {
+    description: dataType.description,
+  });
+  if (description && !schema.description) schema.description = description;
   return schema;
 }
 

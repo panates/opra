@@ -31,7 +31,10 @@ export function mapHttpParameter(
     in: param.location,
     schema,
   };
-  if (param.description) out.description = param.description;
+  const { description } = ctx.translate(param, {
+    description: param.description,
+  });
+  if (description) out.description = description;
   // OpenAPI mandates `required: true` for every path parameter.
   if (param.location === 'path' || param.required) out.required = true;
   if (param.deprecated) out.deprecated = true;

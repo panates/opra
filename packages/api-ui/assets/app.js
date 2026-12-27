@@ -36,8 +36,14 @@
     // ignore
   }
 
+  // The grouping the server asked for, until the reader picks one.
+  var defaultGroupBy = (window.__OPRA_UI__ || {}).defaultGroupBy;
+  if (defaultGroupBy === 'structure' || defaultGroupBy === 'sections') {
+    state.groupBy = defaultGroupBy;
+  }
+
   // A user's Group By choice, same persistence pattern as the theme above —
-  // it would otherwise silently reset to 'structure' on every reload, since
+  // it would otherwise silently reset to the default on every reload, since
   // `state` itself is in-memory only.
   try {
     var storedGroupBy = localStorage.getItem('opra-ui-groupby');
@@ -343,8 +349,47 @@
    *  it as more of that sentence puts the literal `:::tip` on the page. */
   var ADMONITION_RE = /^:::(note|tip|info|warning|danger)\s*(.*)$/i;
 
+  /** Matches a line that opens a fenced code block: three or more backticks
+   *  or tildes, then the language. A backtick after the opening ones makes
+   *  it inline code instead. Returns `[, indentation, fence]` or `null`. */
+  function matchFence(line) {
+    var m = /^(\s*)(`{3,}|~{3,})/.exec(line);
+    if (!m) return null;
+    if (m[2].charAt(0) === '`' && line.indexOf('`', m[0].length) !== -1)
+      return null;
+    return m;
+  }
+
+  /** Reads the fenced code block that starts at `lines[start]`. It ends at a
+   *  fence of the same character that is at least as long, or at the end of
+   *  the text when it is never closed. The fence's own indentation is taken
+   *  off every line, so a block inside a list item is not shifted. */
+  function readFence(lines, start) {
+    var m = matchFence(lines[start]);
+    var indent = m[1].length;
+    var code = [];
+    var i = start + 1;
+    for (; i < lines.length; i++) {
+      var closing = /^\s*(`{3,}|~{3,})\s*$/.exec(lines[i]);
+      if (
+        closing &&
+        closing[1].charAt(0) === m[2].charAt(0) &&
+        closing[1].length >= m[2].length
+      ) {
+        i++;
+        break;
+      }
+      var leading = /^\s*/.exec(lines[i])[0].length;
+      code.push(lines[i].slice(Math.min(indent, leading)));
+    }
+    return {
+      html: '<pre><code>' + mdEscape(code.join('\n')) + '</code></pre>',
+      next: i,
+    };
+  }
+
   /** A small, safe subset of markdown: headings, paragraphs, blockquotes,
-   *  ordered/unordered lists, admonitions (Docusaurus's `:::tip ... :::`
+   *  ordered/unordered lists, fenced code blocks, admonitions (Docusaurus's `:::tip ... :::`
    *  fenced callouts), and the inline styles above. Good enough for
    *  API/model descriptions without pulling in a markdown dependency. */
   function mdToHtml(doc, src) {
@@ -356,6 +401,12 @@
       var line = lines[i];
       if (!line.trim()) {
         i++;
+        continue;
+      }
+      if (matchFence(line)) {
+        var fence = readFence(lines, i);
+        html += fence.html;
+        i = fence.next;
         continue;
       }
       var h = /^(#{1,4})\s+(.*)$/.exec(line);
@@ -415,6 +466,9 @@
           // A list item's text can wrap onto plain continuation lines —
           // anything non-blank that doesn't itself start a new block —
           // before the next item or a blank line ends it.
+          // An indented code block belongs to the item; one at the margin
+          // ends the list.
+          var itemHtml = '';
           var itemLines = [lines[i].replace(itemRe, '')];
           i++;
           while (
@@ -426,10 +480,21 @@
             !/^>\s?/.test(lines[i]) &&
             !ADMONITION_RE.test(lines[i])
           ) {
+            var itemFence = matchFence(lines[i]);
+            if (itemFence) {
+              if (!itemFence[1]) break;
+              var block = readFence(lines, i);
+              itemHtml += mdInline(doc, itemLines.join(' ')) + block.html;
+              itemLines = [];
+              i = block.next;
+              continue;
+            }
             itemLines.push(lines[i].trim());
             i++;
           }
-          items.push('<li>' + mdInline(doc, itemLines.join(' ')) + '</li>');
+          items.push(
+            '<li>' + itemHtml + mdInline(doc, itemLines.join(' ')) + '</li>',
+          );
         }
         html +=
           (ordered ? '<ol>' : '<ul>') +
@@ -445,7 +510,8 @@
         !/^[-*]\s+/.test(lines[i]) &&
         !/^\d+\.\s+/.test(lines[i]) &&
         !/^>\s?/.test(lines[i]) &&
-        !ADMONITION_RE.test(lines[i])
+        !ADMONITION_RE.test(lines[i]) &&
+        !matchFence(lines[i])
       ) {
         para.push(lines[i]);
         i++;
@@ -509,11 +575,28 @@
       dir: 'auto',
       html: mdToHtml(doc, description),
     });
+    attachChipHovers(node, doc);
+    return markEditable(node, owner, field || 'description');
+  }
+
+  function attachChipHovers(node, doc) {
     node.querySelectorAll('.type-chip').forEach(function (chip) {
       var m = MODEL_LINK_RE.exec(chip.getAttribute('href') || '');
       if (m) attachTypeHover(chip, doc, decodeURIComponent(m[1]));
     });
-    return markEditable(node, owner, field || 'description');
+  }
+
+  /** The inline half of `mdBlock`, for a text that sits where a block-level
+   *  element can't: `code`, emphasis and links are rendered, everything else
+   *  stays as written. */
+  function mdSpan(doc, text, cls) {
+    var node = el('span', {
+      class: cls,
+      dir: 'auto',
+      html: mdInline(doc, text),
+    });
+    attachChipHovers(node, doc);
+    return node;
   }
 
   // ---------- icons (inline SVG, no external dependency) ----------
@@ -2034,6 +2117,12 @@
     return out;
   }
 
+  /** The heading of a section: its `title` when it has one. `name` is the
+   *  key operations refer to it by, and stays the same in every language. */
+  function sectionTitle(section) {
+    return section.title || section.name;
+  }
+
   /** The document's sections in the order the sidebar shows them: the ones
    *  `api.sections` declares, in declaration order, then any name an
    *  operation references without declaring, then "Ungrouped" - mirroring
@@ -2316,7 +2405,8 @@
       doc.api.sections &&
       doc.api.sections.length
     ) {
-      renderSectionsSection(main, docKey, doc);
+      // The studio lists the sections in a form that can be edited instead.
+      if (!authoring) renderSectionsSection(main, docKey, doc);
       return;
     }
     var section = el('div', { class: 'section' }, [
@@ -2344,6 +2434,55 @@
     main.appendChild(section);
   }
 
+  /** The studio's place to write the sections' own texts. A section has no
+   *  page, and in the reader's view its title and description are part of a
+   *  link, so this lists each of them as a block that can be edited. It lists
+   *  every declared section, also one that no operation is in yet, and does
+   *  so in both groupings: the "still undocumented" list leads here. */
+  function renderSectionTexts(main, docKey, doc) {
+    var declared = (doc.api && doc.api.sections) || [];
+    if (!declared.length) return;
+    var routes = {};
+    sectionsOf(doc).forEach(function (g) {
+      routes[g.section.name] = g.entries[0].route;
+    });
+    function textRow(section, field) {
+      return el('div', { class: 'section-text' }, [
+        // The field's name in the bundle, which is also what the
+        // "still undocumented" list calls it.
+        el('span', { class: 'mono section-text-field' }, [field]),
+        section[field]
+          ? markEditable(
+              el('div', { class: 'section-text-value', dir: 'auto' }, [
+                section[field],
+              ]),
+              section,
+              field,
+            )
+          : emptySlot(section, field, 'section-text-value'),
+      ]);
+    }
+    var list = el('div', { class: 'section' }, [
+      el('h2', {}, [t('sidebar.sections')]),
+    ]);
+    declared.forEach(function (section) {
+      var name = (section.icon ? section.icon + ' ' : '') + section.name;
+      var route = Object.prototype.hasOwnProperty.call(routes, section.name)
+        ? routes[section.name]
+        : null;
+      list.appendChild(
+        el('div', { class: 'section-texts' }, [
+          route
+            ? el('a', { class: 'mono', href: hrefFor(docKey, route) }, [name])
+            : el('span', { class: 'mono' }, [name]),
+          textRow(section, 'title'),
+          textRow(section, 'description'),
+        ]),
+      );
+    });
+    main.appendChild(list);
+  }
+
   /** The overview's "Sections" view: one row per section, carrying the
    *  thing the sidebar has nowhere to put - the section's own description.
    *  A row links to the first operation in its section, since a section is
@@ -2356,8 +2495,8 @@
     ]);
     groups.forEach(function (g) {
       var name = g.section.icon
-        ? g.section.icon + ' ' + g.section.name
-        : g.section.name;
+        ? g.section.icon + ' ' + sectionTitle(g.section)
+        : sectionTitle(g.section);
       section.appendChild(
         el(
           'a',
@@ -2466,6 +2605,7 @@
     // that document references itself/its siblings.
     if (state.docKey === 'root') renderReferencesSection(main);
     renderControllersSection(main, state.docKey, doc);
+    if (authoring) renderSectionTexts(main, state.docKey, doc);
     renderModelsSection(main, state.docKey, doc);
 
     renderInfoMeta(main, doc, info);
@@ -4541,7 +4681,10 @@
         );
       }
       railFooterCode.textContent = formatStatusCode(r.statusCode);
-      railFooterDesc.textContent = r.description || '';
+      railFooterDesc.textContent = '';
+      if (r.description) {
+        railFooterDesc.appendChild(mdSpan(doc, r.description, 'response-desc'));
+      }
     }
 
     function selectResponse(i) {
@@ -4616,14 +4759,14 @@
             formatStatusCode(r.statusCode),
           ]),
           el('span', { class: 'response-col' }, [
-            // Plain text rather than `mdBlock`: a block-level markdown div
+            // Inline markdown rather than `mdBlock`: a block-level markdown div
             // inside a `<summary>` costs the row its disclosure marker (which
             // is why this one is drawn above). It is still one of the
             // document's own texts, so the studio gets to edit it here — and
             // gets a placeholder when it has never been written.
             r.description
               ? markEditable(
-                  el('span', { class: 'response-desc' }, [r.description]),
+                  mdSpan(doc, r.description, 'response-desc'),
                   r,
                   'description',
                 )
@@ -5498,9 +5641,9 @@
         var label = g.icon
           ? el('span', {}, [
               el('span', { class: 'group-icon' }, [g.icon]),
-              ' ' + g.name,
+              ' ' + sectionTitle(g),
             ])
-          : g.name;
+          : sectionTitle(g);
         var key = 'group:' + g.name;
         var section = buildCollapsibleSection(
           'group-title',
@@ -6302,11 +6445,9 @@
         menu.hidden = true;
         openPickerMenu = null;
         if (s === ui.scope) return;
-        window.location.href =
-          (ui.basePath || '') +
-          '/' +
-          encodeURIComponent(s) +
-          window.location.hash;
+        window.location.href = pageUrl(
+          (ui.basePath || '') + '/' + encodeURIComponent(s) + '/',
+        );
       });
       menu.appendChild(item);
     });
@@ -6337,6 +6478,15 @@
     return code;
   }
 
+  /** The address given for a language's own page, if any. */
+  function languageUrl(ui, code) {
+    var urls = ui.languageUrls || {};
+    var key = Object.keys(urls).filter(function (k) {
+      return k.toLowerCase() === code.toLowerCase();
+    })[0];
+    return key && urls[key];
+  }
+
   /** The header's language selector: a round icon button (same shape as the
    *  theme toggle beside it) opening the same `.picker-menu` the scope
    *  selector uses. `null` whenever the server embedded fewer than two
@@ -6350,8 +6500,10 @@
    *
    *  Like the scope selector, picking one is a *real navigation*: the page
    *  is rendered (and cached) per language on the server, so this reloads
-   *  with `?lang=` set, keeping `location.hash` so the reader stays on the
-   *  same operation/model page in their new language. */
+   *  with `?lang=` set, or goes to the language's own address when the page
+   *  was given one (`ui.languageUrls`, for a static site), keeping
+   *  `location.hash` so the reader stays on the same operation/model page in
+   *  their new language. */
   function languageSelector(ui) {
     if (!ui.languages || ui.languages.length < 2) return null;
     var active = UI_LANG;
@@ -6387,6 +6539,11 @@
         menu.hidden = true;
         openPickerMenu = null;
         if (code === active) return;
+        var ownUrl = languageUrl(ui, code);
+        if (ownUrl) {
+          window.location.href = pageUrl(ownUrl);
+          return;
+        }
         var url = new URL(window.location.href);
         url.searchParams.set('lang', code);
         window.location.href = url.toString();
@@ -6425,9 +6582,22 @@
    *  `expressApiUi` in `express-api-ui.ts`) — always the mount root
    *  (`location.pathname`), since every real navigation in this app goes
    *  through `location.hash` instead; `location.pathname` never changes
-   *  regardless of which document/page is currently open. */
+   *  regardless of which document/page is currently open. A static page can
+   *  also be opened by its file name, which is not part of the root. */
   function exportBaseUrl() {
-    return location.pathname.replace(/\/+$/, '');
+    return location.pathname
+      .replace(/\/index\.html?$/i, '')
+      .replace(/\/+$/, '');
+  }
+
+  /** The address of a sibling rendering of this page (another language or
+   *  scope), open at the operation/model being read. A relative `url` is
+   *  resolved against the directory this page is in, whether or not it was
+   *  opened with the trailing slash. */
+  function pageUrl(url) {
+    var out = new URL(url, location.origin + exportBaseUrl() + '/');
+    out.hash = location.hash;
+    return out.toString();
   }
 
   /** Carries this page's own language (see `window.__OPRA_UI__.lang`, set

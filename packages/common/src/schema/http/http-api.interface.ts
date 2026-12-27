@@ -16,10 +16,13 @@ export interface HttpServer {
  * operation joins a section by listing this `name` in its own
  * `HttpOperation.sections`. `icon` has no OpenAPI equivalent: a plain string
  * (e.g. an emoji) the UI renders as-is next to the section's title, not a
- * key into some fixed icon set.
+ * key into some fixed icon set. `title` is the heading shown for the
+ * section, a documentation text that can be translated; `name` is the key
+ * operations refer to, and the heading when there is no `title`.
  */
 export interface HttpSection {
   name: string;
+  title?: string;
   description?: string;
   icon?: string;
 }

@@ -3,6 +3,7 @@ export * from './api-ui-handler.js';
 export * from './express/express-api-ui.js';
 export * from './fastify/fastify-api-ui.js';
 export * from './html-template.js';
+export type { ApiUiStaticFile, ApiUiStaticOptions } from './static-files.js';
 export * from './studio/docs-studio.js';
 export * from './studio/studio-document.js';
 export * from './types.js';

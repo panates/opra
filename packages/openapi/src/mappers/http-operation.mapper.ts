@@ -42,12 +42,19 @@ export function mapHttpOperation(
     if (mapped) parameters.push(mapped);
   }
 
+  const texts = ctx.translate(
+    operation,
+    { title: operation.title, description: operation.description },
+    ['title', 'description'],
+  );
   const out: OpenApi.OperationObject = {
+    // Replaced when another operation has the same name, see
+    // `makeOperationIdsUnique`.
     operationId: operation.name,
     responses: mapHttpResponses(operation.responses, ctx),
   };
-  if (operation.title) out.summary = operation.title;
-  if (operation.description) out.description = operation.description;
+  if (texts.title) out.summary = texts.title;
+  if (texts.description) out.description = texts.description;
   if (operation.sections?.length) out.tags = operation.sections;
   if (parameters.length) out.parameters = parameters;
   if (operation.requestBody)

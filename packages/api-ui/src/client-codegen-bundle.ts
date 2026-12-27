@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { packageDir } from './read-asset.js';
 
 export interface ClientCodegenFile {
   contents: Uint8Array;
@@ -47,8 +48,9 @@ export function buildClientCodegenBundle(): Promise<
     // `codegen-bundle/` sits outside `src/`, a sibling of `assets/`/
     // `test/` — kept out of both the normal `src` → `build` TS compile
     // and `ts-cleanup`'s reach, the same reasoning `html-template.ts`'s
-    // own comment gives for why `assets/*` lives there too.
-    const codegenDir = path.join(dir, '..', 'codegen-bundle');
+    // own comment gives for why `assets/*` lives there too. `postbuild`
+    // copies both beside the compiled modules.
+    const codegenDir = packageDir('codegen-bundle');
     const entry = path.join(codegenDir, 'browser-entry.ts');
     const shimsDir = path.join(codegenDir, 'node-shims');
 

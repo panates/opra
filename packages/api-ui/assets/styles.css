@@ -169,18 +169,6 @@ body {
   height: 100vh;
 }
 
-@media (max-width: 1100px) {
-  /* Below this width the reading column plus the rail (TOC, and on an
-     operation page its request body example) no longer both fit
-     comfortably — drop the rail rather than squeeze the reading width
-     further (see `.content-col`'s own max-width, which is what actually
-     keeps text/dividers/code blocks aligned; the rail is a bonus for wide
-     viewports, not load-bearing). */
-  .rail-col {
-    display: none;
-  }
-}
-
 a {
   color: inherit;
 }
@@ -3427,4 +3415,213 @@ a.doc-meta-value:hover {
 .response-rail-footer .footer-status code {
   direction: ltr;
   unicode-bidi: isolate;
+}
+
+/* Only for narrow screens: the button that opens the sidebar, the shade behind
+   the open sidebar, and the icon that stands for the scope button's text. */
+.sidebar-toggle,
+.sidebar-backdrop,
+.scope-icon {
+  display: none;
+}
+
+/* ==========================================================================
+   Narrow screens
+   --------------------------------------------------------------------------
+   Last in the file on purpose: a media query adds no specificity, so a rule
+   above would lose to any later one for the same class.
+   ========================================================================== */
+
+/* The reading column and the rail no longer fit side by side. The examples
+   move under the text they belong to; the "on this page" list, which only
+   repeats the headings, goes away. */
+@media (max-width: 1100px) {
+  .page-row {
+    flex-direction: column;
+    row-gap: 28px;
+  }
+
+  .content-col,
+  .rail-col {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    max-width: 600px;
+  }
+
+  .toc,
+  .toc-wrap {
+    display: none;
+  }
+
+  .rail-example {
+    position: static;
+  }
+
+  .header .search {
+    width: 180px;
+  }
+
+  .header-export-btn {
+    white-space: nowrap;
+  }
+
+  .picker-wrap,
+  .picker-label {
+    min-width: 0;
+  }
+}
+
+/* The sidebar no longer fits beside the text: it slides in over it. */
+@media (max-width: 800px) {
+  #app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'header'
+      'main';
+    height: 100dvh;
+  }
+
+  .main {
+    padding: 24px 16px 96px;
+  }
+
+  /* Above the open sidebar, so that the button can close it again. */
+  .header {
+    z-index: 3;
+    gap: 4px;
+    padding: 0 12px;
+  }
+
+  .sidebar {
+    position: fixed;
+    z-index: 2;
+    top: 56px;
+    bottom: 0;
+    inset-inline-start: 0;
+    width: min(300px, 85vw);
+    /* Hidden, not only moved away: the links must not take the focus. */
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform 0.2s ease,
+      visibility 0.2s;
+  }
+
+  [dir='rtl'] .sidebar {
+    transform: translateX(100%);
+  }
+
+  .nav-open .sidebar,
+  [dir='rtl'] .nav-open .sidebar {
+    visibility: visible;
+    transform: none;
+  }
+
+  .nav-open .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    z-index: 1;
+    inset: 56px 0 0;
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  .sidebar-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .sidebar-toggle:hover {
+    background: var(--surface);
+  }
+
+  /* The header keeps its controls and drops their texts. */
+  .header-logo,
+  .header-divider,
+  .header-export-btn > span:not(.icon),
+  .picker .header-version,
+  .header .search-kbd {
+    display: none;
+  }
+
+  .header-export-btn > .scope-icon {
+    display: inline-flex;
+  }
+
+  .header-right {
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  /* The menus open from the edge of the screen: under their own buttons they
+     would run past it. */
+  .header-scope-wrap,
+  .header-export-wrap,
+  .header-lang-wrap {
+    position: static;
+  }
+
+  .header-right .picker-menu {
+    top: 50px;
+    inset-inline: auto 12px;
+  }
+
+  /* Only the magnifying glass, until it has the focus: then the box covers
+     the header. */
+  .header .search {
+    position: static;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  .header .search::before {
+    position: relative;
+    display: block;
+    inset-inline-start: 9px;
+  }
+
+  .header .search input {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-end: 12px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .header .search:focus-within::before {
+    position: absolute;
+    z-index: 1;
+    inset-inline-start: 24px;
+  }
+
+  .header .search:focus-within input {
+    width: calc(100% - 24px);
+    padding-inline: 38px 12px;
+    opacity: 1;
+    cursor: text;
+  }
+
+  .search-popup {
+    inset-inline-end: 12px;
+    width: min(440px, calc(100vw - 24px));
+  }
+
+  /* Safari on a phone zooms the page into a field with smaller text. */
+  input {
+    font-size: 16px !important;
+  }
 }

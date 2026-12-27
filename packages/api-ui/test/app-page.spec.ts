@@ -166,3 +166,103 @@ describe('api-ui:app.js page addresses', () => {
     expect(languageUrl({}, 'tr')).toBeUndefined();
   });
 });
+
+describe('api-ui:narrow screens', () => {
+  const styles = fs.readFileSync(
+    path.join(
+      path.dirname(fileURLToPath(import.meta.url)),
+      '../assets/styles.css',
+    ),
+    'utf-8',
+  );
+
+  it('Should keep the narrow-screen rules after the rules they replace', () => {
+    // A media query adds no specificity: of two rules for the same class,
+    // the later one wins.
+    const narrow = styles.indexOf('@media (max-width');
+    expect(narrow).toBeGreaterThan(0);
+    for (const rule of [
+      '.header {',
+      '.header-export-btn {',
+      '.main {',
+      '.page-row {',
+      '.picker-menu {',
+      '.rail-col {',
+      '.search-popup {',
+      '.sidebar {',
+      '.toc,',
+      '.toc-wrap {',
+    ]) {
+      const base = styles.indexOf(`\n${rule}`);
+      expect(base).toBeGreaterThan(0);
+      expect(base).toBeLessThan(narrow);
+    }
+  });
+
+  function setup() {
+    class Target {
+      handlers: Record<string, (ev?: any) => void> = {};
+      attrs: Record<string, string> = {};
+      focused = false;
+      addEventListener(name: string, fn: (ev?: any) => void) {
+        this.handlers[name] = fn;
+      }
+      setAttribute(name: string, value: string) {
+        this.attrs[name] = value;
+      }
+      focus() {
+        this.focused = true;
+      }
+    }
+    const classes = new Set<string>();
+    const app = {
+      classList: {
+        toggle: (name: string, on: boolean) =>
+          on ? classes.add(name) : classes.delete(name),
+        contains: (name: string) => classes.has(name),
+      },
+    };
+    const [button, backdrop, navList, window, document] = Array.from(
+      { length: 5 },
+      () => new Target(),
+    );
+    const { initNavToggle } = load(['initNavToggle'], { window, document });
+    initNavToggle(app, button, backdrop, navList);
+    button.handlers.click();
+    return {
+      button,
+      backdrop,
+      navList,
+      window,
+      document,
+      isOpen: () => classes.has('nav-open'),
+    };
+  }
+
+  it('Should open and close the sidebar with its button', () => {
+    const { button, isOpen } = setup();
+    expect(isOpen()).toBe(true);
+    expect(button.attrs['aria-expanded']).toStrictEqual('true');
+    button.handlers.click();
+    expect(isOpen()).toBe(false);
+    expect(button.attrs['aria-expanded']).toStrictEqual('false');
+  });
+
+  it('Should close the sidebar once the reader picks a page or leaves it', () => {
+    let s = setup();
+    s.navList.handlers.click({ target: { closest: () => null } });
+    expect(s.isOpen()).toBe(true);
+    s.navList.handlers.click({ target: { closest: () => ({}) } });
+    expect(s.isOpen()).toBe(false);
+    s = setup();
+    s.window.handlers.hashchange();
+    expect(s.isOpen()).toBe(false);
+    s = setup();
+    s.backdrop.handlers.click();
+    expect(s.isOpen()).toBe(false);
+    s = setup();
+    s.document.handlers.keydown({ key: 'Escape' });
+    expect(s.isOpen()).toBe(false);
+    expect(s.button.focused).toBe(true);
+  });
+});

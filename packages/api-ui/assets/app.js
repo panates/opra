@@ -6321,6 +6321,37 @@
 
   // ---------- app shell ----------
 
+  /** Opens and closes the sidebar on a narrow screen, where it lies over the
+   *  page. On a wide one the class it sets has no effect (see "Narrow
+   *  screens" in styles.css). */
+  function initNavToggle(app, button, backdrop, navList) {
+    function setOpen(open) {
+      app.classList.toggle('nav-open', open);
+      button.setAttribute('aria-expanded', String(open));
+    }
+    function isOpen() {
+      return app.classList.contains('nav-open');
+    }
+    button.addEventListener('click', function () {
+      setOpen(!isOpen());
+    });
+    backdrop.addEventListener('click', function () {
+      setOpen(false);
+    });
+    // `hashchange` alone misses the link of the page already on screen.
+    navList.addEventListener('click', function (ev) {
+      if (!ev.defaultPrevented && ev.target.closest('a')) setOpen(false);
+    });
+    window.addEventListener('hashchange', function () {
+      setOpen(false);
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape' || !isOpen()) return;
+      setOpen(false);
+      button.focus();
+    });
+  }
+
   /** "⌘K" on a Mac, "Ctrl K" elsewhere — shown in the search box (see
    *  `init`) and must stay truthful: the same keys actually focus it,
    *  via the `keydown` listener registered in `init`. */
@@ -6426,8 +6457,13 @@
     if (!ui.scopes || ui.scopes.length < 2) return null;
     var btn = el(
       'button',
-      { class: 'header-export-btn', type: 'button', title: t('header.scope') },
+      {
+        class: 'header-export-btn',
+        type: 'button',
+        title: t('header.scopeActive', { scope: ui.scope || '' }),
+      },
       [
+        iconFor('tag', 'scope-icon'),
         el('span', {}, [t('header.scopeActive', { scope: ui.scope || '' })]),
         iconFor('chevronDown'),
       ],
@@ -7590,7 +7626,20 @@
     // `margin-left: auto` (see CSS) is what actually pushes the rest of
     // `.header-right` to the far edge regardless of what precedes it —
     // Docusaurus's own navbar layout (logo/brand left, search right).
-    var headerChildren = [];
+    var navToggle = el(
+      'button',
+      {
+        class: 'sidebar-toggle',
+        id: 'opra-sidebar-toggle',
+        type: 'button',
+        title: t('sidebar.sidebarGroup'),
+        'aria-label': t('sidebar.sidebarGroup'),
+        'aria-controls': 'opra-sidebar',
+        'aria-expanded': 'false',
+      },
+      [iconFor('menu')],
+    );
+    var headerChildren = [navToggle];
     if (ui.logo) {
       // Always the *main* (root) document's own "Document Info" page —
       // a fixed "home" destination, unlike the document picker beside it
@@ -8106,7 +8155,7 @@
     }
     syncFilterUi();
 
-    var sidebar = el('div', { class: 'sidebar' }, [
+    var sidebar = el('div', { class: 'sidebar', id: 'opra-sidebar' }, [
       el('div', { class: 'sidebar-filter' }, [
         el('div', { class: 'sidebar-groupby-wrap' }, [groupByBtn, groupByMenu]),
         el('div', { class: 'sidebar-groupby-wrap' }, [
@@ -8124,6 +8173,9 @@
     app.appendChild(header);
     app.appendChild(sidebar);
     app.appendChild(main);
+    var navBackdrop = el('div', { class: 'sidebar-backdrop' });
+    app.appendChild(navBackdrop);
+    initNavToggle(app, navToggle, navBackdrop, navList);
 
     // The Quick Filter box narrows the sidebar tree already on screen —
     // see its own `filterValue` line in `buildSidebar`.

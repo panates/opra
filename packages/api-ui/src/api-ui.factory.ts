@@ -1,12 +1,18 @@
 import type { ApiDocument } from '@opra/common';
 import { renderApiUiHtml } from './html-template.js';
 import { ApiUiSchemaBuilder } from './schema-builder.js';
+import {
+  type ApiUiStaticFile,
+  type ApiUiStaticOptions,
+  renderStaticFiles,
+} from './static-files.js';
 import type { ApiUiOptions } from './types.js';
 
 /**
  * Renders the interactive API reference page from an OPRA `ApiDocument`.
  *
- * Use `ApiUiFactory.render` when you serve or write the HTML yourself. To
+ * Use `ApiUiFactory.render` when you serve the HTML yourself, and
+ * `ApiUiFactory.renderStatic` to publish the reference as static files. To
  * mount the page on a server, use `expressApiUi` or `fastifyApiUi`.
  */
 export namespace ApiUiFactory {
@@ -76,5 +82,52 @@ export namespace ApiUiFactory {
         ...options,
       },
     );
+  }
+
+  /**
+   * Makes every file of a static API reference site: the page in each
+   * language, and beside it the files its "Export" menu asks for (the OPRA
+   * schema, the OpenAPI document and the TypeScript client generator). No
+   * server is needed; write the files to a directory and publish it.
+   *
+   * With more than one language, each one gets a directory named after it
+   * (`en/index.html`, `tr/index.html`), and the language selector moves
+   * between them. With `scopes`, each scope gets a directory below that.
+   * Nothing is written at the root then; redirect it to the language you
+   * prefer. The pages link to each other with relative addresses, so the
+   * site can be published under any path. The web server has to serve
+   * `index.html` for a directory.
+   *
+   * @param document - The API document to render.
+   * @param options - Rendering options. `languages` selects the languages to
+   *   make, and `languageUrls` replaces the address of a language's page when
+   *   you publish it somewhere else.
+   * @returns The files, with paths relative to the root of the site.
+   * @throws `Error` if the document has an HTTP API and one of the packages
+   *   that make the export files (`@opra/openapi`, `@opra/cli`, `esbuild`) is
+   *   not installed.
+   *
+   * @example
+   * ```ts
+   * import fs from 'node:fs/promises';
+   * import path from 'node:path';
+   * import { ApiUiFactory } from '@opra/api-ui';
+   *
+   * const files = await ApiUiFactory.renderStatic(apiDocument, {
+   *   languages: ['en', 'tr'],
+   *   defaultGroupBy: 'sections',
+   * });
+   * for (const file of files) {
+   *   const target = path.join('dist/reference', file.path);
+   *   await fs.mkdir(path.dirname(target), { recursive: true });
+   *   await fs.writeFile(target, file.contents);
+   * }
+   * ```
+   */
+  export async function renderStatic(
+    document: ApiDocument,
+    options?: ApiUiStaticOptions,
+  ): Promise<ApiUiStaticFile[]> {
+    return renderStaticFiles(document, options || {}, render);
   }
 }

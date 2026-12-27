@@ -3133,7 +3133,8 @@ a.doc-meta-value:hover {
   --adm-color: var(--delete);
 }
 
-.markdown code {
+.markdown code,
+.response-desc code {
   font-family: var(--font-mono);
   font-size: 0.9em;
   background: var(--code-bg);
@@ -3141,7 +3142,28 @@ a.doc-meta-value:hover {
   border-radius: 4px;
 }
 
-.markdown a {
+.markdown pre {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--code-bg);
+  overflow-x: auto;
+  /* Code reads left to right in a right-to-left page as well. */
+  direction: ltr;
+  text-align: left;
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre;
+}
+
+.markdown a,
+.response-desc a {
   color: var(--accent);
 }
 

@@ -13,7 +13,9 @@ import {
 import { expect } from 'expect';
 import express from 'express';
 import supertest from 'supertest';
+import { hasClientGenerator } from '../src/client-codegen-bundle.js';
 import { expressApiUi } from '../src/express/express-api-ui.js';
+import type { ApiUiOptions } from '../src/types.js';
 
 @ComplexType({ description: 'A customer' })
 class Customer {
@@ -352,6 +354,36 @@ describe('api-ui:expressApiUi (codegen bundle)', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('text/javascript');
     expect(res.text).toContain('generateTypeScriptClientZip');
+  });
+
+  const offersClient = async (options?: ApiUiOptions) => {
+    const server = express().use('/reference', expressApiUi(doc, options));
+    const { text } = await supertest(server).get('/reference');
+    return JSON.parse(/__OPRA_UI__ = (.*);<\/script>/.exec(text)![1])
+      .clientGenerator;
+  };
+
+  it('Should offer the client when its packages are installed', async () => {
+    expect(await offersClient()).toBe(true);
+    expect(await offersClient({ clientGenerator: false })).toBe(false);
+  });
+
+  it('Should see that a package of the generator is missing', () => {
+    for (const missing of ['esbuild', '@opra/cli']) {
+      expect(
+        hasClientGenerator(name => {
+          if (name === missing) throw new Error('ERR_MODULE_NOT_FOUND');
+        }),
+      ).toBe(false);
+    }
+  });
+
+  it('Should mark the packages of the generator as optional', () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    );
+    for (const name of ['esbuild', '@opra/cli'])
+      expect(manifest.peerDependenciesMeta[name]).toEqual({ optional: true });
   });
 
   it('Should respond 404 for an unknown codegen file', async () => {

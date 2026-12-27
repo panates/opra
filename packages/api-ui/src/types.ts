@@ -203,6 +203,14 @@ export interface ApiUiOptions {
    * @defaultValue `'structure'`
    */
   defaultGroupBy?: 'structure' | 'sections';
+  /**
+   * Whether the Export menu offers "TypeScript Client". `expressApiUi` and
+   * `fastifyApiUi` leave it out by default when `esbuild` or `@opra/cli`,
+   * the optional packages that make the client, is not installed.
+   *
+   * It only hides the menu item, it does not turn the generator off.
+   */
+  clientGenerator?: boolean;
   /** Logo shown at the top-left of the header. Defaults to OPRA's own
    *  logo; pass `null` to show none. */
   logo?: ApiUiLogo | null;

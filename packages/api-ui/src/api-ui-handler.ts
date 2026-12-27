@@ -1,7 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ApiDocument } from '@opra/common';
 import { ApiUiFactory } from './api-ui.factory.js';
-import { buildClientCodegenBundle } from './client-codegen-bundle.js';
+import {
+  buildClientCodegenBundle,
+  hasClientGenerator,
+} from './client-codegen-bundle.js';
 import { getDocsByKey } from './docs-by-key.js';
 import { DocsStudio } from './studio/docs-studio.js';
 import type { ApiUiOptions } from './types.js';
@@ -87,6 +90,7 @@ export function serveApiUi(
     options?.scopes && options.scopes.length > 1 ? options.scopes : undefined;
   const defaultScope = options?.scope || scopes?.[0];
   const docsByKey = getDocsByKey(document);
+  const clientGenerator = options?.clientGenerator ?? hasClientGenerator();
   /** Keyed by scope *and* language: both change what the page embeds, so
    *  one cache entry per combination. */
   const htmlByScope = new Map<string, string>();
@@ -297,6 +301,7 @@ export function serveApiUi(
         .then(editing =>
           studio.render(editing, {
             ...options,
+            clientGenerator,
             scope,
             studioParam: STUDIO_PARAM,
             ...languageLists(options?.languages),
@@ -324,6 +329,7 @@ export function serveApiUi(
       // scope's URL without hardcoding its own mount path.
       html = ApiUiFactory.render(document, {
         ...options,
+        clientGenerator,
         scope,
         lang,
         uiLang,

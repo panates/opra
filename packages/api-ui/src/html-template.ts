@@ -135,6 +135,7 @@ export function renderApiUiHtml(
     dir,
     basePath,
     defaultGroupBy,
+    clientGenerator: options.clientGenerator,
     // The query parameter that switches this page between reading and
     // writing, and the only thing either direction needs: the header's edit
     // button adds it, the studio's way back removes it. Absent unless the

@@ -37,6 +37,9 @@
     },
     "@opra/cli": {
       "optional": true
+    },
+    "esbuild": {
+      "optional": true
     }
   },
   "optionalDependencies": {

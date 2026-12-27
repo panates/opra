@@ -7,6 +7,22 @@ export interface ClientCodegenFile {
   contentType: string;
 }
 
+/**
+ * Whether the optional packages `buildClientCodegenBundle` needs are
+ * installed. It only looks them up: neither is loaded.
+ */
+export function hasClientGenerator(
+  resolve: (name: string) => unknown = name => import.meta.resolve(name),
+): boolean {
+  try {
+    resolve('esbuild');
+    resolve('@opra/cli');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 let cached: Promise<Map<string, ClientCodegenFile>> | undefined;
 
 /**

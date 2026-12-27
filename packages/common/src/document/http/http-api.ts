@@ -3,7 +3,10 @@ import { ResponsiveMap } from '../../helpers/index.js';
 import { OpraSchema } from '../../schema/index.js';
 import type { ApiDocument } from '../api-document.js';
 import { ApiBase } from '../common/api-base.js';
-import { applyTranslations } from '../common/translate-doc.js';
+import {
+  applyTranslations,
+  type TranslatableField,
+} from '../common/translate-doc.js';
 import { HttpController } from './http-controller.js';
 import type { HttpOperation } from './http-operation.js';
 
@@ -173,6 +176,7 @@ export class HttpApi extends ApiBase {
         'sections',
         s => s.name,
         options,
+        ['title', 'description'],
       ),
       controllers: {},
     };
@@ -189,12 +193,13 @@ export class HttpApi extends ApiBase {
    * the published schema.
    */
   protected exportPlainList<
-    T extends { description?: string; docKey?: string },
+    T extends { title?: string; description?: string; docKey?: string },
   >(
     items: T[] | undefined,
     container: string,
     keyOf: (item: T) => string | undefined,
     options?: ApiDocument.ExportOptions,
+    fields: TranslatableField[] = ['description'],
   ): T[] | undefined {
     if (!items) return undefined;
     return items.map((item, i) => {
@@ -203,7 +208,7 @@ export class HttpApi extends ApiBase {
         this,
         rest as T,
         options,
-        ['description'],
+        fields,
         [container, docKey || keyOf(item) || String(i)],
         // A server's `url` is usually environment-dependent, so keying
         // documentation by it is fragile — flagged unless a `docKey` says

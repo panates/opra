@@ -19,10 +19,13 @@ import { fileURLToPath } from 'node:url';
  * packaging step of their own.
  */
 export function readAsset(name: string): string {
+  return fs.readFileSync(path.join(packageDir('assets'), name), 'utf8');
+}
+
+/** The directory `name` of this package: beside the compiled modules in the
+ *  published package, one level up in the repository. */
+export function packageDir(name: string): string {
   const dir = path.dirname(fileURLToPath(import.meta.url));
-  const sibling = path.join(dir, 'assets', name);
-  const p = fs.existsSync(sibling)
-    ? sibling
-    : path.join(dir, '..', 'assets', name);
-  return fs.readFileSync(p, 'utf8');
+  const sibling = path.join(dir, name);
+  return fs.existsSync(sibling) ? sibling : path.join(dir, '..', name);
 }

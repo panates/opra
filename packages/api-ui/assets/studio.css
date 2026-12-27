@@ -804,3 +804,22 @@ button.studio-lang:hover {
   padding: 10px;
   color: var(--text-muted);
 }
+
+/* On a phone the header has room for the tick of the exit button, not for its
+   text, nor for a logo. */
+@media (max-width: 560px) {
+  .header .header-logo {
+    display: none;
+  }
+
+  .studio-exit {
+    gap: 0;
+    margin: 0;
+    padding-inline: 8px;
+    font-size: 0;
+  }
+
+  .studio-lang-wrap {
+    margin: 0;
+  }
+}

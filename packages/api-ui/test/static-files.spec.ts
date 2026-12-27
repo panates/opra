@@ -1,4 +1,8 @@
 import 'reflect-metadata';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
   ApiDocument,
   ApiDocumentFactory,
@@ -10,8 +14,10 @@ import {
 } from '@opra/common';
 import { expect } from 'expect';
 import express from 'express';
+import { unzipSync } from 'fflate';
 import supertest from 'supertest';
 import { ApiUiFactory, expressApiUi } from '../src/index.js';
+import { loadPageFunctions } from './_support/page-functions.js';
 
 @ComplexType({ description: 'A note' })
 class Note {
@@ -177,5 +183,105 @@ describe('api-ui:ApiUiFactory.renderStatic', () => {
     const res = await supertest(app).get('/reference/schema/Shared.json');
     expect(res.status).toBe(200);
     expect(res.body.info.title).toStrictEqual('Shared');
+  });
+});
+
+describe('api-ui:TypeScript client of a document with nested references', () => {
+  let doc: ApiDocument;
+  let account: ApiDocument;
+  let hidden: ApiDocument;
+
+  before(async () => {
+    const type = (name: string, fields: any) => ({
+      [name]: { kind: 'ComplexType', fields },
+    });
+    const create = (title: string, types: any, references?: any) =>
+      ApiDocumentFactory.createDocument({
+        spec: OpraSchema.SpecVersion,
+        info: { title, version: 'v1' },
+        references,
+        types,
+      } as any);
+    hidden = await create('Hidden', type('Secret', { a: 'string' }));
+    account = await create(
+      'Account',
+      type('Links', { secret: 'hidden:Secret' }),
+      { hidden },
+    );
+    const consoleDoc = await create(
+      'Console',
+      type('Organization', { links: 'account:Links' }),
+      { account },
+    );
+    doc = await ApiDocumentFactory.createDocument({
+      spec: OpraSchema.SpecVersion,
+      info: { title: 'Root', version: 'v1' },
+      references: { Console: consoleDoc, account },
+      api: {
+        transport: 'http',
+        name: 'TestApi',
+        controllers: [NotesController],
+      },
+      types: [Note],
+    });
+  });
+
+  /** Runs the page's own function against `get`, which serves the files. */
+  async function collect(get: (key: string) => Promise<any>) {
+    const { fetchReferenceSchemas } = loadPageFunctions([
+      'fetchReferenceSchemas',
+    ]);
+    const asked: string[] = [];
+    const root = await get('root');
+    const references = await fetchReferenceSchemas(
+      root,
+      root,
+      ['root', 'Console', 'account'],
+      (key: string) => {
+        asked.push(key);
+        return get(key);
+      },
+    );
+    return { root, references, asked };
+  }
+
+  it('Should make the client from the files of a static site', async () => {
+    const files = await ApiUiFactory.renderStatic(doc);
+    const { root, references, asked } = await collect(async key => {
+      const file = files.find(f => f.path === `schema/${key}.json`);
+      if (!file) throw new Error(`No file for "${key}"`);
+      return JSON.parse(file.contents as string);
+    });
+    // `account` is referred to twice; the root does not refer to `hidden`.
+    expect(asked).toHaveLength(3);
+    expect(asked).toContain(hidden.id);
+    // The generator as the site ships it: files that import each other.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opra-codegen-'));
+    let zip: Uint8Array;
+    try {
+      fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+      for (const f of files.filter(x => x.path.startsWith('codegen/')))
+        fs.writeFileSync(path.join(dir, path.basename(f.path)), f.contents);
+      const { generateTypeScriptClientZip } = await import(
+        pathToFileURL(path.join(dir, 'browser-entry.js')).href
+      );
+      zip = await generateTypeScriptClientZip(root, references);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+    const names = Object.keys(unzipSync(zip)).join('\n');
+    for (const name of ['Organization', 'Links', 'Secret'])
+      expect(names).toContain(name);
+  });
+
+  it('Should serve every schema the client needs', async () => {
+    const app = express();
+    app.use('/docs', expressApiUi(doc));
+    const { asked } = await collect(async key => {
+      const res = await supertest(app).get(`/docs/schema/${key}.json`);
+      expect(res.status).toBe(200);
+      return res.body;
+    });
+    expect(asked).toHaveLength(3);
   });
 });

@@ -20,7 +20,8 @@ import { strToU8, zipSync } from 'fflate';
  *   resolve a cross-document type reference (e.g. `cm:Customer`) on its
  *   own — that's what `referenceSchemas` (below) is for.
  * @param referenceSchemas - Each reference namespace's own *full* schema
- *   (the same `/schema/<ns>.json` route, called once per namespace) —
+ *   (the same `/schema/<ns>.json` route), whose own `references` are full
+ *   schemas as well, at any depth —
  *   overrides `schema.references`' own lightweight pointers with the
  *   real thing `ApiDocumentFactory` needs to actually resolve types
  *   declared in a reference document.

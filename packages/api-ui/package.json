@@ -14,7 +14,7 @@
   "homepage": "https://www.oprajs.com",
   "scripts": {
     "test": "mocha",
-    "postbuild": "cp -R assets ./build/assets"
+    "postbuild": "cp -R assets ./build/assets && cp -R codegen-bundle ./build/codegen-bundle && rm ./build/codegen-bundle/tsconfig.json"
   },
   "dependencies": {
     "@jsopen/objects": "^2.3.4",

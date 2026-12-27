@@ -30,7 +30,9 @@ function mapSingleResponse(
   ctx: OpenApiGenerateContext,
 ): OpenApi.ResponseObject {
   const out: OpenApi.ResponseObject = {
-    description: res.description || 'Successful response',
+    description:
+      ctx.translate(res, { description: res.description }).description ||
+      'Successful response',
   };
 
   if (res.type) {
@@ -49,7 +51,8 @@ function mapSingleResponse(
     for (const p of headerParams) {
       if (p.name instanceof RegExp) continue;
       out.headers[p.name] = {
-        description: p.description,
+        description: ctx.translate(p, { description: p.description })
+          .description,
         schema: p.type ? mapDataTypeRef(p.type, ctx) : undefined,
       };
     }

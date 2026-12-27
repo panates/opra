@@ -1,4 +1,9 @@
-import type { DataType } from '@opra/common';
+import {
+  applyTranslations,
+  type DataType,
+  type DocumentElement,
+  type TranslatableField,
+} from '@opra/common';
 import type { OpenApi } from './types/openapi.types.js';
 
 /**
@@ -17,6 +22,9 @@ export class OpenApiGenerateContext {
   /** Only types, fields and parameters visible in this scope are included.
    *  All are included when not set. */
   readonly scope?: string;
+  /** Language the documentation texts are resolved in. The texts written in
+   *  the source are used when not set. */
+  readonly lang?: string;
   /** The `components.schemas` map being built, keyed by component name. */
   readonly schemas: Record<string, OpenApi.SchemaObject> = {};
   /** Warnings collected so far. See `OpenApiDocumentFactory.GenerateResult`. */
@@ -27,12 +35,43 @@ export class OpenApiGenerateContext {
   /**
    * Creates a new context.
    *
-   * @param options - The target OpenAPI `version` (default `'3.0'`) and the
-   *   `scope` filter.
+   * @param options - The target OpenAPI `version` (default `'3.0'`), the
+   *   `scope` filter and the documentation language, `lang`.
    */
-  constructor(options?: { version?: '3.0' | '3.1'; scope?: string }) {
+  constructor(options?: {
+    version?: '3.0' | '3.1';
+    scope?: string;
+    lang?: string;
+  }) {
     this.version = options?.version || '3.0';
     this.scope = options?.scope;
+    this.lang = options?.lang;
+  }
+
+  /**
+   * Resolves the documentation texts of an element in `lang`, from the
+   * translations of the document that declares the element.
+   *
+   * @param element - The element the texts belong to.
+   * @param texts - The texts written in the source.
+   * @param fields - The names of the texts to resolve.
+   * @param extraSegments - Key segments below the element's own key, for a
+   *   plain object that is not an element itself, such as a section.
+   * @returns `texts`, with the translated ones replaced.
+   */
+  translate<T extends Partial<Record<TranslatableField, any>>>(
+    element: DocumentElement,
+    texts: T,
+    fields: TranslatableField[] = ['description'],
+    extraSegments?: string[],
+  ): T {
+    return applyTranslations(
+      element,
+      texts,
+      { lang: this.lang },
+      fields,
+      extraSegments,
+    );
   }
 
   /**

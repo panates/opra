@@ -63,7 +63,7 @@ export function mapHttpRequestBody(
   const out: OpenApi.RequestBodyObject = { content };
   if (body.required) out.required = true;
   const descParts = [
-    body.description,
+    ctx.translate(body, { description: body.description }).description,
     notes.length ? `(OPRA: ${notes.join(', ')})` : undefined,
   ].filter(Boolean);
   if (descParts.length) out.description = descParts.join(' ');

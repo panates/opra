@@ -32,10 +32,13 @@ import { OpenApiDocumentFactory } from '@opra/openapi';
 
 const openApiDocument = OpenApiDocumentFactory.generate(apiDocument, {
   version: '3.0', // or '3.1'
+  lang: 'tr', // language of the texts; the source texts when omitted
 });
 ```
 
 `apiDocument` must be an `ApiDocument` (from `@opra/common`) whose `api.transport` is `'http'`.
+
+The `operationId` of an operation is its name. When several operations have the same name, each of them gets the names of its controllers in front, such as `Customers_get`.
 
 ## License
 

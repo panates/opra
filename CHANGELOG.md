@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 794dd106515a832e6109fffa4bc8c079d8cd6b41 -->
+<!-- rman:documented-up-to f4ae84ad4f6d9c417887d195b804b61cd6548196 -->
+
+## v1.38.2 (2026-12-27)
+
+### 🐛 Bug Fixes
+
+- **api-ui:** make esbuild an optional peer dependency (e550c5c)
+
+---
 
 ## v1.38.1 (2026-12-27)
 

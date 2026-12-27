@@ -1,6 +1,16 @@
 # Changelog
 
-<!-- rman:documented-up-to 7084fd15ec2e501c67c7afa1acadc5e6765c1f9e -->
+<!-- rman:documented-up-to 794dd106515a832e6109fffa4bc8c079d8cd6b41 -->
+
+## v1.38.1 (2026-12-27)
+
+### 🐛 Bug Fixes
+
+- **api-ui:** ship the files the client generator is built from (ea8ad89)
+- **api-ui:** fit the reference page to narrow screens (25c0c0f)
+- **api-ui:** make the client of a document with nested references (d7c4b71)
+
+---
 
 ## v1.38.0 (2026-12-27)
 

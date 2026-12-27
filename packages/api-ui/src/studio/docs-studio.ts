@@ -142,6 +142,7 @@ export class DocsStudio {
    *  together, and re-deriving them here is what keeps them from
    *  disagreeing. */
   async render(lang: string, overrides?: ApiUiOptions): Promise<string> {
+    const basePath = overrides?.basePath || '';
     const languages = await this.languages();
     const documents = await Promise.all(
       this.documents.map(async doc => ({
@@ -164,12 +165,15 @@ export class DocsStudio {
        * lose track of which bundle an edit lands in. */
       uiLang: lang,
       authoring: {
-        saveUrl: DocsStudio.SAVE_ROUTE,
+        /* Under the mount prefix, when there is one: the page posts to these
+         * from the browser, where a bare `/_studio/save` is the root of the
+         * whole site. */
+        saveUrl: basePath + DocsStudio.SAVE_ROUTE,
         lang,
         file: documents[0].file,
         documents,
         languages,
-        addLanguageUrl: DocsStudio.ADD_LANGUAGE_ROUTE,
+        addLanguageUrl: basePath + DocsStudio.ADD_LANGUAGE_ROUTE,
         /* Suggestions, not a closed list — a document can be translated into
          * anything BCP 47 names, and the field still takes a typed tag. These
          * are the ones whose interface is translated too, so picking one gets

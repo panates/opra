@@ -1,29 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import vm from 'node:vm';
 import { expect } from 'expect';
-
-const SOURCE = fs.readFileSync(
-  path.join(path.dirname(fileURLToPath(import.meta.url)), '../assets/app.js'),
-  'utf-8',
-);
-
-/** Pulls functions out of the browser bundle, which runs as an IIFE and
- *  exports nothing. */
-function load(names: string[], globals: any = {}): any {
-  const code = names.map(name => {
-    const start = SOURCE.indexOf(`  function ${name}(`);
-    expect(start).toBeGreaterThan(0);
-    return SOURCE.slice(start, SOURCE.indexOf('\n  }\n', start) + 4);
-  });
-  const context: any = { URL, ...globals };
-  vm.runInNewContext(
-    code.join('\n') + names.map(n => `\nthis.${n} = ${n};`).join(''),
-    context,
-  );
-  return context;
-}
+import {
+  loadPageFunctions as load,
+  SOURCE,
+} from './_support/page-functions.js';
 
 describe('api-ui:app.js markdown', () => {
   const { mdToHtml } = load(
@@ -164,6 +146,28 @@ describe('api-ui:app.js page addresses', () => {
     expect(languageUrl(ui, 'zh-hant')).toStrictEqual('/zh/');
     expect(languageUrl(ui, 'tr')).toBeUndefined();
     expect(languageUrl({}, 'tr')).toBeUndefined();
+  });
+});
+
+describe('api-ui:app.js service address of the client', () => {
+  const guess = (servers?: any[]) => {
+    const globals: any = {
+      window: { location: { origin: 'https://docs.example.com' } },
+      location: { origin: 'https://docs.example.com' },
+      state: { docKey: 'root' },
+      docs: { root: { api: { servers } } },
+    };
+    return load(['apiBaseUrl', 'guessServiceUrl'], globals).guessServiceUrl();
+  };
+
+  it('Should be the first server the document declares', () => {
+    expect(guess([{ url: 'https://api.example.com/v1/' }])).toStrictEqual(
+      'https://api.example.com/v1',
+    );
+  });
+
+  it('Should be the address of the page when there is no server', () => {
+    expect(guess()).toStrictEqual('https://docs.example.com');
   });
 });
 

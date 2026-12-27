@@ -3546,7 +3546,7 @@ a.doc-meta-value:hover {
   }
 
   /* The header keeps its controls and drops their texts. */
-  .header-logo,
+  .header-logo-label,
   .header-divider,
   .header-export-btn > span:not(.icon),
   .picker .header-version,
@@ -3623,5 +3623,19 @@ a.doc-meta-value:hover {
   /* Safari on a phone zooms the page into a field with smaller text. */
   input {
     font-size: 16px !important;
+  }
+}
+
+/* A phone has no room for a logo that only leads to the overview, which the
+   sidebar links to as well. One with an address of its own stays: it can be
+   the only way back to the site around this page. */
+@media (max-width: 560px) {
+  .header-logo:not(.header-logo-custom) {
+    display: none;
+  }
+
+  .header-logo img {
+    max-width: 72px;
+    object-fit: contain;
   }
 }

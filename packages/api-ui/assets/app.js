@@ -6960,16 +6960,56 @@
     return (slug || docKey) + '.client.zip';
   }
 
+  /** The full schemas of the documents `schema` refers to, by namespace,
+   *  each with its own references filled in the same way, at any depth.
+   *  A document is asked for by its namespace in the root document or, when
+   *  the root does not refer to it, by its id (see `getDocsByKey` in
+   *  docs-by-key.ts), and only once however many documents refer to it.
+   *  `fetchSchema(key, ns)` returns a promise of a schema. `namespaces` are
+   *  the names as they were registered, which name the files; an exported
+   *  schema has them in lower case. */
+  function fetchReferenceSchemas(schema, rootSchema, namespaces, fetchSchema) {
+    var keys = {};
+    var rootRefs = rootSchema.references || {};
+    Object.keys(rootRefs).forEach(function (ns) {
+      keys[rootRefs[ns].id] =
+        namespaces.filter(function (name) {
+          return name.toLowerCase() === ns.toLowerCase();
+        })[0] || ns;
+    });
+    var pending = {};
+    function resolve(refs) {
+      var out = {};
+      return Promise.all(
+        Object.keys(refs || {}).map(function (ns) {
+          var id = refs[ns].id;
+          pending[id] =
+            pending[id] ||
+            fetchSchema(keys[id] || id, ns).then(function (json) {
+              return resolve(json.references).then(function (nested) {
+                json.references = nested;
+                return json;
+              });
+            });
+          return pending[id].then(function (json) {
+            out[ns] = json;
+          });
+        }),
+      ).then(function () {
+        return out;
+      });
+    }
+    return resolve(schema.references);
+  }
+
   /** Generates a TypeScript client for the currently active document and
    *  saves it as a zip — entirely in this browser tab (see
    *  `codegen-bundle/browser-entry.ts`'s own doc comment for why: the
    *  server only ever serves already-public schema JSON and this one
-   *  static script, never runs the generator itself). Mirrors
-   *  `getDocsByKey()` on the server side: the active document's own
-   *  schema carries only a lightweight `{id, url, info}` pointer per
-   *  reference namespace, so each one's *full* schema is fetched
-   *  separately (the same `/schema/<ns>.json` route, once per namespace)
-   *  before handing everything to `generateTypeScriptClientZip`. Returns
+   *  static script, never runs the generator itself). A schema carries only
+   *  a lightweight `{id, url, info}` pointer per reference namespace, so
+   *  `fetchReferenceSchemas` gets the *full* ones before everything is
+   *  handed to `generateTypeScriptClientZip`. Returns
    *  the promise so `openTsClientModal`'s own download button can drive
    *  its label/status from it, rather than this function reaching into a
    *  particular button's DOM itself (see `generateTypeScriptClient`'s
@@ -6977,42 +7017,35 @@
    */
   function generateAndDownloadTsClient() {
     var docKey = state.docKey;
-    return fetch(exportUrl('schema', docKey))
-      .then(function (res) {
-        if (!res.ok) throw new Error(t('tsClient.failedSchema'));
+    function fetchSchema(key, message) {
+      return fetch(exportUrl('schema', key)).then(function (res) {
+        if (!res.ok) throw new Error(message);
         return res.json();
-      })
-      .then(function (rootSchema) {
-        var refNames = Object.keys(rootSchema.references || {}).filter(
-          function (ns) {
-            return ns !== 'opra';
-          },
-        );
-        return Promise.all(
-          refNames.map(function (ns) {
-            return fetch(exportUrl('schema', ns))
-              .then(function (res) {
-                if (!res.ok)
-                  throw new Error(
-                    t('tsClient.failedReferenceSchema', { namespace: ns }),
-                  );
-                return res.json();
-              })
-              .then(function (json) {
-                return [ns, json];
-              });
-          }),
-        ).then(function (pairs) {
-          var referenceSchemas = {};
-          pairs.forEach(function (pair) {
-            referenceSchemas[pair[0]] = pair[1];
-          });
-          return loadCodegenBundle().then(function (mod) {
-            return mod.generateTypeScriptClientZip(
-              rootSchema,
-              referenceSchemas,
-            );
-          });
+      });
+    }
+    var failed = t('tsClient.failedSchema');
+    return Promise.all([
+      fetchSchema(docKey, failed),
+      // Its pointers tell which namespace each document is served under.
+      docKey === 'root' ? null : fetchSchema('root', failed),
+    ])
+      .then(function (schemas) {
+        var schema = schemas[0];
+        return Promise.all([
+          loadCodegenBundle(),
+          fetchReferenceSchemas(
+            schema,
+            schemas[1] || schema,
+            Object.keys(docs),
+            function (key, ns) {
+              return fetchSchema(
+                key,
+                t('tsClient.failedReferenceSchema', { namespace: ns }),
+              );
+            },
+          ),
+        ]).then(function (r) {
+          return r[0].generateTypeScriptClientZip(schema, r[1]);
         });
       })
       .then(function (zipBytes) {
@@ -7029,13 +7062,12 @@
    *  `oprimp generate`) should be pointed at — the adapter's own service
    *  root, where `GET $schema` actually lives (see `HttpAdapter`), which
    *  is *not* necessarily this page's own mount (`ui.basePath`, e.g.
-   *  `/ui`): the two happen to be the same origin in every example this
-   *  app ships with (the adapter mounted at the app root, `apiUi` as a
-   *  sibling route on it), so `location.origin` is offered as a best-
-   *  effort default rather than something guaranteed correct for every
-   *  possible deployment — the modal says as much. */
+   *  `/ui`). The first server the document declares, as in the request
+   *  samples, or else this page's own origin: a best-effort default rather
+   *  than something guaranteed correct for every possible deployment — the
+   *  modal says as much. */
   function guessServiceUrl() {
-    return location.origin;
+    return apiBaseUrl(docs[state.docKey] || docs.root);
   }
 
   var tsClientModalOverlay = null;
@@ -7652,7 +7684,10 @@
       // can stay a plain link instead of needing its own click handler.
       var logoLink = el(
         'a',
-        { class: 'header-logo', href: ui.logo.href || '#/ref/root/' },
+        {
+          class: 'header-logo' + (ui.logo.href ? ' header-logo-custom' : ''),
+          href: ui.logo.href || '#/ref/root/',
+        },
         [
           el('img', {
             src: ui.logo.src,

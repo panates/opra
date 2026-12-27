@@ -1,6 +1,26 @@
 # Changelog
 
-<!-- rman:documented-up-to b68802ba19926789497fe398c69b98a4f83d7194 -->
+<!-- rman:documented-up-to 7084fd15ec2e501c67c7afa1acadc5e6765c1f9e -->
+
+## v1.38.0 (2026-12-27)
+
+### ✨ Features
+
+- **common:** a title for the sections of an HTTP API (8cea4c5)
+- **openapi:** unique operation ids and translated documents (14ca759)
+- **api-ui:** publish the API reference as a static site (1801706)
+
+### 🐛 Bug Fixes
+
+- **mongodb:** peer range for the mongodb driver is >=7.8.0 <8 (5daf97d)
+- **api-ui:** save from a studio that is mounted under a path (fd9fbae)
+- **api-ui:** serve the export files a page asks for (e45d787)
+
+### 🧹 Chores
+
+- **deps:** nestjs 12.7.6, sqb 6.11.2, platformatic kafka 2.24.0, angular 22.3.4, postgrejs 3.18.2 (71430cc)
+
+---
 
 ## v1.37.5 (2026-12-17)
 

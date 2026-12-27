@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ApiDocument } from '@opra/common';
 import { ApiUiFactory } from './api-ui.factory.js';
 import { buildClientCodegenBundle } from './client-codegen-bundle.js';
+import { getDocsByKey } from './docs-by-key.js';
 import { DocsStudio } from './studio/docs-studio.js';
 import type { ApiUiOptions } from './types.js';
 import { resolveUiLanguage, UI_LANGUAGES } from './ui-i18n.js';
@@ -85,10 +86,10 @@ export function serveApiUi(
   const scopes =
     options?.scopes && options.scopes.length > 1 ? options.scopes : undefined;
   const defaultScope = options?.scope || scopes?.[0];
+  const docsByKey = getDocsByKey(document);
   /** Keyed by scope *and* language: both change what the page embeds, so
    *  one cache entry per combination. */
   const htmlByScope = new Map<string, string>();
-  let docsByKey: Map<string, ApiDocument> | undefined;
 
   /* Built here rather than on the first request that asks for it: a studio
    * is only possible for a document whose translation store can be written
@@ -98,17 +99,6 @@ export function serveApiUi(
   const studio = options?.studio
     ? new DocsStudio(document, { scope: defaultScope })
     : undefined;
-
-  function getDocsByKey(): Map<string, ApiDocument> {
-    if (!docsByKey) {
-      docsByKey = new Map([['root', document]]);
-      for (const [ns, refDocument] of document.references.entries()) {
-        if (ns === 'opra') continue; // the framework's own builtin reference
-        docsByKey.set(ns, refDocument);
-      }
-    }
-    return docsByKey;
-  }
 
   let languageLists_: Pick<ApiUiOptions, 'languages' | 'docLanguages'>;
   /**
@@ -198,7 +188,7 @@ export function serveApiUi(
 
     let m = SCHEMA_ROUTE.exec(reqPath);
     if (m) {
-      const doc = getDocsByKey().get(m[1]);
+      const doc = docsByKey.get(m[1]);
       if (!doc) {
         sendError(res, 404, `Unknown document "${m[1]}"`);
         return;
@@ -217,7 +207,7 @@ export function serveApiUi(
 
     m = OPENAPI_ROUTE.exec(reqPath);
     if (m) {
-      const doc = getDocsByKey().get(m[1]);
+      const doc = docsByKey.get(m[1]);
       if (!doc) {
         sendError(res, 404, `Unknown document "${m[1]}"`);
         return;
@@ -235,7 +225,13 @@ export function serveApiUi(
       // `@opra/openapi` just to serve the reference page itself.
       import('@opra/openapi')
         .then(({ OpenApiDocumentFactory }) => {
-          sendJson(res, OpenApiDocumentFactory.generate(doc, { scope }));
+          sendJson(
+            res,
+            OpenApiDocumentFactory.generate(doc, {
+              scope,
+              lang: doc.resolveLanguage(requestedLang),
+            }),
+          );
         })
         .catch(() => {
           sendError(

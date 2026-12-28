@@ -1,6 +1,24 @@
 # Changelog
 
-<!-- rman:documented-up-to f4ae84ad4f6d9c417887d195b804b61cd6548196 -->
+<!-- rman:documented-up-to 64d9ec56cb0446776ac90b630e7a25fc2d1d85ce -->
+
+## v1.38.3 (2026-12-28)
+
+### 🐛 Bug Fixes
+
+- **common,api-ui:** keep translation texts with the element they belong to (4d30b8d)
+- **api-ui,http,nestjs-http:** show the path of the API in request samples (b2818fc)
+- **common:** do not write to Object.prototype while extracting translations (6466f3b)
+
+### 🧪 Tests
+
+- **nestjs-socketio:** pick the test port outside the ephemeral range (2f8c8ba)
+
+### 🧹 Chores
+
+- **deps:** override domutils to ^4.1.0 and postcss-selector-parser to ^7.1.8 (afa4d2b)
+
+---
 
 ## v1.38.2 (2026-12-27)
 

@@ -1,6 +1,24 @@
 # Changelog
 
-<!-- rman:documented-up-to 64d9ec56cb0446776ac90b630e7a25fc2d1d85ce -->
+<!-- rman:documented-up-to 8143827a587d35d098059029a60ce43ae4df1ffd -->
+
+## v1.39.0 (2026-12-28)
+
+### ✨ Features
+
+- **http:** let a response send null for optional fields with allowNullOptionals (06716ba)
+
+### 🐛 Bug Fixes
+
+- **common:** apply the codec of a type that refers to itself at every depth (ce0dc9b)
+- **mongodb,elastic:** read a stored null as a field without a value (494f4a4)
+
+### 🧹 Chores
+
+- **deps:** upgrade valgen to 7.0.20 (d311541)
+- **deps:** upgrade fast-tokenizer to 1.10.5 (46f4a03)
+
+---
 
 ## v1.38.3 (2026-12-28)
 

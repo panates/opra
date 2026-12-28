@@ -29,10 +29,15 @@ function mapSingleResponse(
   res: HttpOperationResponse,
   ctx: OpenApiGenerateContext,
 ): OpenApi.ResponseObject {
+  const description =
+    ctx.translate(res, { description: res.description }).description ||
+    'Successful response';
   const out: OpenApi.ResponseObject = {
-    description:
-      ctx.translate(res, { description: res.description }).description ||
-      'Successful response',
+    /* No OpenAPI schema equivalent, so it is noted in the description, as
+     * the request body mapper does */
+    description: res.allowNullOptionals
+      ? `${description} (OPRA: optional fields may be null)`
+      : description,
   };
 
   if (res.type) {

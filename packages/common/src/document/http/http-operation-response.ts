@@ -19,6 +19,7 @@ export namespace HttpOperationResponse {
       statusCode: number | string | (number | string)[];
       parameters?: HttpParameter.Metadata[];
       partial?: boolean | 'deep';
+      allowNullOptionals?: boolean;
     },
     HttpMediaType.Metadata
   > {}
@@ -32,6 +33,20 @@ export namespace HttpOperationResponse {
      * nested objects too.
      */
     partial?: boolean | 'deep';
+    /**
+     * Lets optional fields of the response be `null`, in nested objects too.
+     * By default the server answers 500 when an optional field is `null`.
+     * With `partial`, the fields it makes optional may be `null` as well.
+     *
+     * @example
+     * ```ts
+     * HttpOperation.GET().Response(HttpStatusCode.OK, {
+     *   type: Place,
+     *   allowNullOptionals: true,
+     * })
+     * ```
+     */
+    allowNullOptionals?: boolean;
   }
 
   /**
@@ -76,6 +91,10 @@ export class HttpOperationResponse extends HttpMediaType {
    * nested objects too.
    */
   partial?: boolean | 'deep';
+  /**
+   * Lets optional fields of the response be `null`, in nested objects too.
+   */
+  allowNullOptionals?: boolean;
 
   /**
    * Constructs a new instance. Responses are created by
@@ -97,6 +116,7 @@ export class HttpOperationResponse extends HttpMediaType {
         : new HttpStatusRange(x as any),
     );
     this.partial = init.partial;
+    this.allowNullOptionals = init.allowNullOptionals;
   }
 
   /**
@@ -160,6 +180,7 @@ export class HttpOperationResponse extends HttpMediaType {
           ? statusCode[0]
           : statusCode,
       partial: this.partial,
+      allowNullOptionals: this.allowNullOptionals,
     });
     if (this.parameters.length) {
       out.parameters = [];

@@ -350,6 +350,7 @@ export class HttpApiFactory {
   ) {
     await this._initHttpMediaType(context, target, metadata);
     target.partial = metadata.partial;
+    target.allowNullOptionals = metadata.allowNullOptionals;
     if (metadata.parameters) {
       await context.enterAsync('.parameters', async () => {
         let i = 0;

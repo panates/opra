@@ -112,6 +112,20 @@ class ItemsController {
     .Response(200, { type: Item }))
   embedded() {}
 
+  @(HttpOperation.GET({ path: 'nulls' }).Response(200, {
+    type: Item,
+    isArray: true,
+    allowNullOptionals: true,
+  }))
+  nulls() {}
+
+  @(HttpOperation.GET({ path: 'partial-nulls' }).Response(200, {
+    type: Item,
+    partial: 'deep',
+    allowNullOptionals: true,
+  }))
+  partialNulls() {}
+
   @(HttpOperation.GET({ path: 'login' }).Response(200, {
     type: OperationResult,
   }))
@@ -247,6 +261,18 @@ describe('cli:TsGenerator API client output', () => {
 
   it('Should let a partial update send null to clear a field', () => {
     expect(method(controller, 'update')).toMatch(/\$body: Omit<PatchDTO<Item>/);
+  });
+
+  it('Should show null in the type of a response that allows it', () => {
+    expect(method(controller, 'nulls')).toMatch(
+      /HttpRequestObservable<\(Omit<NullableOptionals<DTO<Item>>, 'password'>\)\[\]>/,
+    );
+    expect(controller).toMatch(
+      /import type \{[^}]*NullableOptionals[^}]*\} from '@opra\/common'/,
+    );
+    expect(method(controller, 'partialNulls')).toMatch(
+      /HttpRequestObservable<Omit<PatchDTO<Item>, 'password'>>/,
+    );
   });
 
   it('Should wrap an embedded body type in DTO', () => {

@@ -742,8 +742,8 @@ importers:
         specifier: ^2.3.4
         version: 2.3.4
       fast-tokenizer:
-        specifier: ^1.10.4
-        version: 1.10.4
+        specifier: ^1.10.5
+        version: 1.10.5
       object-hash:
         specifier: ^3.0.0
         version: 3.0.0
@@ -769,8 +769,8 @@ importers:
         specifier: ^2.0.2
         version: 2.0.2
       valgen:
-        specifier: ^7.0.18
-        version: 7.0.18
+        specifier: ^7.0.20
+        version: 7.0.20
     devDependencies:
       '@browsery/fs':
         specifier: ^0.5.1-rev.2
@@ -840,8 +840,8 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
       valgen:
-        specifier: ^7.0.18
-        version: 7.0.18
+        specifier: ^7.0.20
+        version: 7.0.20
     devDependencies:
       '@elastic/transport':
         specifier: ^9.6.2
@@ -907,8 +907,8 @@ importers:
         specifier: ^30.5.2
         version: 30.5.2
       fast-tokenizer:
-        specifier: ^1.10.4
-        version: 1.10.4
+        specifier: ^1.10.5
+        version: 1.10.5
       fresh:
         specifier: ^3.0.0
         version: 3.0.0
@@ -961,8 +961,8 @@ importers:
         specifier: ^2.0.2
         version: 2.0.2
       valgen:
-        specifier: ^7.0.18
-        version: 7.0.18
+        specifier: ^7.0.20
+        version: 7.0.20
       vary:
         specifier: ^2.0.0
         version: 2.0.0
@@ -1047,8 +1047,8 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
       valgen:
-        specifier: ^7.0.18
-        version: 7.0.18
+        specifier: ^7.0.20
+        version: 7.0.20
     devDependencies:
       '@faker-js/faker':
         specifier: ^10.6.0
@@ -1109,8 +1109,8 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
       valgen:
-        specifier: ^7.0.18
-        version: 7.0.18
+        specifier: ^7.0.20
+        version: 7.0.20
     devDependencies:
       '@faker-js/faker':
         specifier: ^10.6.0
@@ -1274,8 +1274,8 @@ importers:
         specifier: '>= 1.34.0 <3'
         version: 2.24.0(supports-color@8.1.1)
       fast-tokenizer:
-        specifier: ^1.10.4
-        version: 1.10.4
+        specifier: ^1.10.5
+        version: 1.10.5
       putil-promisify:
         specifier: ^1.10.1
         version: 1.10.1
@@ -1482,8 +1482,8 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
       valgen:
-        specifier: ^7.0.18
-        version: 7.0.18
+        specifier: ^7.0.20
+        version: 7.0.20
     devDependencies:
       '@faker-js/faker':
         specifier: ^10.6.0
@@ -1553,8 +1553,8 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
       valgen:
-        specifier: ^7.0.18
-        version: 7.0.18
+        specifier: ^7.0.20
+        version: 7.0.20
     devDependencies:
       '@faker-js/faker':
         specifier: ^10.6.0
@@ -1624,8 +1624,8 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
       valgen:
-        specifier: ^7.0.18
-        version: 7.0.18
+        specifier: ^7.0.20
+        version: 7.0.20
     devDependencies:
       '@faker-js/faker':
         specifier: ^10.6.0
@@ -5851,8 +5851,8 @@ packages:
   fast-string-width@3.0.2:
     resolution: {integrity: sha512-gX8LrtNEI5hq8DVUfRQMbr5lpaS4nMIWV+7XEbXk2b8kiQIizgnlr12B4dA3ZEx3308ze0O4Q1R+cHts8kyUJg==}
 
-  fast-tokenizer@1.10.4:
-    resolution: {integrity: sha512-y2kr/SrctCpShYV2ktLwKorr18a1d8q4+UGCfEnaqkWG72nyHqlDLXxDlWf8hpw8g2JR4P9tKcRh00D+KWtHRw==}
+  fast-tokenizer@1.10.5:
+    resolution: {integrity: sha512-PeU/gBAnFnGXil8te2afJlDodfHGRDU2mXYJEAxBQGNyu4q+BXs1SnOysi1CbACGceXIhEaYtNhQFJb8Re7c9Q==}
     engines: {node: '>=22'}
 
   fast-uri@3.1.9:
@@ -8102,8 +8102,8 @@ packages:
     resolution: {integrity: sha512-kiGUalWN+rgBJ/1OHZsBtU4rXZOfj/7rKQxULKlIzwzQSvMJUUNgPwJEEh7gU6xEVxC0ahoOBvN2YI8GH6FNgA==}
     engines: {node: '>=10.12.0'}
 
-  valgen@7.0.18:
-    resolution: {integrity: sha512-veRfEhVPhwwqmbSwSQ8VTQ7glTR3qekAreRmeO20HLM7+ALrRo1F+56tvv8puWfgA5+WNb989R/yOIoPyQ8Z0g==}
+  valgen@7.0.20:
+    resolution: {integrity: sha512-pBB1Fqrb/sW4fTgmvu1yUtfycGHC1eMxGdzd8+K7XfmuDiK65jMcLYAfVHoozrQEaw5cLdwiSyuKzvsMA60RhA==}
     engines: {node: '>=22.0'}
 
   validate-npm-package-name@8.0.0:
@@ -10894,7 +10894,7 @@ snapshots:
   '@sqb/builder@6.11.2(supports-color@8.1.1)':
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
-      fast-tokenizer: 1.10.4
+      fast-tokenizer: 1.10.5
       putil-flattentext: 2.1.1
       putil-isplainobject: 1.1.5
       putil-merge: 3.13.0
@@ -10909,7 +10909,7 @@ snapshots:
       '@sqb/builder': 6.11.2(supports-color@8.1.1)
       debug: 4.4.3(supports-color@8.1.1)
       doublylinked: 2.5.6
-      fast-tokenizer: 1.10.4
+      fast-tokenizer: 1.10.5
       lightning-pool: 4.15.3
       lodash: 4.18.1
       node-events-async: 2.0.1
@@ -10934,7 +10934,7 @@ snapshots:
       '@sqb/builder': 6.11.2(supports-color@8.1.1)
       '@sqb/connect': 6.11.2(@sqb/builder@6.11.2(supports-color@8.1.1))(reflect-metadata@0.2.2)(supports-color@8.1.1)
       '@sqb/postgres-dialect': 6.11.2(@sqb/builder@6.11.2(supports-color@8.1.1))
-      fast-tokenizer: 1.10.4
+      fast-tokenizer: 1.10.5
       postgrejs: 3.18.2
       putil-promisify: 1.10.1
       tslib: 2.9.1
@@ -12518,7 +12518,7 @@ snapshots:
     dependencies:
       fast-string-truncated-width: 3.0.3
 
-  fast-tokenizer@1.10.4:
+  fast-tokenizer@1.10.5:
     dependencies:
       tslib: 2.9.1
 
@@ -14085,7 +14085,7 @@ snapshots:
       easy-table: 1.2.0
       envinfo: 7.21.0
       fast-glob: 3.3.3
-      fast-tokenizer: 1.10.4
+      fast-tokenizer: 1.10.5
       ini: 7.0.0
       js-yaml: 5.5.0
       micromatch: 4.0.8
@@ -14811,7 +14811,7 @@ snapshots:
       '@types/istanbul-lib-coverage': 2.0.6
       convert-source-map: 2.0.0
 
-  valgen@7.0.18:
+  valgen@7.0.20:
     dependencies:
       '@browsery/validator': 13.15.35
       '@jsopen/objects': 2.3.4

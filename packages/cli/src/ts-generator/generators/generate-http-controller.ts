@@ -342,9 +342,19 @@ constructor(client: OpraHttpClient) {`;
         ) {
           const isArray = typeDef.endsWith('[]');
           if (isArray) typeDef = typeDef.substring(0, typeDef.length - 2);
-          const dtoType = resp.partial ? 'PartialDTO' : 'DTO';
+          /* A response that allows null must show it in its type; DTO and
+           * PartialDTO remove it */
+          const dtoType = !resp.partial
+            ? 'DTO'
+            : resp.allowNullOptionals
+              ? 'PatchDTO'
+              : 'PartialDTO';
           file.addImport('ts-gems', [dtoType], true);
           typeDef = `${dtoType}<${typeDef}>`;
+          if (resp.allowNullOptionals && !resp.partial) {
+            file.addImport('@opra/common', ['NullableOptionals'], true);
+            typeDef = `NullableOptionals<${typeDef}>`;
+          }
           /* Write-only fields are never returned */
           const writeonlyFields = topLevelFieldNames(
             resp.type,

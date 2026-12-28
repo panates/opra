@@ -723,6 +723,7 @@ function mapHttpResponse(r: HttpOperationResponse, ctx: BuildContext) {
       description: r.description,
       type: r.type ? mapTypeRef(r.type, ctx) : undefined,
       partial: r.partial,
+      allowNullOptionals: r.allowNullOptionals || undefined,
     }),
     ['description'],
   );

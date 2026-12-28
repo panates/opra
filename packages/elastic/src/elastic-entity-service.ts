@@ -849,6 +849,8 @@ export class ElasticEntityService<
       projection: '*',
       partial: 'deep',
       scope: this._dataTypeScope,
+      // A stored null means the field has no value
+      ignoreNullOptionals: true,
     };
     const dataType = this.dataType;
     validator = dataType.generateCodec(

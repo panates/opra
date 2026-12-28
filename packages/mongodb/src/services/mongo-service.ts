@@ -744,6 +744,8 @@ export class MongoService<
       projection: '*',
       partial: 'deep',
       scope: this._dataTypeScope,
+      // A stored null means the field has no value
+      ignoreNullOptionals: true,
       ignoreWriteonlyFields: true,
     };
     const dataType = this.dataType;

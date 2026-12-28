@@ -407,11 +407,6 @@ abstract class ComplexTypeBaseClass extends DataType {
       caseInSensitive: options?.caseInSensitive,
       onFail: options?.onFail,
     });
-    if (context.level === 0 && context.forwardCallbacks?.size) {
-      for (const cb of context.forwardCallbacks) {
-        cb();
-      }
-    }
     return fn;
   }
 
@@ -426,8 +421,6 @@ abstract class ComplexTypeBaseClass extends DataType {
     context: GenerateCodecContext,
   ): vg.isObject.Schema {
     context.fieldCache = context.fieldCache || new Map();
-    context.level = context.level || 0;
-    context.forwardCallbacks = context.forwardCallbacks || new Set();
     const schema: vg.isObject.Schema = {};
     const { currentPath, projection } = context;
     const pickList = !!(
@@ -482,42 +475,28 @@ abstract class ComplexTypeBaseClass extends DataType {
         cacheItem = {};
         context.fieldCache.set(field, cacheItem);
       }
-      let fn = cacheItem[cacheKey];
-      /* If in progress (circular) */
-      if (fn === null) {
-        // Temporary set any
-        fn = vg.isAny();
-        context.forwardCallbacks.add(() => {
-          fn = cacheItem[cacheKey];
-          schema[fieldName] =
-            context.partial || !field.required
-              ? context.allowNullOptionals
-                ? vg.nullable(fn!)
-                : vg.optional(fn!)
-              : vg.required(fn!);
-        });
-      } else if (!fn) {
-        const defaultGenerator = () => {
-          cacheItem[cacheKey] = null;
-          const xfn = field.generateCodec(codec, {
-            ...context,
-            partial: context.partial === 'deep' ? context.partial : undefined,
-            projection: subProjection,
-            currentPath: currentPath + (currentPath ? '.' : '') + fieldName,
-            level: context.level! + 1,
-          } as GenerateCodecContext);
-          cacheItem[cacheKey] = xfn;
-          return xfn;
-        };
-        if (context.fieldHook)
-          fn = context.fieldHook(field, context.currentPath, defaultGenerator);
-        else fn = defaultGenerator();
-      }
+      const defaultGenerator = (): Validator => {
+        const cached = cacheItem[cacheKey];
+        if (cached) return cached;
+        /* In progress: the type refers to itself. The codec being generated
+         * is looked up when the rule runs, so it applies at every depth */
+        if (cached === null) return recursiveRule(() => cacheItem[cacheKey]!);
+        cacheItem[cacheKey] = null;
+        const xfn = field.generateCodec(codec, {
+          ...context,
+          partial: context.partial === 'deep' ? context.partial : undefined,
+          projection: subProjection,
+          currentPath: currentPath + (currentPath ? '.' : '') + fieldName,
+        } as GenerateCodecContext);
+        cacheItem[cacheKey] = xfn;
+        return xfn;
+      };
+      const fn = context.fieldHook
+        ? context.fieldHook(field, context.currentPath, defaultGenerator)
+        : defaultGenerator();
       schema[fieldName] =
         context.partial || !(field.required || fn.id === 'required')
-          ? context.allowNullOptionals
-            ? vg.nullable(fn)
-            : vg.optional(fn)
+          ? optionalRule(fn, context)
           : fn.id === 'required'
             ? fn
             : vg.required(fn);
@@ -532,13 +511,55 @@ abstract class ComplexTypeBaseClass extends DataType {
 
 ComplexTypeBase.prototype = ComplexTypeBaseClass.prototype;
 
+/** Runs a codec that is still being generated when the rule is built. A value
+ *  that refers back to itself is left out where it repeats, as
+ *  `safeJsonStringify()` does; following it would never end. */
+function recursiveRule(getCodec: () => Validator): Validator {
+  const active = new Set<unknown>();
+  return validator((input, context) => {
+    if (input === null || typeof input !== 'object')
+      return getCodec()(input, undefined, context);
+    if (active.has(input)) return undefined;
+    active.add(input);
+    try {
+      return getCodec()(input, undefined, context);
+    } finally {
+      active.delete(input);
+    }
+  });
+}
+
+/** Wraps the codec of an optional field by the way the options treat `null`. */
+function optionalRule(fn: Validator, options: GenerateCodecContext): Validator {
+  if (options.ignoreNullOptionals) return vg.optional(ignoreNull(fn));
+  return options.allowNullOptionals ? vg.nullable(fn) : vg.optional(fn);
+}
+
+/** Turns `null` into `undefined`, unless the rule takes `null` itself: an
+ *  `any` field keeps it, and a field with a default value gets the default. */
+function ignoreNull(fn: Validator): Validator {
+  let takesNull: boolean | undefined;
+  return validator((input, context) => {
+    if (input === null) {
+      if (takesNull === undefined) {
+        try {
+          fn(null);
+          takesNull = true;
+        } catch {
+          takesNull = false;
+        }
+      }
+      if (!takesNull) return undefined;
+    }
+    return fn(input, undefined, context);
+  });
+}
+
 type GenerateCodecContext = StrictOmit<
   DataType.GenerateCodecOptions,
   'projection'
 > & {
   currentPath: string;
   projection?: FieldsProjection | '*';
-  level?: number;
   fieldCache?: Map<ApiField, Record<string, Validator | null>>;
-  forwardCallbacks?: Set<Function>;
 };

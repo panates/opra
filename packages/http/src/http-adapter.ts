@@ -772,6 +772,7 @@ export abstract class HttpAdapter<
             encode = operationResponse.type.generateCodec('encode', {
               scope: this.scope,
               partial: operationResponse.partial,
+              allowNullOptionals: operationResponse.allowNullOptionals,
               projection,
               ignoreWriteonlyFields: true,
               onFail: issue =>

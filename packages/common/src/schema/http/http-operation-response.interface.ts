@@ -20,4 +20,11 @@ export interface HttpOperationResponse extends HttpMediaType {
    * With `'deep'`, this also applies to the fields of nested objects.
    */
   partial?: boolean | 'deep';
+
+  /**
+   * Determines if optional fields of the response may be `null`, in nested
+   * objects too. By default `null` is rejected for optional fields. With
+   * `partial`, the fields it makes optional may be `null` as well.
+   */
+  allowNullOptionals?: boolean;
 }

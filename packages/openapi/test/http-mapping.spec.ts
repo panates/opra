@@ -177,6 +177,39 @@ describe('openapi:HTTP mapping', () => {
     expect(param!.schema!.format).toStrictEqual('uuid');
   });
 
+  it('Should note a response that allows null for optional fields', async () => {
+    @HttpController({ path: 'Nulls' })
+    class NullsController {
+      @(HttpOperation.GET()
+        .Response(200, {
+          type: Customer,
+          description: 'The customer.',
+          allowNullOptionals: true,
+        })
+        .Response(201, { type: Customer, description: 'Created.' }))
+      get() {
+        //
+      }
+    }
+    const nullsDoc = await ApiDocumentFactory.createDocument({
+      spec: OpraSchema.SpecVersion,
+      info: { title: 'TestApi', version: 'v1' },
+      types: [Customer],
+      api: {
+        transport: 'http',
+        name: 'TestApi',
+        controllers: [NullsController],
+      },
+    });
+    const { responses } = Object.values(
+      OpenApiDocumentFactory.generate(nullsDoc).paths,
+    )[0]!.get!;
+    expect(responses['200']!.description).toStrictEqual(
+      'The customer. (OPRA: optional fields may be null)',
+    );
+    expect(responses['201']!.description).toStrictEqual('Created.');
+  });
+
   it('Should include at least one response for every mapped operation', () => {
     const result = OpenApiDocumentFactory.generate(doc);
     for (const pathItem of Object.values(result.paths)) {

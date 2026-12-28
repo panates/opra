@@ -1,6 +1,6 @@
 {
   "name": "@opra/cli",
-  "version": "1.38.3",
+  "version": "1.39.0",
   "private": true,
   "description": "Opra CLI tools",
   "author": "Panates",

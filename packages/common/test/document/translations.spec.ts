@@ -397,6 +397,35 @@ describe('common:translations', () => {
     expect((bundle as any).types.Evil.description).toStrictEqual('Evil type');
   });
 
+  it('Should not write to Object.prototype for a parameter named __proto__', async () => {
+    @HttpController({ path: 'Evil' })
+    class EvilController {
+      @(HttpOperation.GET({ description: 'Evil (source)' })
+        .QueryParam('__proto__', { description: 'polluted' })
+        .QueryParam('constructor', { description: 'Constructor (source)' }))
+      get() {
+        //
+      }
+    }
+    const doc = await createDocument({
+      api: {
+        transport: 'http',
+        name: 'EvilApi',
+        controllers: [EvilController],
+      },
+    });
+    try {
+      const b: any = extractTranslations(doc).bundle;
+      expect(Object.keys(Object.prototype)).toStrictEqual([]);
+      const { get } = b.api.controllers.Evil.operations;
+      expect(get.description).toStrictEqual('Evil (source)');
+      expect(Object.keys(get.parameters)).toStrictEqual(['constructor']);
+    } finally {
+      for (const key of Object.keys(Object.prototype))
+        delete (Object.prototype as any)[key];
+    }
+  });
+
   it('Should report keys that have no stable identifier behind them', async () => {
     const doc = await createDocument();
     const { unstable } = extractTranslations(doc);

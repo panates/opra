@@ -124,6 +124,8 @@ function collectKeys(
     : element.docKeySegments;
   let node = collector.bundle;
   for (const segment of segments) {
+    // This name leads to `Object.prototype`, not to an entry of the bundle.
+    if (segment === '__proto__') return;
     const next = node[segment];
     node = (
       next && typeof next === 'object' ? next : (node[segment] = {})

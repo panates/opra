@@ -29,7 +29,7 @@
     "cookie-signature": "^1.2.2",
     "encodeurl": "^3.0.1",
     "expect": "^30.5.2",
-    "fast-tokenizer": "^1.10.4",
+    "fast-tokenizer": "^1.10.5",
     "fresh": "^3.0.0",
     "fs-capacitor": "^8.0.0",
     "iconv-lite": "^0.7.3",

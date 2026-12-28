@@ -21,7 +21,7 @@
     "@browsery/i18next": "^26.4.2",
     "@browsery/type-is": "^2.0.2-rev.2",
     "@jsopen/objects": "^2.3.4",
-    "fast-tokenizer": "^1.10.4",
+    "fast-tokenizer": "^1.10.5",
     "object-hash": "^3.0.0",
     "putil-promisify": "^1.10.1",
     "putil-varhelpers": "^1.7.0",

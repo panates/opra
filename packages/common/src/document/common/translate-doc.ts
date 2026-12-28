@@ -55,6 +55,10 @@ export function applyTranslations<T extends Record<string, any>>(
    *  `DocumentElement#docKeyUnstable`. */
   extraUnstable?: boolean,
 ): T {
+  /* The key would be the owner's, and so would the texts: reading them puts
+   * an operation's description on the array type of its parameter, and
+   * collecting writes the type's over the operation's. */
+  if (!extraSegments && element.docKeyBorrowed) return out;
   if (options?.collect) {
     collectKeys(
       element,
@@ -125,7 +129,12 @@ function collectKeys(
       next && typeof next === 'object' ? next : (node[segment] = {})
     ) as TranslationBundle;
   }
-  Object.assign(node, values);
+  for (const [field, value] of Object.entries(values)) {
+    // Two elements may share a key on purpose (a request body and its only
+    // content), so an empty placeholder never replaces a collected text.
+    if (!value && typeof node[field] === 'string') continue;
+    node[field] = value;
+  }
   if (extraUnstable || element.docKeyUnstable) {
     const key = segments.join('.');
     if (!collector.unstable.includes(key)) collector.unstable.push(key);

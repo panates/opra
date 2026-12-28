@@ -84,6 +84,15 @@ abstract class DocumentElementClass {
   }
 
   /**
+   * Whether this element has no documentation key of its own to look its
+   * texts up under: its key is the one of its owner, which has texts of its
+   * own there. Such an element keeps the texts its source declares.
+   */
+  get docKeyBorrowed(): boolean {
+    return false;
+  }
+
+  /**
    * The full documentation key as an ordered segment list, built by walking
    * up the `owner` chain. Deliberately never joined into a single string
    * for lookup purposes: a segment containing a dot (a regexp source, a

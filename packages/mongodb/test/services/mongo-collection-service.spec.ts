@@ -238,6 +238,32 @@ describeOrSkip('mongodb:MongoCollectionService', () => {
       expect(result.address).not.toBeDefined();
     });
 
+    it('Should read a stored null as a field without a value', async () => {
+      const collection = app.db.collection<any>('MongoCollectionService');
+      await collection.insertOne({
+        ...createResource(501),
+        familyName: null,
+        address: { city: null, street: 'Main' },
+      });
+      try {
+        const ctx = createContext(app.adapter);
+        const svc = service1.for(ctx);
+        const projection = ['+address'];
+        const one: any = await svc.findById(501, { projection });
+        expect(one.givenName).toEqual(expect.any(String));
+        expect(one).not.toHaveProperty('familyName');
+        expect(one.address).toEqual({ street: 'Main' });
+        const many: any[] = await svc.findMany({ filter: '_id=501' });
+        expect(many).toHaveLength(1);
+        expect(many[0]).not.toHaveProperty('familyName');
+        const updated: any = await svc.update(501, { rate: 7 });
+        expect(updated.rate).toEqual(7);
+        expect(updated).not.toHaveProperty('familyName');
+      } finally {
+        await collection.deleteOne({ _id: 501 });
+      }
+    });
+
     it('Should return undefined if not found', async () => {
       const ctx = createContext(app.adapter);
       const r = await service1.for(ctx).findById(9999);

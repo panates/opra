@@ -531,7 +531,28 @@ function recursiveRule(getCodec: () => Validator): Validator {
 
 /** Wraps the codec of an optional field by the way the options treat `null`. */
 function optionalRule(fn: Validator, options: GenerateCodecContext): Validator {
+  if (options.ignoreNullOptionals) return vg.optional(ignoreNull(fn));
   return options.allowNullOptionals ? vg.nullable(fn) : vg.optional(fn);
+}
+
+/** Turns `null` into `undefined`, unless the rule takes `null` itself: an
+ *  `any` field keeps it, and a field with a default value gets the default. */
+function ignoreNull(fn: Validator): Validator {
+  let takesNull: boolean | undefined;
+  return validator((input, context) => {
+    if (input === null) {
+      if (takesNull === undefined) {
+        try {
+          fn(null);
+          takesNull = true;
+        } catch {
+          takesNull = false;
+        }
+      }
+      if (!takesNull) return undefined;
+    }
+    return fn(input, undefined, context);
+  });
 }
 
 type GenerateCodecContext = StrictOmit<

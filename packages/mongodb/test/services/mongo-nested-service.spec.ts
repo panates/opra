@@ -196,6 +196,22 @@ describeOrSkip('mongodb:MongoNestedService', () => {
       expect(result.largeContent).not.toBeDefined();
     });
 
+    it('Should read a stored null as a field without a value', async () => {
+      const collection = app.db.collection<any>('MongoNestedService');
+      await collection.insertOne({
+        _id: 501,
+        notes: [{ _id: 1, title: 'a', text: null }],
+      });
+      try {
+        const ctx = createContext(app.adapter);
+        const result: any = await service.for(ctx).findById(501, 1);
+        expect(result.title).toEqual('a');
+        expect(result).not.toHaveProperty('text');
+      } finally {
+        await collection.deleteOne({ _id: 501 });
+      }
+    });
+
     it('Should return undefined if not found', async () => {
       const ctx = createContext(app.adapter);
       const r = await service.for(ctx).findById(1, 9999);

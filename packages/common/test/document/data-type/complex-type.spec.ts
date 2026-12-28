@@ -336,6 +336,59 @@ describe('common:ComplexType', () => {
       }
     });
 
+    it('Should ignoreNullOptionals drop null where the type does not take it', async () => {
+      @ComplexType()
+      class Inner {
+        @ApiField({ type: 'string' })
+        declare a?: string;
+      }
+      @ComplexType()
+      class Outer {
+        @ApiField({ type: 'string', required: true })
+        declare name: string;
+        @ApiField({ type: 'integer' })
+        declare count?: number;
+        @ApiField({ type: 'any' })
+        declare extra?: any;
+        @ApiField({ type: 'string', default: 'x' })
+        declare kind?: string;
+        @ApiField({ type: Inner })
+        declare inner?: Inner;
+        @ApiField({ type: Inner })
+        declare other?: Inner;
+      }
+      const nullsDoc = await ApiDocumentFactory.createDocument({
+        spec: OpraSchema.SpecVersion,
+        types: [Inner, Outer],
+      });
+      const dt = nullsDoc.node.getComplexType('Outer');
+      const decode = dt.generateCodec('decode', { ignoreNullOptionals: true });
+      const input = {
+        name: 'n',
+        count: null,
+        extra: null,
+        kind: null,
+        inner: { a: null },
+        other: { a: null },
+      };
+      // Twice, since the rule remembers whether its type takes null
+      for (let i = 0; i < 2; i++) {
+        expect({ ...decode(input) }).toEqual({
+          name: 'n',
+          extra: null,
+          kind: 'x',
+          inner: {},
+          other: {},
+        });
+        expect(decode(input)).not.toHaveProperty('count');
+        expect(decode(input).inner).not.toHaveProperty('a');
+      }
+      expect(decode({ name: 'n', inner: null })).not.toHaveProperty('inner');
+      expect(() => decode({ name: null })).toThrow();
+      expect(() => decode({ name: 'n', count: 'abc' })).toThrow();
+      expect(() => dt.generateCodec('decode')(input)).toThrow();
+    });
+
     describe('A type that refers to itself', () => {
       let recursive: ApiDocument;
 

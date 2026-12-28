@@ -116,6 +116,14 @@ export namespace DataType {
      */
     allowNullOptionals?: boolean;
     /**
+     * Reads `null` in an optional field as if the field was left out, where
+     * the type of the field does not take `null`. An `any` field keeps the
+     * `null`, and a field with a default value gets its default. Used when reading records
+     * from a database, which may hold `null` for a field without a value.
+     * It takes precedence over `allowNullOptionals`.
+     */
+    ignoreNullOptionals?: boolean;
+    /**
      * Called for each field when its codec is generated. Return
      * `defaultGenerator()` to keep the default codec, or another validator
      * to replace it.

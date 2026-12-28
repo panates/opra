@@ -182,6 +182,25 @@ describeOrSkip('elastic:ElasticCollectionService', () => {
       expect(result.address).not.toBeDefined();
     });
 
+    it('Should read a stored null as a field without a value', async () => {
+      const client = app.dbClient;
+      await client.index({
+        index: indexName,
+        id: '501',
+        document: { id: 501, givenName: 'A', familyName: null, rate: null },
+        refresh: true,
+      });
+      try {
+        const ctx = createContext(app.adapter);
+        const result: any = await service.for(ctx).findById('501');
+        expect(result.givenName).toEqual('A');
+        expect(result).not.toHaveProperty('familyName');
+        expect(result).not.toHaveProperty('rate');
+      } finally {
+        await client.delete({ index: indexName, id: '501', refresh: true });
+      }
+    });
+
     it('Should return undefined if not found', async () => {
       const ctx = createContext(app.adapter);
       const r = await service.for(ctx).findById('9999');

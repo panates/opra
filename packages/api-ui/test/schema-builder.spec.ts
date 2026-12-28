@@ -304,6 +304,75 @@ describe('api-ui:ApiUiSchemaBuilder (translations)', () => {
     expect(body.content[0]._docKey).toBeUndefined();
   });
 
+  it('Should not key an anonymous type to the texts of its owner', async () => {
+    @HttpController({ path: 'Search', description: 'Search' })
+    class SearchController {
+      @(HttpOperation.GET({ description: 'Find' }).QueryParam('tags', {
+        type: ArrayType('string', { description: 'Tag list' }),
+        description: 'Tags',
+      }))
+      find() {
+        //
+      }
+    }
+    const document = await ApiDocumentFactory.createDocument({
+      spec: OpraSchema.SpecVersion,
+      info: { title: 'Search' },
+      api: {
+        transport: 'http',
+        name: 'SearchApi',
+        controllers: [SearchController],
+      },
+      translations: {
+        tr: {
+          api: {
+            controllers: {
+              Search: { operations: { find: { description: 'Bul' } } },
+            },
+          },
+        },
+      },
+    } as any);
+    const schema: any = ApiUiSchemaBuilder.build(document, {
+      lang: 'tr',
+      authoring: true,
+    });
+    const { find } = schema.api.controllers.Search.operations;
+    expect(find.description).toStrictEqual('Bul');
+    const { type } = find.parameters[0];
+    expect(type.description).toStrictEqual('Tag list');
+    // An edit of the type's text would be written over the operation's.
+    expect(type._docKey).toBeUndefined();
+    expect(type._docFields).toBeUndefined();
+  });
+
+  it('Should show the description given to the only content of a body', async () => {
+    @HttpController({ path: 'Pets' })
+    class PetsController {
+      @(HttpOperation.POST().RequestContent({
+        type: Dog,
+        description: 'The dog to save',
+      }))
+      save() {
+        //
+      }
+    }
+    const document = await ApiDocumentFactory.createDocument({
+      spec: OpraSchema.SpecVersion,
+      info: { title: 'Pets' },
+      types: [Dog],
+      api: {
+        transport: 'http',
+        name: 'PetsApi',
+        controllers: [PetsController],
+      },
+    } as any);
+    const schema: any = ApiUiSchemaBuilder.build(document);
+    const body = schema.api.controllers.Pets.operations.save.requestBody;
+    expect(body.description).toStrictEqual('The dog to save');
+    expect(body.content[0].description).toBeUndefined();
+  });
+
   it('Should say which document every key belongs to', async () => {
     @ComplexType({ description: 'A shared thing' })
     class Shared {

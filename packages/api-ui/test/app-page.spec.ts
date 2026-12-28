@@ -150,9 +150,12 @@ describe('api-ui:app.js page addresses', () => {
 });
 
 describe('api-ui:app.js service address of the client', () => {
-  const guess = (servers?: any[]) => {
+  const guess = (servers?: any[], ui: any = {}) => {
     const globals: any = {
-      window: { location: { origin: 'https://docs.example.com' } },
+      window: {
+        location: { origin: 'https://docs.example.com' },
+        __OPRA_UI__: ui,
+      },
       location: { origin: 'https://docs.example.com' },
       state: { docKey: 'root' },
       docs: { root: { api: { servers } } },
@@ -168,6 +171,21 @@ describe('api-ui:app.js service address of the client', () => {
 
   it('Should be the address of the page when there is no server', () => {
     expect(guess()).toStrictEqual('https://docs.example.com');
+  });
+
+  it('Should include the path the API is served under', () => {
+    expect(guess(undefined, { apiBasePath: '/api/v1' })).toStrictEqual(
+      'https://docs.example.com/api/v1',
+    );
+    expect(guess([], { apiBasePath: '/' })).toStrictEqual(
+      'https://docs.example.com',
+    );
+  });
+
+  it('Should prefer a declared server over the path the API is served under', () => {
+    expect(
+      guess([{ url: 'https://api.example.com' }], { apiBasePath: '/api' }),
+    ).toStrictEqual('https://api.example.com');
   });
 });
 

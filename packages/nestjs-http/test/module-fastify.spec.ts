@@ -117,6 +117,7 @@ describe('nestjs-http:OpraHttpModule (fastify platform)', () => {
       const page = await request(await app.getUrl()).get('/api/v1/ui');
       expect(page.status).toStrictEqual(200);
       expect(page.headers['content-type']).toContain('text/html');
+      expect(page.text).toContain('"apiBasePath":"/api/v1"');
       const schema = await request(await app.getUrl()).get(
         '/api/v1/ui/schema/root.json',
       );

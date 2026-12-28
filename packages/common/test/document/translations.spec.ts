@@ -2,10 +2,14 @@ import {
   ApiDocument,
   ApiDocumentFactory,
   ApiField,
+  ArrayType,
   ComplexType,
+  EnumType,
   extractTranslations,
   HttpController,
   HttpOperation,
+  MQController,
+  MQOperation,
   OpraSchema,
 } from '@opra/common';
 import { expect } from 'expect';
@@ -41,6 +45,70 @@ class CustomersController {
     //
   }
 }
+
+@ComplexType()
+class Tagged {
+  @ApiField({ type: ArrayType('string') })
+  declare tags: string[];
+}
+
+/* Every place that takes an anonymous type and hands it an owner with texts
+ * of its own. */
+@(HttpController({
+  path: 'Search',
+  description: 'Search (source)',
+}).QueryParam('ids', { type: ArrayType('string') }))
+class SearchController {
+  @(HttpOperation.GET({ description: 'Find (source)' }).QueryParam('tags', {
+    type: ArrayType('string', { description: 'Tag list (source)' }),
+    description: 'Tags (source)',
+  }))
+  find() {
+    //
+  }
+
+  @(HttpOperation.POST({ description: 'Save (source)' }).RequestContent({
+    type: Tagged,
+    description: 'Body (source)',
+  }))
+  save() {
+    //
+  }
+}
+
+@MQController({ description: 'Queue (source)' })
+class QueueController {
+  @(MQOperation(Tagged, {
+    description: 'Consume (source)',
+    channel: 'x',
+  }).Header('keys', { type: ArrayType('string') }))
+  consume() {
+    //
+  }
+}
+
+const createSearchDocument = (translations?: any) =>
+  createDocument({
+    types: [Tagged],
+    api: {
+      transport: 'http',
+      name: 'SearchApi',
+      controllers: [SearchController],
+    },
+    translations,
+  });
+
+const createQueueDocument = (translations?: any) =>
+  createDocument({
+    types: [Tagged],
+    api: {
+      transport: 'mq',
+      platform: 'kafka',
+      name: 'QueueApi',
+      controllers: [QueueController],
+    },
+    translations,
+  });
 
 const enTranslations = {
   info: { title: 'Test API (en)', description: 'Doc description (en)' },
@@ -329,6 +397,35 @@ describe('common:translations', () => {
     expect((bundle as any).types.Evil.description).toStrictEqual('Evil type');
   });
 
+  it('Should not write to Object.prototype for a parameter named __proto__', async () => {
+    @HttpController({ path: 'Evil' })
+    class EvilController {
+      @(HttpOperation.GET({ description: 'Evil (source)' })
+        .QueryParam('__proto__', { description: 'polluted' })
+        .QueryParam('constructor', { description: 'Constructor (source)' }))
+      get() {
+        //
+      }
+    }
+    const doc = await createDocument({
+      api: {
+        transport: 'http',
+        name: 'EvilApi',
+        controllers: [EvilController],
+      },
+    });
+    try {
+      const b: any = extractTranslations(doc).bundle;
+      expect(Object.keys(Object.prototype)).toStrictEqual([]);
+      const { get } = b.api.controllers.Evil.operations;
+      expect(get.description).toStrictEqual('Evil (source)');
+      expect(Object.keys(get.parameters)).toStrictEqual(['constructor']);
+    } finally {
+      for (const key of Object.keys(Object.prototype))
+        delete (Object.prototype as any)[key];
+    }
+  });
+
   it('Should report keys that have no stable identifier behind them', async () => {
     const doc = await createDocument();
     const { unstable } = extractTranslations(doc);
@@ -355,6 +452,104 @@ describe('common:translations', () => {
       'Name (source text)',
     );
     expect(orphans).toContain('types.Customer.fields.gone');
+  });
+
+  it('Should not let an anonymous type overwrite the texts of its owner in the skeleton', async () => {
+    const http: any = extractTranslations(await createSearchDocument()).bundle;
+    const { Search } = http.api.controllers;
+    expect(Search.description).toStrictEqual('Search (source)');
+    expect(Search.operations.find.description).toStrictEqual('Find (source)');
+    expect(Search.operations.find.parameters.tags.description).toStrictEqual(
+      'Tags (source)',
+    );
+    const mq: any = extractTranslations(await createQueueDocument()).bundle;
+    expect(
+      mq.api.controllers.Queue.operations.consume.description,
+    ).toStrictEqual('Consume (source)');
+  });
+
+  it('Should not add a key to the root of the skeleton for an array typed field', async () => {
+    const { bundle } = extractTranslations(await createSearchDocument());
+    expect(Object.keys(bundle).sort()).toStrictEqual(['api', 'info', 'types']);
+  });
+
+  it('Should not put the translation of an owner on its anonymous types', async () => {
+    const http: any = (
+      await createSearchDocument({
+        tr: {
+          api: {
+            controllers: {
+              Search: {
+                description: 'Arama',
+                operations: { find: { description: 'Bul' } },
+              },
+            },
+          },
+        },
+      })
+    ).export({ lang: 'tr' });
+    const { Search } = http.api.controllers;
+    expect(Search.description).toStrictEqual('Arama');
+    expect(Search.parameters[0].type.description).toBeUndefined();
+    expect(Search.operations.find.description).toStrictEqual('Bul');
+    expect(Search.operations.find.parameters[0].type.description).toStrictEqual(
+      'Tag list (source)',
+    );
+
+    const mq: any = (
+      await createQueueDocument({
+        tr: {
+          api: {
+            controllers: {
+              Queue: { operations: { consume: { description: 'Tüket' } } },
+            },
+          },
+        },
+      })
+    ).export({ lang: 'tr' });
+    const { consume } = mq.api.controllers.Queue.operations;
+    expect(consume.description).toStrictEqual('Tüket');
+    expect(consume.headers[0].type.description).toBeUndefined();
+  });
+
+  it('Should keep the description given to RequestContent in the skeleton', async () => {
+    const b: any = extractTranslations(await createSearchDocument()).bundle;
+    expect(
+      b.api.controllers.Search.operations.save.requestBody.description,
+    ).toStrictEqual('Body (source)');
+  });
+
+  it('Should extract the descriptions of enum values', async () => {
+    enum Color {
+      red = 'red',
+      blue = 'blue',
+    }
+    EnumType(Color, {
+      name: 'Color',
+      description: 'Color (source)',
+      meanings: { red: 'Red (source)', blue: '' },
+    });
+    const translated = {
+      types: { Color: { values: { red: { description: 'Kırmızı' } } } },
+    };
+    const doc = await createDocument({
+      types: [Customer, Color],
+      translations: { tr: translated },
+    });
+    // What the export looks up is what the skeleton has to list.
+    const schema: any = doc.export({ lang: 'tr' });
+    expect(schema.types.Color.attributes.red.description).toStrictEqual(
+      'Kırmızı',
+    );
+    const b: any = extractTranslations(doc).bundle;
+    expect(b.types.Color).toStrictEqual({
+      description: 'Color (source)',
+      values: {
+        red: { description: 'Red (source)' },
+        blue: { description: '' },
+      },
+    });
+    expect(extractTranslations(doc, translated).orphans).toStrictEqual([]);
   });
 
   it('Should keep the document id independent of its translations', async () => {

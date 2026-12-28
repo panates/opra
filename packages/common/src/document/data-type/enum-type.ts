@@ -290,7 +290,7 @@ class EnumTypeClass extends DataType {
       ? this.node.getDataTypeNameWithNs(this.base)
       : undefined;
     const attributes = cloneObject(this.ownAttributes);
-    if (options?.lang) {
+    if (options?.lang || options?.collect) {
       // Only each value's `description` is prose — the value keys
       // themselves are data and stay untouched.
       for (const [key, info] of Object.entries(attributes)) {

@@ -1308,6 +1308,22 @@ export abstract class HttpAdapter<
   }
 
   /**
+   * Finds the path the API is served under from the path its reference page
+   * is served under. The mount path of a request is the only place that knows
+   * every prefix: `basePath` lacks a global prefix of NestJS and the path of
+   * an application mounted in another one.
+   *
+   * @param mountPath - The full path the page is mounted at, `/v1/api/$docs`.
+   * @param apiUiPath - The path of the page below the API, `/$docs`.
+   */
+  protected _getApiBasePath(mountPath: string, apiUiPath: string): string {
+    const segments = (v: string) => v.split('/').filter(Boolean);
+    const mount = segments(mountPath);
+    const length = mount.length - segments(apiUiPath).length;
+    return '/' + mount.slice(0, Math.max(length, 0)).join('/');
+  }
+
+  /**
    * Wraps each error with {@link wrapException} and sorts them from the most severe.
    *
    * @param exceptions - The errors to wrap.

@@ -15,5 +15,9 @@ allowBuilds:
   unrs-resolver: false
 # css-what < 8.1.0 has three advisories (Dependabot #30-#32). It comes in only through the Angular
 # build tooling (beasties, css-select). Remove this once css-select requires ^8.1.0.
+# domutils < 4.1.0 and postcss-selector-parser < 7.1.8 have advisories as well (Dependabot #33-#39),
+# and come in the same way (beasties, css-loader). Remove them once their parents require these.
 overrides:
   css-what: ^8.1.0
+  domutils: ^4.1.0
+  postcss-selector-parser: ^7.1.8

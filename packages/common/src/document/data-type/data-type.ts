@@ -180,11 +180,22 @@ abstract class DataTypeClass extends DocumentElement {
 
   /**
    * An embedded (anonymous) type has no name and therefore no key of its
-   * own — its texts, if any, hang off whatever declares it.
+   * own. What it contains (fields, enum values, examples) is keyed under
+   * whatever declares it; its own description is not translated, see
+   * `docKeyBorrowed`.
    */
   protected get docKeySegment(): string[] | undefined {
     const key = this.docKey || this.name;
     return key ? ['types', key] : undefined;
+  }
+
+  /**
+   * `true` for an embedded (anonymous) type without a `docKey`. Its owner is
+   * often not even the element that declares it: a parameter's type is owned
+   * by the operation or the controller of the parameter.
+   */
+  override get docKeyBorrowed(): boolean {
+    return !this.docKey && !this.name;
   }
 
   /**

@@ -3265,7 +3265,8 @@
   /** Base URL for generated request snippets (cURL/Fetch/Axios/Python) — the
    *  document's own first declared server (`OpraSchema.HttpServer`, exposed
    *  client-side as `doc.api.servers`), falling back to this page's own
-   *  origin when no server is declared at all, since this reference UI is
+   *  origin and the path the server says the API is under (`apiBasePath`)
+   *  when no server is declared at all, since this reference UI is
    *  typically served from the same host as the API it documents. A
    *  declared `url` that's relative (`"/api"`, say — no scheme/host of its
    *  own) is resolved against that same origin rather than used as-is:
@@ -3279,7 +3280,7 @@
   function apiBaseUrl(doc) {
     var servers = doc.api && doc.api.servers;
     var url = servers && servers.length && servers[0].url;
-    if (!url) return window.location.origin;
+    if (!url) url = (window.__OPRA_UI__ || {}).apiBasePath || '/';
     return new URL(url, window.location.origin).href.replace(/\/+$/, '');
   }
 
@@ -7063,9 +7064,9 @@
    *  root, where `GET $schema` actually lives (see `HttpAdapter`), which
    *  is *not* necessarily this page's own mount (`ui.basePath`, e.g.
    *  `/ui`). The first server the document declares, as in the request
-   *  samples, or else this page's own origin: a best-effort default rather
-   *  than something guaranteed correct for every possible deployment — the
-   *  modal says as much. */
+   *  samples, or else the path the API is served under: a best-effort
+   *  default rather than something guaranteed correct for every possible
+   *  deployment — the modal says as much. */
   function guessServiceUrl() {
     return apiBaseUrl(docs[state.docKey] || docs.root);
   }

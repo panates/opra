@@ -10,15 +10,25 @@ import {
   Player,
 } from './_support/test-app/index.js';
 
+/**
+ * Finds a free port below the ranges the operating systems hand out by
+ * themselves (from 32768 on Linux, from 49152 on macOS). A port got with
+ * `listen(0)` can be given to any other connection between the moment it is
+ * closed here and the moment the module listens on it.
+ */
 async function getFreePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.once('error', reject);
-    srv.listen(0, () => {
-      const port = (srv.address() as net.AddressInfo).port;
-      srv.close(() => resolve(port));
+  for (let i = 0; i < 50; i++) {
+    const port = 20000 + Math.floor(Math.random() * 10000);
+    const free = await new Promise<boolean>((resolve, reject) => {
+      const srv = net.createServer();
+      srv.once('error', (e: NodeJS.ErrnoException) =>
+        e.code === 'EADDRINUSE' ? resolve(false) : reject(e),
+      );
+      srv.listen(port, () => srv.close(() => resolve(true)));
     });
-  });
+    if (free) return port;
+  }
+  throw new Error('No free port found');
 }
 
 describe('nestjs-socketio:OpraSocketioModule - async options', () => {

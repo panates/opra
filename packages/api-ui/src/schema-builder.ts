@@ -197,7 +197,9 @@ class BuildContext {
       extraSegments,
       extraUnstable,
     );
-    if (this.authoring) {
+    // A borrowed key leads to the texts of the owner: an edit made here would
+    // be written over them.
+    if (this.authoring && (extraSegments || !element.docKeyBorrowed)) {
       const segments = extraSegments
         ? element.docKeySegments.concat(extraSegments)
         : element.docKeySegments;
@@ -697,7 +699,10 @@ function mapHttpRequestBody(b: HttpRequestBody, ctx: BuildContext) {
   return ctx.translate(
     b,
     omitUndefined({
-      description: b.description,
+      description:
+        b.description ||
+        b.content.find(m => m.docKeySegments.join('\0') === bodyKey)
+          ?.description,
       required: b.required || undefined,
       content: b.content.length
         ? b.content.map(m =>

@@ -1,7 +1,11 @@
 import { Readable } from 'node:stream';
 import { ApiDocument, OpraSchema } from '@opra/common';
 import { ApiCatalog } from '@opra/core';
-import { createApiCatalogHandler, ExpressAdapter } from '@opra/http';
+import {
+  createApiCatalogHandler,
+  ExpressAdapter,
+  type HttpAdapter,
+} from '@opra/http';
 import cookieParser from 'cookie-parser';
 import { expect } from 'expect';
 import express, { type Express } from 'express';
@@ -264,6 +268,49 @@ describe('http:ExpressAdapter ($schema/$openapi/apiUi options)', () => {
     } finally {
       await adapter.close();
     }
+  });
+
+  it('Should tell the api-ui page which path the API is served under', async () => {
+    const apiBasePath = async (
+      options: HttpAdapter.Options,
+      url: string,
+      mount?: string,
+    ) => {
+      const app = express();
+      const root = mount ? express().use(mount, app) : app;
+      const adapter = new ExpressAdapter(app, document, options);
+      try {
+        const resp = await supertest(root).get(url);
+        expect(resp.status).toStrictEqual(200);
+        return /"apiBasePath":"([^"]*)"/.exec(resp.text)?.[1];
+      } finally {
+        await adapter.close();
+      }
+    };
+    expect(await apiBasePath({ apiUi: true }, '/$docs')).toStrictEqual('/');
+    expect(
+      await apiBasePath({ apiUi: true, basePath: '/api' }, '/api/$docs/'),
+    ).toStrictEqual('/api');
+    expect(
+      await apiBasePath(
+        { apiUi: { path: '/docs/ui' }, basePath: '/api' },
+        '/api/docs/ui',
+      ),
+    ).toStrictEqual('/api');
+    // An application mounted in another one
+    expect(
+      await apiBasePath(
+        { apiUi: true, basePath: '/api' },
+        '/shop/api/$docs',
+        '/shop',
+      ),
+    ).toStrictEqual('/shop/api');
+    expect(
+      await apiBasePath(
+        { apiUi: { apiBasePath: '/public' }, basePath: '/api' },
+        '/api/$docs',
+      ),
+    ).toStrictEqual('/public');
   });
 });
 

@@ -196,6 +196,10 @@ export class ExpressAdapter extends HttpAdapter {
             apiUiHandler = expressApiUi(this.document, {
               scope: this.scope,
               studio: this.enableStudio,
+              apiBasePath: this._getApiBasePath(
+                _req.baseUrl,
+                apiUiPath || '/$docs',
+              ),
               ...apiUiOptions,
             });
             apiUiHandler(_req, _res, next);

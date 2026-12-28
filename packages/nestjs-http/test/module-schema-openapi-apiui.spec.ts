@@ -174,6 +174,7 @@ describe('nestjs-http:OpraHttpModule ($schema/$openapi/apiUi options)', () => {
       const r = await request(server).get('/api/v1/ui');
       expect(r.status).toStrictEqual(200);
       expect(r.headers['content-type']).toContain('text/html');
+      expect(r.text).toContain('"apiBasePath":"/api/v1"');
     });
 
     it("Should still resolve the api-ui's own sub-routes when a global prefix is set", async () => {

@@ -194,6 +194,17 @@ export interface ApiUiOptions {
    *  outside of that (e.g. writing a static file to a known sub-path). */
   basePath?: string;
   /**
+   * The path the API itself is served under, such as `/api`. The request
+   * samples and the `oprimp` command of the page use it, on the address the
+   * page is read at, when the document declares no `servers`. The first
+   * declared server always wins over it.
+   *
+   * The HTTP adapters set it when they serve the page (`apiUi`). Give it for
+   * a page you mount yourself, or to replace what the adapter found, for
+   * example behind a proxy that changes the path.
+   */
+  apiBasePath?: string;
+  /**
    * How the sidebar groups the operations when the reader opens the page for
    * the first time: by controller (`'structure'`) or by the sections of the
    * API (`'sections'`). The reader can switch between them, and that choice

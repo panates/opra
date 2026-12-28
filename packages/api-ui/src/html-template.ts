@@ -134,6 +134,7 @@ export function renderApiUiHtml(
     docLanguages,
     dir,
     basePath,
+    apiBasePath: options.apiBasePath,
     defaultGroupBy,
     clientGenerator: options.clientGenerator,
     // The query parameter that switches this page between reading and

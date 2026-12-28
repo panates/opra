@@ -419,6 +419,7 @@ export class OpraHttpNestjsAdapter extends HttpAdapter {
           const handler = serveApiUi(_this.document, {
             scope: _this.scope,
             studio: _this.enableStudio,
+            apiBasePath: _this._getApiBasePath(mountPath, apiUiPath),
             ...apiUiOptions,
           });
           apiUiHandler = handler;

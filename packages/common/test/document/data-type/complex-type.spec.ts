@@ -1,5 +1,13 @@
-import { ApiDocument, parseFieldsProjection } from '@opra/common';
+import {
+  ApiDocument,
+  ApiDocumentFactory,
+  ApiField,
+  ComplexType,
+  OpraSchema,
+  parseFieldsProjection,
+} from '@opra/common';
 import { expect } from 'expect';
+import { vg } from 'valgen';
 import type { Field } from '../../../src/schema/data-type/field.interface.js';
 import { TestHttpApiDocument } from '../../_support/test-http-api/index.js';
 
@@ -326,6 +334,118 @@ describe('common:ComplexType', () => {
       } finally {
         (dt as any).additionalFields = original;
       }
+    });
+
+    describe('A type that refers to itself', () => {
+      let recursive: ApiDocument;
+
+      @ComplexType()
+      class Folder {
+        @ApiField({ type: 'string', required: true })
+        declare name: string;
+        @ApiField({ type: 'string', writeonly: true })
+        declare secret?: string;
+        @ApiField({ type: 'string', readonly: true })
+        declare owner?: string;
+        @ApiField({ type: 'integer' })
+        declare size?: number;
+        @ApiField({ type: () => Folder })
+        declare parent?: Folder;
+        @ApiField({ type: () => Folder, isArray: true })
+        declare children?: Folder[];
+      }
+
+      /** Puts the value under `depth` levels of `parent` and `children` */
+      const nest = (value: any, depth: number): any =>
+        depth
+          ? {
+              name: 'x',
+              ...(depth % 2
+                ? { parent: nest(value, depth - 1) }
+                : { children: [nest(value, depth - 1)] }),
+            }
+          : value;
+
+      before(async () => {
+        recursive = await ApiDocumentFactory.createDocument({
+          spec: OpraSchema.SpecVersion,
+          types: [Folder],
+        });
+      });
+
+      it('Should apply the codec at every depth', () => {
+        const dt = recursive.node.getComplexType('Folder');
+        const encode = dt.generateCodec('encode', {
+          ignoreWriteonlyFields: true,
+        });
+        const decode = dt.generateCodec('decode', {
+          ignoreReadonlyFields: true,
+        });
+        for (let depth = 0; depth < 8; depth++) {
+          const value = nest({ name: 'n', secret: 's', owner: 'o' }, depth);
+          expect(JSON.parse(JSON.stringify(encode(value)))).toEqual(
+            nest({ name: 'n', owner: 'o' }, depth),
+          );
+          expect(JSON.parse(JSON.stringify(decode(value)))).toEqual(
+            nest({ name: 'n', secret: 's' }, depth),
+          );
+          expect(() => decode(nest({ name: 'n', size: 'abc' }, depth))).toThrow(
+            /integer/,
+          );
+          expect(() => decode(nest({ size: 1 }, depth))).toThrow(/required/);
+        }
+      });
+
+      it('Should apply partial: "deep" and allowNullOptionals at every depth', () => {
+        const decode = recursive.node
+          .getComplexType('Folder')
+          .generateCodec('decode', {
+            partial: 'deep',
+            allowNullOptionals: true,
+          });
+        const value = nest({ size: null, parent: null }, 6);
+        expect(JSON.parse(JSON.stringify(decode(value)))).toEqual(value);
+      });
+
+      it('Should call fieldHook for a field at every depth', () => {
+        const decode = recursive.node
+          .getComplexType('Folder')
+          .generateCodec('decode', {
+            fieldHook: (field, _, defaultGenerator) => {
+              const fn = defaultGenerator();
+              return field.name === 'parent'
+                ? vg.oneOf([vg.isEqual('root'), fn])
+                : fn;
+            },
+          });
+        const value = {
+          name: 'a',
+          parent: { name: 'b', parent: { name: 'c', parent: 'root' } },
+        };
+        expect(JSON.parse(JSON.stringify(decode(value)))).toEqual(value);
+      });
+
+      it('Should leave out a value that refers back to itself', () => {
+        const encode = recursive.node
+          .getComplexType('Folder')
+          .generateCodec('encode', { ignoreWriteonlyFields: true });
+        const a: any = { name: 'a', secret: 's' };
+        const b: any = { name: 'b', secret: 's', parent: a };
+        a.children = [b];
+        const json = JSON.stringify(encode(a));
+        expect(json).toContain('"name":"b"');
+        expect(json).not.toContain('secret');
+        // The same object in two places is not a cycle
+        const shared = { name: 's' };
+        const twice = {
+          name: 't',
+          children: [
+            { name: 'u', children: [shared, shared] },
+            { name: 'v', parent: { name: 'w', parent: shared } },
+          ],
+        };
+        expect(JSON.parse(JSON.stringify(encode(twice)))).toEqual(twice);
+      });
     });
 
     it('Should generate decoder', async () => {
